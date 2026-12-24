@@ -52,6 +52,7 @@ func _ready() -> void:
 	var saved := RunSave.load_run(_save_path)
 	if saved != null and (saved.over or profile.already_banked(saved)):
 		profile.record_run(saved)
+		RunSave.archive(saved, _archive_dir())
 		RunSave.delete(_save_path)
 		saved = null
 	if saved != null and not _args.has("hub"):
@@ -71,12 +72,19 @@ func _process(delta: float) -> void:
 	if run.over:
 		if not run.recorded:
 			profile.record_run(run)
+			if _save_path != "":  # dev runs (--seed) never touch user://
+				RunSave.archive(run, _archive_dir())
 			RunSave.delete(_save_path)
 		return
 	_save_timer += delta
 	# Save on every logic change (events), and now and then for the play-time clock.
 	if run.events.size() != _saved_events or _save_timer > 20.0:
 		autosave()
+
+
+## Finished runs are archived next to the run save (user://runs for the real one).
+func _archive_dir() -> String:
+	return _save_path.get_base_dir().path_join("runs")
 
 
 func autosave() -> void:

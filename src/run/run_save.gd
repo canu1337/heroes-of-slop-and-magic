@@ -32,6 +32,7 @@ static func to_dict(run: RunState) -> Dictionary:
 			"power": h.power, "knowledge": h.knowledge, "mana": h.mana, "spells": h.spells,
 			"artifacts": h.artifacts},
 		"found_artifacts": run.found_artifacts,
+		"journal": run.journal,
 	}
 
 
@@ -91,6 +92,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	h.artifacts = hd.get("artifacts", [])
 	h.mana = hd.get("mana", h.max_mana())
 	run.found_artifacts = d.get("found_artifacts", [])
+	run.journal = d.get("journal", [])
 	run.hero = h
 	return run
 
@@ -116,6 +118,25 @@ static func load_run(path := DEFAULT_PATH) -> RunState:
 		push_warning("Run save at %s is unreadable; ignoring it." % path)
 		return null
 	return from_dict(v)
+
+
+const ARCHIVE_DIR := "user://runs"
+const ARCHIVE_KEEP := 20
+
+
+## Keeps a finished run (state + journal) in user://runs/ for debugging; prunes to the newest 20.
+## Returns the archive path ("" on failure).
+static func archive(run: RunState, dir := ARCHIVE_DIR) -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var path := "%s/%s_seed%d_%s.save" % [dir, stamp, run.seed_value, "won" if run.won else "lost"]
+	if not save(run, path):
+		return ""
+	var files := Array(DirAccess.get_files_at(dir)).filter(func(f: String): return f.ends_with(".save"))
+	files.sort()
+	while files.size() > ARCHIVE_KEEP:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/" + files.pop_front()))
+	return path
 
 
 static func delete(path := DEFAULT_PATH) -> void:

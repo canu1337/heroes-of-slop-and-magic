@@ -25,6 +25,10 @@ var pending: Dictionary = {}
 ##   {kind: "level_up", level, options: ["attack", "defense", perk?]}
 ##   {kind: "chest", gold, xp}
 var choices: Array = []
+## Every player action, in order: [[op, args], ...]. Replaying it on RunState.create(seed_value,
+## faction, mods) rebuilds the run exactly (tools/replay.gd). Battle results carry the battle's
+## own action list, so fights can be replayed too. Only public entry points append (see _j).
+var journal: Array = []
 ## Artifact ids ever gained this run (each scores once).
 var found_artifacts: Array = []
 var over := false
@@ -141,6 +145,7 @@ func path_to(dest: Vector2i) -> Dictionary:
 func move_hero(dest: Vector2i) -> int:
 	if not can_act():
 		return 0
+	_j("move_hero", [dest])
 	var res := path_to(dest)
 	if res.is_empty():
 		return 0
@@ -158,12 +163,83 @@ func move_hero(dest: Vector2i) -> int:
 		events.append({"type": "step", "pos": hero.pos})
 		var o := map.object_at(hero.pos)
 		if o != null and o.kind != "monster" and _visit(o):
+			if not pending.is_empty():
+				pending["from"] = path[i - 1]
 			break
 		var guard := map.guard_of(hero.pos)
 		if guard >= 0:
 			_start_encounter("monster", map.objects[guard])
+			pending["from"] = path[i - 1]
 			break
 	return steps
+
+
+## Declines the pending fight (monsters or storming the fortress): the hero steps back to the
+## tile it came from. Move points already spent stay spent. Not possible for the Warlord's march.
+func can_back_off() -> bool:
+	return not over and pending.has("from") and pending["kind"] != "warlord_march"
+
+
+func back_off() -> bool:
+	if not can_back_off():
+		return false
+	_j("back_off", [])
+	hero.pos = pending["from"]
+	pending = {}
+	events.append({"type": "backed_off", "pos": hero.pos})
+	return true
+
+
+## How dangerous a monster stack is for the hero's current army: AI-vs-AI trial fights (seeded,
+## the run's RNG is untouched). {rating: Trivial|Easy|Fair|Hard|Deadly, win: 0..1,
+## loss: expected fraction of the army's value lost}. Cached until army / stats / count change.
+const THREAT_TRIALS := 4
+var _threat_cache := {}
+
+
+func threat(object_id: int) -> Dictionary:
+	var o: MapObject = map.objects.get(object_id)
+	if o == null or o.kind != "monster":
+		return {}
+	var stats := hero.battle_stats(faction)
+	var key := var_to_str([object_id, o.data["count"], hero.army, stats])
+	if _threat_cache.has(key):
+		return _threat_cache[key]
+	var enemy := split_monster(o.data["unit"], o.data["count"])
+	var army_value := 0
+	for e in hero.army:
+		if e != null:
+			army_value += UnitDB.get_type(e["unit"]).value * int(e["count"])
+	var wins := 0
+	var lost := 0.0
+	for k in THREAT_TRIALS:
+		var b := Battle.new()
+		b.setup([hero.army, enemy], [stats, null], hash([seed_value, object_id, k, "threat"]))
+		var guard := 0
+		while not b.is_over() and guard < 2000:
+			b.perform(BattleAI.choose_action(b))
+			guard += 1
+		if b.winner == 0:
+			wins += 1
+			lost += b.losses_value(0)
+		else:
+			lost += army_value
+	var win := float(wins) / THREAT_TRIALS
+	var loss := lost / THREAT_TRIALS / maxf(1.0, army_value)
+	var rating := "Trivial"
+	if win < 0.25:
+		rating = "Deadly"
+	elif win < 0.75 or loss > 0.5:
+		rating = "Hard"
+	elif loss > 0.2:
+		rating = "Fair"
+	elif loss > 0.05:
+		rating = "Easy"
+	var out := {"rating": rating, "win": win, "loss": loss}
+	if _threat_cache.size() > 200:
+		_threat_cache.clear()
+	_threat_cache[key] = out
+	return out
 
 
 ## Visits an object the hero stepped on. Returns true if movement should stop.
@@ -283,6 +359,7 @@ func level_up_options(lvl: int) -> Array:
 func choose(index: int) -> bool:
 	if choices.is_empty() or over:
 		return false
+	_j("choose", [index])
 	var c: Dictionary = choices[0]
 	if c["kind"] == "level_up":
 		if index < 0 or index >= c["options"].size():
@@ -321,19 +398,31 @@ func choose(index: int) -> bool:
 # Thin wrappers over Hero so that changes produce an event (autosave) and respect can_act().
 
 func army_move(a: int, b: int) -> bool:
-	return can_act() and _army_event(hero.move_slot(a, b))
+	if not can_act():
+		return false
+	_j("army_move", [a, b])
+	return _army_event(hero.move_slot(a, b))
 
 
 func army_split(a: int, n: int) -> int:
 	if not can_act():
 		return -1
+	_j("army_split", [a, n])
 	var at := hero.split_slot(a, n)
 	_army_event(at >= 0)
 	return at
 
 
 func army_dismiss(a: int) -> bool:
-	return can_act() and _army_event(hero.dismiss_slot(a))
+	if not can_act():
+		return false
+	_j("army_dismiss", [a])
+	return _army_event(hero.dismiss_slot(a))
+
+
+## Records a player action (see `journal`). Internal calls use the _-prefixed versions.
+func _j(op: String, args: Array) -> void:
+	journal.append([op, args.duplicate(true)])
 
 
 func _army_event(ok: bool) -> bool:
@@ -387,6 +476,11 @@ static func split_monster(unit: String, count: int) -> Array:
 
 ## Battle setup for the pending encounter: {armies, heroes, seed}.
 func pending_battle_request() -> Dictionary:
+	_j("pending_battle_request", [])
+	return _battle_request()
+
+
+func _battle_request() -> Dictionary:
 	return {
 		"armies": [hero.army, pending["army"]],
 		"heroes": [hero.battle_stats(faction), pending["hero"]],
@@ -396,13 +490,14 @@ func pending_battle_request() -> Dictionary:
 
 ## Resolves the pending encounter with AI on both sides. Returns the battle result.
 func quick_combat() -> Dictionary:
-	var req := pending_battle_request()
+	_j("quick_combat", [])
+	var req := _battle_request()
 	var b := Battle.new()
 	b.setup(req["armies"], req["heroes"], req["seed"])
 	while not b.is_over():
 		b.perform(BattleAI.choose_action(b))
 	var result := battle_result(b)
-	resolve_battle(result)
+	_resolve_battle(result)
 	return result
 
 
@@ -414,11 +509,19 @@ static func battle_result(b: Battle) -> Dictionary:
 		"losses_value": [b.losses_value(0), b.losses_value(1)],
 		"rounds": b.round_num,
 		"mana": [b.mana[0], b.mana[1]],
+		"actions": b.actions.duplicate(true),  # for replaying / debugging the fight
 	}
 
 
 ## Applies a finished battle (result as from battle_result / BattleScreen.finished).
 func resolve_battle(result: Dictionary) -> void:
+	if pending.is_empty():
+		return
+	_j("resolve_battle", [result])
+	_resolve_battle(result)
+
+
+func _resolve_battle(result: Dictionary) -> void:
 	if pending.is_empty():
 		return
 	var enc := pending
@@ -457,7 +560,7 @@ func resolve_battle(result: Dictionary) -> void:
 		for i in int(Economy.get_value("retreat_days_lost")):
 			if over:
 				break
-			end_day()
+			_end_day()
 	else:
 		events.append({"type": "battle_lost", "kind": enc["kind"]})
 		_finish(false)
@@ -474,6 +577,7 @@ func _free_tile_near(p: Vector2i) -> Vector2i:
 ## The player gives up: counts as a defeat.
 func abandon() -> void:
 	if not over:
+		_j("abandon", [])
 		_finish(false)
 
 
@@ -486,6 +590,13 @@ func _finish(p_won: bool) -> void:
 # --- Days -------------------------------------------------------------------------
 
 func end_day() -> void:
+	if not can_act():
+		return
+	_j("end_day", [])
+	_end_day()
+
+
+func _end_day() -> void:
 	if not can_act():
 		return
 	day += 1
@@ -566,6 +677,7 @@ func build_block_reason(id: String) -> String:
 func build(id: String) -> bool:
 	if build_block_reason(id) != "":
 		return false
+	_j("build", [id])
 	var cost := Buildings.cost_for(id, faction)
 	for r in cost:
 		resources[r] -= cost[r]
@@ -604,6 +716,7 @@ func can_trade() -> bool:
 func market_sell(res: String, amount: int) -> bool:
 	if not can_trade() or res == "gold" or amount <= 0 or resources.get(res, 0) < amount:
 		return false
+	_j("market_sell", [res, amount])
 	resources[res] -= amount
 	resources["gold"] += amount * int(Buildings.market_rates()["sell"])
 	events.append({"type": "trade", "res": res, "amount": -amount})
@@ -615,6 +728,7 @@ func market_buy(res: String, amount: int) -> bool:
 	var price := amount * int(Buildings.market_rates()["buy"])
 	if not can_trade() or res == "gold" or amount <= 0 or resources["gold"] < price:
 		return false
+	_j("market_buy", [res, amount])
 	resources["gold"] -= price
 	resources[res] += amount
 	events.append({"type": "trade", "res": res, "amount": amount})
@@ -658,6 +772,7 @@ func recruit(object_id: int, unit: String, count: int) -> bool:
 		return false
 	if maxi(absi(o.pos.x - hero.pos.x), absi(o.pos.y - hero.pos.y)) > 1:
 		return false
+	_j("recruit", [object_id, unit, count])
 	var cost := unit_cost(unit)
 	for r in cost:
 		resources[r] -= cost[r] * count

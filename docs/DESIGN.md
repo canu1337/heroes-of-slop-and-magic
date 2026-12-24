@@ -148,6 +148,16 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   Sidestepping while staying adjacent is free. `Battle.free_strikers(s, dest)`; the AI prices it in;
   the move / attack preview warns ("Leaving: free hit from ...").
 
+## 5c. Monster encounters
+- Threat rating (hover + encounter dialog): `RunState.threat(id)` runs 4 seeded AI-vs-AI trial fights
+  with the hero's army: Trivial / Easy / Fair / Hard / Deadly, win odds and expected losses. Cached.
+- Back off: the encounter dialog offers it for monsters and the fortress (not the Warlord's march):
+  the hero steps back to the tile it came from; spent movement stays spent.
+- Losing any battle ends the run (user decision, kept after the first Deck playtest).
+- Unit balance (tier sweep, equal gold, Bastion win %): T1 50, T2 58, T3 48, T4 60, T5 48/38
+  after nerfing Marsh Wyrm (hp 33) and Rot Hydra (dmg 10-15) and buffing Spitter (hp 9, def 3).
+  Bot: Bastion 13/40, Mire 9/20.
+
 ## 6. Heroes
 - Stats: attack, defense, power (spell strength), knowledge (10 mana each).
 - Level-up: two different primaries (attack / defense / power / knowledge) plus a perk that isn't

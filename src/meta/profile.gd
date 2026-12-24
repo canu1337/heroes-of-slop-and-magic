@@ -136,6 +136,6 @@ func record_run(run: RunState) -> void:
 		best_heat_won = maxi(best_heat_won, heat)
 		if heat >= heat_unlocked and heat_unlocked < Meta.max_heat():
 			heat_unlocked = heat + 1
-	last_run = {"run_id": run.run_id, "won": run.won, "heat": heat, "faction": run.faction, "days": mini(run.day, run.day_limit),
+	last_run = {"run_id": run.run_id, "seed": run.seed_value, "won": run.won, "heat": heat, "faction": run.faction, "days": mini(run.day, run.day_limit),
 		"play_seconds": int(run.play_seconds), "renown": earned, "parts": run.renown_parts()}
 	save()

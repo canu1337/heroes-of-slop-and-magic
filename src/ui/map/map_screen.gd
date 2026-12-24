@@ -396,6 +396,9 @@ func _process_events() -> void:
 				_say("Your hero studies the chest's contents: +%d XP." % e["amount"])
 			"level_reward":
 				_say("Your hero gains %s." % reward_name(e["reward"]))
+			"backed_off":
+				_say("You think better of it and step back.")
+				view.hero_draw_pos = MapView.tile_center(run.hero.pos)
 			"retreated":
 				_say("You flee back to town. Your army is lost, and two days pass.")
 				view.hero_draw_pos = MapView.tile_center(run.hero.pos)
@@ -475,6 +478,7 @@ func _show_encounter() -> void:
 		var t := UnitDB.get_type(o.data["unit"])
 		title = "Monsters!"
 		text = "%s %s (%s) block your way." % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name), UiKit.count_range(o.data["count"])]
+		text += "\n\n" + threat_text(run.threat(o.id))
 	elif p["kind"] == "fortress":
 		title = "The Warlord's fortress"
 		text = "You storm the Warlord's fortress. Win, and the run is yours."
@@ -483,8 +487,20 @@ func _show_encounter() -> void:
 		title = "The Warlord marches!"
 		text = "Time is up. The Warlord's host has come for you. This is the final battle."
 		text += _relic_line(p.get("relic", ""))
-	var d := Dialog.open(self, title, text, ["Fight", "Quick combat"])
+	var options := ["Fight", "Quick combat"]
+	if run.can_back_off():
+		options.append("Back off")
+	var d := Dialog.open(self, title, text, options)
 	d.chosen.connect(_on_encounter_choice)
+
+
+## "Threat: Hard — you'd win about half the time, losing ~40% of your army."
+static func threat_text(t: Dictionary) -> String:
+	if t.is_empty():
+		return ""
+	var win := roundi(float(t["win"]) * 100)
+	var odds := "you'd almost surely lose" if win == 0 else ("you'd win about %d%% of the time" % win if win < 100 else "you should win")
+	return "Threat: %s — %s, losing ~%d%% of your army." % [t["rating"], odds, roundi(minf(1.0, float(t["loss"])) * 100)]
 
 
 static func _relic_line(relic: String) -> String:
@@ -495,6 +511,10 @@ static func _relic_line(relic: String) -> String:
 
 
 func _on_encounter_choice(i: int) -> void:
+	if i == 2:
+		run.back_off()
+		_process_events()
+		return
 	if i == 0:
 		var req := run.pending_battle_request()
 		var p := run.pending
@@ -565,7 +585,9 @@ func _describe_tile(p: Vector2i) -> String:
 		match o.kind:
 			"monster":
 				var t := UnitDB.get_type(o.data["unit"])
-				return "%s %s (%s)" % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name), UiKit.count_range(o.data["count"])]
+				var th := run.threat(o.id)
+				return "%s %s (%s) — threat: %s" % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name),
+					UiKit.count_range(o.data["count"]), th.get("rating", "?")]
 			"mine":
 				return "%s mine (%s) — +%d per day" % [o.data["res"].capitalize(), "yours" if o.data["owner"] == 0 else "unclaimed", run.mine_income(o.data["res"])]
 			"resource":

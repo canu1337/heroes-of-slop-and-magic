@@ -19,6 +19,8 @@ const SHOOTER_MELEE_PENALTY := 0.5
 
 enum Act { MOVE, MELEE, SHOOT, WAIT, DEFEND, CAST }
 
+## Every performed action, in order (with the setup and seed this replays the battle).
+var actions: Array = []
 var rng := RandomNumberGenerator.new()
 var stacks: Array[BattleStack] = []
 var obstacles: Dictionary = {}  # Vector2i -> true
@@ -333,6 +335,7 @@ func roll_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> 
 func perform(action: Dictionary) -> bool:
 	if not is_legal(action):
 		return false
+	actions.append(action.duplicate(true))
 	if action["type"] == Act.CAST:
 		_cast(current.side, action["spell"], action["dest"])
 		_check_winner()

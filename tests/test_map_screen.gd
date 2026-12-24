@@ -273,3 +273,33 @@ func test_unresolved_choice_reopens() -> void:
 	await tree.process_frame
 	check(_level_up_dialog(scr) != null, "safety net opens it")
 	scr.free()
+
+
+func test_back_off_button() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var tree := Engine.get_main_loop() as SceneTree
+	var start := run.hero.pos
+	var m := run.map.add_object("monster", start + Vector2i(2, 0), {"unit": "ogre", "count": 30})
+	run.map.objects[m.id] = m
+	run._start_encounter("monster", m)
+	run.pending["from"] = start
+	run.hero.pos = start + Vector2i(1, 0)
+	scr._process_events()
+	await tree.process_frame
+	await tree.process_frame
+	var dlg: Dialog = null
+	for c in scr.get_children():
+		if c is Dialog and not c.is_queued_for_deletion():
+			dlg = c
+	check(dlg != null, "encounter dialog")
+	if dlg != null:
+		var label_text := ""
+		for l in dlg.find_children("*", "Label", true, false):
+			label_text += (l as Label).text
+		check(label_text.contains("Threat: "), "shows the threat")
+		_click_control(_find_button(dlg, "Back off"))
+		check(run.pending.is_empty(), "backed off")
+		check_eq(run.hero.pos, start)
+		await tree.process_frame
+	scr.free()

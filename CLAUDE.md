@@ -17,6 +17,10 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `tools/deploy_deck.sh [run <game args>]` exports a debug build (export_presets.cfg) to `~/Games/heroes-of-slop`
   and optionally launches it on the Deck's screen, e.g. `run --seed=7 "--script=wait:2" --screenshot=/tmp/x.png`,
   then `scp deck@steamdeck.local:/tmp/x.png`. Always pass `--seed` (throwaway profile) so the real one is untouched.
+- Run journal / replay: every finished run is archived (state + journal) in `user://runs/` (next to the
+  run save; newest 20). `tools/deck_runs.sh` fetches the Deck's to `build/deck_runs/`, then
+  `godot --headless --path . --script res://tools/replay.gd -- /abs/file.save [upto=N] [battle=K] [quiet]`
+  replays it action by action (prints REPLAY OK if it rebuilds the saved state) and can print a fight blow by blow.
 - Screenshots render off-screen with Xvfb (installed):
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
@@ -63,6 +67,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   the plain fields are the base values (level-ups and shrines change those).
 - Summoned stacks have `summoned = true` and slot >= ARMY_SLOTS: never in surviving_army / losses_value.
   Use `get_speed()` / `get_attack()` / `get_defense()` (spell effects), never `type.speed` in battle logic.
+- Every public RunState action calls `_j(op, args)` first (the journal); internal calls use the
+  `_`-prefixed versions (`_end_day`, `_resolve_battle`, `_battle_request`) so nothing is journaled twice.
+  Replays call the public methods, so a new player action needs `_j` or replays break (test_journal).
 - New RunState fields must be added to `RunSave.to_dict/from_dict` (test_run_save checks a
   restored run plays on identically).
 - `RunState.choices` queues player decisions (level-up rewards, chests); `can_act()` is false until
