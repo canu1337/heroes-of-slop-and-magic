@@ -1,0 +1,864 @@
+class_name BattleScreen
+extends Control
+## Battle screen: renders a Battle, plays back its event log, takes mouse/touch/gamepad input.
+##
+## To start a battle from elsewhere: set BattleScreen.request, change scene to battle_screen.tscn,
+## listen to `finished`. With no request (dev mode) a random battle is generated.
+## request = {armies: [a0, a1], heroes: [h0, h1], seed: int, ai_sides: [1], titles: ["You", "Wolves"]}
+##
+## Dev command-line args (after `--`):
+##   --seed=N  --autoplay  --speed=0..3  --hover=c,r  --pad
+##   --screenshot=/abs/path.png  --shot-after=SECONDS  --quit-after=SECONDS
+
+signal finished(result: Dictionary)
+
+const STEP_TIME := 0.11
+const ATTACK_TIME := 0.32
+const AI_THINK := 0.3
+const SPEEDS: Array[float] = [1.0, 2.0, 4.0, 0.0]
+const SPEED_NAMES: Array[String] = ["1x", "2x", "4x", "Instant"]
+const STICK_DEADZONE := 0.5
+const TURN_CARDS := 10
+
+static var request: Dictionary = {}
+
+var battle: Battle
+var ai_sides: Array = [1]
+var titles: Array = ["Your army", "Enemy"]
+var heroes: Array = [null, null]
+var auto_play := false
+var speed_idx := 0
+
+var _busy := false
+var _event_idx := 0
+var _legal: Array[Dictionary] = []
+var _reach: Dictionary = {}
+var _candidate: Dictionary = {}
+var _hover_stack: BattleStack = null
+var _pad_mode := false
+var _pad_dir := Vector2.ZERO
+var _stick_cooldown := 0.0
+var _cursor_anchor_x := -1.0
+var _log_lines: Array[String] = []
+var _retreat_armed := 0.0
+var _args: Dictionary = {}
+var _request: Dictionary = {}
+
+var field: BattleField
+var _top_bar: HBoxContainer
+var _round_label: Label
+var _hero_labels: Array[Label] = []
+var _info_label: Label
+var _preview_label: Label
+var _log_label: Label
+var _btn_wait: Button
+var _btn_defend: Button
+var _btn_retreat: Button
+var _btn_auto: Button
+var _btn_speed: Button
+var _end_overlay: Control
+var _end_label: Label
+var _left_panel: PanelContainer
+var _right_panel: PanelContainer
+var _bottom_panel: PanelContainer
+
+
+func _ready() -> void:
+	InputSetup.ensure()
+	_parse_args()
+	_build_ui()
+	resized.connect(_layout)
+	_request = request
+	request = {}
+	_start(_request if not _request.is_empty() else _dev_request())
+	if _args.has("screenshot"):
+		_take_screenshot_later(_args["screenshot"], float(_args.get("shot-after", "1.5")))
+	if _args.has("quit-after"):
+		get_tree().create_timer(float(_args["quit-after"])).timeout.connect(get_tree().quit)
+
+
+func _start(req: Dictionary) -> void:
+	battle = Battle.new()
+	heroes = req.get("heroes", [null, null])
+	battle.setup(req["armies"], heroes, int(req.get("seed", 0)))
+	ai_sides = req.get("ai_sides", [1])
+	titles = req.get("titles", ["Your army", "Enemy"])
+	field.bind(battle)
+	_event_idx = battle.events.size()
+	_log_lines.clear()
+	_log("Battle begins!")
+	_end_overlay.visible = false
+	_refresh_side_panels()
+	_layout()
+	_advance()
+
+
+# --- Turn loop -----------------------------------------------------------------
+
+func _speed() -> float:
+	return SPEEDS[speed_idx]
+
+
+func _scaled(t: float) -> float:
+	var s := _speed()
+	return 0.0 if s <= 0.0 else t / s
+
+
+func _is_ai_turn() -> bool:
+	return battle.current != null and (auto_play or ai_sides.has(battle.current.side))
+
+
+func _advance() -> void:
+	while true:
+		_refresh_hud()
+		if battle.is_over():
+			_busy = false
+			_show_end()
+			return
+		if not _is_ai_turn():
+			_busy = false
+			_begin_player_turn()
+			_refresh_hud()
+			return
+		_busy = true
+		_clear_highlights()
+		var think := _scaled(AI_THINK)
+		if think > 0.0:
+			await get_tree().create_timer(think).timeout
+		else:
+			await get_tree().process_frame
+		if battle.is_over() or not _is_ai_turn():
+			continue
+		battle.perform(BattleAI.choose_action(battle))
+		await _play_new_events()
+
+
+func _do(action: Dictionary) -> void:
+	if _busy or action.is_empty() or battle.is_over():
+		return
+	_busy = true
+	_clear_highlights()
+	if not battle.perform(action):
+		push_warning("Illegal action from UI: %s" % action)
+	await _play_new_events()
+	_advance()
+
+
+func _begin_player_turn() -> void:
+	_legal = battle.get_legal_actions()
+	_reach = battle.reachable(battle.current)
+	field.reach = {}
+	for p in _reach:
+		field.reach[p] = true
+	field.targets = {}
+	for a in _legal:
+		if a["type"] == Battle.Act.MELEE or a["type"] == Battle.Act.SHOOT:
+			field.targets[battle.stacks[a["target"]].pos] = true
+	if _pad_mode:
+		_pad_dir = Vector2.ZERO
+		field.cursor = battle.current.pos
+		_cursor_anchor_x = BattleField.hex_center(field.cursor).x
+	_update_candidate()
+
+
+func _clear_highlights() -> void:
+	_legal = []
+	_candidate = {}
+	field.reach = {}
+	field.targets = {}
+	field.path = []
+	field.attack_from = Vector2i(-1, -1)
+	field.attack_target = Vector2i(-1, -1)
+	_preview_label.text = ""
+	field.queue_redraw()
+
+
+# --- Event playback -------------------------------------------------------------
+
+func _play_new_events() -> void:
+	while _event_idx < battle.events.size():
+		var e: Dictionary = battle.events[_event_idx]
+		_event_idx += 1
+		await _play_event(e)
+	field.sync_tokens()
+
+
+func _play_event(e: Dictionary) -> void:
+	match e["type"]:
+		"move":
+			var tok: StackToken = field.tokens[e["stack"]]
+			var pts: Array[Vector2] = []
+			for p: Vector2i in e["path"]:
+				pts.append(BattleField.hex_center(p))
+			if e["flying"]:
+				pts = [pts[0], pts[-1]]
+				await tok.move_along(pts, _scaled(STEP_TIME * 3.0))
+			else:
+				await tok.move_along(pts, _scaled(STEP_TIME))
+		"attack":
+			var a: BattleStack = battle.stacks[e["attacker"]]
+			var d: BattleStack = battle.stacks[e["defender"]]
+			var at: StackToken = field.tokens[a.id]
+			var dt: StackToken = field.tokens[d.id]
+			var one := at.shown_count == 1
+			var verb := ("shoots" if one else "shoot") if e["ranged"] else \
+				(("strikes back at" if one else "strike back at") if e["retaliation"] else ("attacks" if one else "attack"))
+			var dname := d.type.name if dt.shown_count == 1 else _plural(d.type.name)
+			_log("%s %s %s: %d damage%s" % [_stack_name(a, at.shown_count), verb, dname,
+				e["damage"], (", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
+			var dur := _scaled(ATTACK_TIME)
+			if e["ranged"]:
+				await _projectile(at.position, dt.position, dur)
+			else:
+				await at.lunge_toward(dt.position, dur)
+			dt.flash(dur)
+			dt.shown_count = maxi(0, dt.shown_count - int(e["kills"]))
+			dt.queue_redraw()
+			var txt := "-%d" % e["damage"]
+			if e["kills"] > 0:
+				txt += "  ☠%d" % e["kills"]
+			field.float_text(dt.position, txt, Color("#ffcf70"), _scaled(1.2))
+			if dur > 0.0:
+				await get_tree().create_timer(dur * 0.5).timeout
+		"death":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			if s.initial_count > 1:
+				_log("The %s are wiped out." % _plural(s.type.name))
+			else:
+				_log("The %s is slain." % s.type.name)
+			await field.tokens[s.id].fade_out(_scaled(0.35))
+		"wait":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.float_text(field.tokens[s.id].position, "Wait", Palette.TEXT_DIM, _scaled(0.8))
+		"defend":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.float_text(field.tokens[s.id].position, "Defend", Color("#9fd3ff"), _scaled(0.8))
+		"round":
+			_log("— Round %d —" % e["round"])
+		"retreat":
+			_log("%s retreat!" % titles[e["side"]])
+		"turn":
+			field.sync_tokens()
+			_refresh_hud()
+
+
+func _projectile(from: Vector2, to: Vector2, dur: float) -> void:
+	if dur <= 0.0:
+		return
+	var p := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 8:
+		pts.append(Vector2(cos(TAU * i / 8), sin(TAU * i / 8)) * 5.0)
+	p.polygon = pts
+	p.color = Palette.ATTACK_FROM
+	var lift := Vector2(0, -30)
+	p.position = from + lift
+	field.add_child(p)
+	var tw := p.create_tween()
+	tw.tween_property(p, "position", to + lift, dur * 0.7)
+	await tw.finished
+	p.queue_free()
+
+
+# --- Input ------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not _pad_mode and (event is InputEventJoypadButton or absf(event.axis_value) > STICK_DEADZONE):
+			_set_pad_mode(true)
+	elif event is InputEventMouseMotion:
+		if _pad_mode and event.relative.length() > 2.0:
+			_set_pad_mode(false)
+		if not _pad_mode:
+			_mouse_hover()
+	elif event is InputEventMouseButton and event.pressed:
+		if _pad_mode:
+			_set_pad_mode(false)
+		_mouse_hover()
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_do(_candidate)
+
+	if event.is_action_pressed("battle_wait"):
+		_on_wait()
+	elif event.is_action_pressed("battle_defend"):
+		_on_defend()
+	elif event.is_action_pressed("battle_auto"):
+		_on_auto()
+	elif event.is_action_pressed("battle_speed"):
+		_on_speed()
+	elif event.is_action_pressed("battle_retreat"):
+		_on_retreat()
+	elif event.is_action_pressed("pad_confirm"):
+		if _end_overlay.visible:
+			_on_continue()
+		else:
+			_do(_candidate)
+	elif event.is_action_pressed("pad_cancel"):
+		if battle.current != null:
+			_move_cursor_to(battle.current.pos)
+	elif event.is_action_pressed("pad_next_target"):
+		_cycle_target(1)
+	elif event.is_action_pressed("pad_prev_target"):
+		_cycle_target(-1)
+	elif event.is_action_pressed("pad_up"):
+		_step_cursor(Vector2.UP)
+	elif event.is_action_pressed("pad_down"):
+		_step_cursor(Vector2.DOWN)
+	elif event.is_action_pressed("pad_left"):
+		_step_cursor(Vector2.LEFT)
+	elif event.is_action_pressed("pad_right"):
+		_step_cursor(Vector2.RIGHT)
+
+
+func _process(delta: float) -> void:
+	if _retreat_armed > 0.0:
+		_retreat_armed -= delta
+		if _retreat_armed <= 0.0:
+			_btn_retreat.text = "Retreat [R]"
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return
+	var dev: int = pads[0]
+	var left := Vector2(Input.get_joy_axis(dev, JOY_AXIS_LEFT_X), Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y))
+	_stick_cooldown -= delta
+	if left.length() > STICK_DEADZONE:
+		if _stick_cooldown <= 0.0:
+			_set_pad_mode(true)
+			_step_cursor(left)
+			_stick_cooldown = 0.16
+	else:
+		_stick_cooldown = 0.0
+	var right := Vector2(Input.get_joy_axis(dev, JOY_AXIS_RIGHT_X), Input.get_joy_axis(dev, JOY_AXIS_RIGHT_Y))
+	if right.length() > STICK_DEADZONE and not right.normalized().is_equal_approx(_pad_dir):
+		_set_pad_mode(true)
+		_pad_dir = right.normalized()
+		_update_candidate()
+
+
+func _set_pad_mode(on: bool) -> void:
+	if _pad_mode == on:
+		return
+	_pad_mode = on
+	if on and battle != null and battle.current != null and not battle.in_bounds(field.cursor):
+		field.cursor = battle.current.pos
+		_cursor_anchor_x = BattleField.hex_center(field.cursor).x
+	_update_candidate()
+
+
+func _mouse_hover() -> void:
+	var local := field.get_local_mouse_position()
+	var hex := BattleField.pixel_to_hex(local)
+	field.cursor = hex if battle.in_bounds(hex) else Vector2i(-1, -1)
+	_update_candidate()
+
+
+## Gamepad cursor: step to the neighbour that best matches the stick/d-pad direction.
+func _step_cursor(dir: Vector2) -> void:
+	if battle == null:
+		return
+	var from := field.cursor
+	if not battle.in_bounds(from):
+		from = battle.current.pos if battle.current != null else Vector2i(5, 4)
+	var dirn := dir.normalized()
+	var from_px := BattleField.hex_center(from)
+	if _cursor_anchor_x < 0.0 or absf(dirn.x) > 0.3:
+		_cursor_anchor_x = -1.0
+	var best := from
+	var best_score := -INF
+	for n in Hex.neighbors(from):
+		if not battle.in_bounds(n):
+			continue
+		var c := BattleField.hex_center(n)
+		var score := (c - from_px).normalized().dot(dirn)
+		if _cursor_anchor_x >= 0.0:
+			# Vertical moves zig-zag around a fixed column instead of drifting sideways.
+			score -= absf(c.x - _cursor_anchor_x) * 0.001
+		if score > best_score:
+			best_score = score
+			best = n
+	if best_score < 0.3:
+		return
+	if _cursor_anchor_x < 0.0:
+		_cursor_anchor_x = BattleField.hex_center(best).x if absf(dirn.x) > 0.3 else from_px.x
+	_move_cursor_to(best, false)
+
+
+func _move_cursor_to(p: Vector2i, reset_anchor := true) -> void:
+	field.cursor = p
+	_pad_dir = Vector2.ZERO
+	if reset_anchor:
+		_cursor_anchor_x = BattleField.hex_center(p).x
+	_update_candidate()
+
+
+func _cycle_target(step: int) -> void:
+	if field.targets.is_empty():
+		return
+	_set_pad_mode(true)
+	var hexes: Array = field.targets.keys()
+	hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var i := hexes.find(field.cursor)
+	if i < 0:
+		i = 0 if step > 0 else hexes.size() - 1
+	else:
+		i = posmod(i + step, hexes.size())
+	_move_cursor_to(hexes[i])
+
+
+# --- Candidate action under the cursor ------------------------------------------
+
+func _update_candidate() -> void:
+	if battle == null:
+		return
+	var hex := field.cursor
+	_hover_stack = battle.stack_at(hex) if battle.in_bounds(hex) else null
+	_candidate = {}
+	if not _busy and not battle.is_over() and not _is_ai_turn() and battle.in_bounds(hex):
+		var dir := _pad_dir
+		if not _pad_mode:
+			var local := field.get_local_mouse_position()
+			dir = local - BattleField.hex_center(hex)
+			dir = dir / BattleField.R if dir.length() > BattleField.R * 0.25 else Vector2.ZERO
+		_candidate = _candidate_at(hex, dir)
+	field.path = []
+	field.attack_from = Vector2i(-1, -1)
+	field.attack_target = Vector2i(-1, -1)
+	_preview_label.text = ""
+	if not _candidate.is_empty():
+		var t: Battle.Act = _candidate["type"]
+		if t == Battle.Act.MOVE or t == Battle.Act.MELEE:
+			if _candidate["dest"] != battle.current.pos:
+				field.path = battle.path_to(battle.current, _candidate["dest"], _reach)
+		if t == Battle.Act.MELEE:
+			field.attack_from = _candidate["dest"]
+			field.attack_target = battle.stacks[_candidate["target"]].pos
+		_preview_label.text = _describe(_candidate)
+	field.show_cursor = true
+	var target_id: int = _candidate.get("target", -1) if not _candidate.is_empty() else -1
+	field.set_token_flags(_hover_stack.id if _hover_stack != null else -1, target_id)
+	field.queue_redraw()
+	_refresh_info()
+
+
+func _candidate_at(hex: Vector2i, dir: Vector2) -> Dictionary:
+	var s := battle.current
+	var t := battle.stack_at(hex)
+	if t != null and t.side != s.side:
+		for a in _legal:
+			if a["type"] == Battle.Act.SHOOT and a["target"] == t.id:
+				return a
+		var best: Dictionary = {}
+		var best_score := -INF
+		for a in _legal:
+			if a["type"] != Battle.Act.MELEE or a["target"] != t.id:
+				continue
+			var score: float
+			if dir != Vector2.ZERO:
+				var v := (BattleField.hex_center(a["dest"]) - BattleField.hex_center(hex)).normalized()
+				score = v.dot(dir.normalized())
+			else:
+				# No direction given: closest spot, preferring to stay put.
+				score = -Hex.distance(s.pos, a["dest"])
+			if score > best_score:
+				best_score = score
+				best = a
+		return best
+	if t == null and hex != s.pos and _reach.has(hex):
+		return {"type": Battle.Act.MOVE, "dest": hex, "target": -1}
+	return {}
+
+
+func _describe(a: Dictionary) -> String:
+	var s := battle.current
+	match a["type"]:
+		Battle.Act.MOVE:
+			return "Move here (%d hexes)" % (battle.path_to(s, a["dest"], _reach).size() - 1)
+		Battle.Act.MELEE, Battle.Act.SHOOT:
+			var t: BattleStack = battle.stacks[a["target"]]
+			var ranged: bool = a["type"] == Battle.Act.SHOOT
+			var p := battle.preview_attack(s, t, ranged)
+			var txt := "%s %s ×%d: %s damage, kills %s" % ["Shoot" if ranged else "Attack",
+				t.type.name, t.count, _range_text(p["dmg"]), _range_text(p["kills"])]
+			if p["strikes"] > 1:
+				txt += "  (strikes twice)"
+			if p["ret_dmg"] != Vector2i.ZERO:
+				txt += "\nRetaliation: %s damage, kills %s" % [_range_text(p["ret_dmg"]), _range_text(p["ret_kills"])]
+			elif not ranged:
+				txt += "\nNo retaliation"
+			if not ranged and s.type.is_ranged():
+				txt += "  (half damage in melee)"
+			return txt
+	return ""
+
+
+static func _range_text(v: Vector2i) -> String:
+	return str(v.x) if v.x == v.y else "%d–%d" % [v.x, v.y]
+
+
+# --- Buttons ------------------------------------------------------------------------
+
+func _player_can_act() -> bool:
+	return not _busy and battle != null and not battle.is_over() and not _is_ai_turn()
+
+
+func _on_wait() -> void:
+	if _player_can_act() and not battle.current.waited:
+		_do({"type": Battle.Act.WAIT, "dest": battle.current.pos, "target": -1})
+
+
+func _on_defend() -> void:
+	if _player_can_act():
+		_do({"type": Battle.Act.DEFEND, "dest": battle.current.pos, "target": -1})
+
+
+func _on_auto() -> void:
+	auto_play = not auto_play
+	_btn_auto.button_pressed = auto_play
+	if auto_play and not _busy:
+		_clear_highlights()
+		_advance()
+
+
+func _on_speed() -> void:
+	speed_idx = (speed_idx + 1) % SPEEDS.size()
+	_btn_speed.text = "Speed %s [S]" % SPEED_NAMES[speed_idx]
+
+
+func _on_retreat() -> void:
+	if not _player_can_act() or not battle.can_retreat(battle.current.side):
+		return
+	if _retreat_armed <= 0.0:
+		_retreat_armed = 3.0
+		_btn_retreat.text = "Confirm retreat?"
+		return
+	_retreat_armed = 0.0
+	_btn_retreat.text = "Retreat [R]"
+	_busy = true
+	_clear_highlights()
+	battle.retreat(battle.current.side)
+	await _play_new_events()
+	_advance()
+
+
+func _on_continue() -> void:
+	var result := {
+		"winner": battle.winner,
+		"retreated": battle.retreated,
+		"survivors": [battle.surviving_army(0), battle.surviving_army(1)],
+		"losses_value": [battle.losses_value(0), battle.losses_value(1)],
+		"rounds": battle.round_num,
+	}
+	if finished.get_connections().is_empty():
+		_start(_dev_request())  # dev mode: roll another battle
+	else:
+		finished.emit(result)
+
+
+# --- HUD ------------------------------------------------------------------------------
+
+func _refresh_hud() -> void:
+	_round_label.text = "Round %d" % battle.round_num
+	for c in _top_bar.get_children():
+		c.queue_free()
+	for s in battle.turn_order_preview(TURN_CARDS):
+		_top_bar.add_child(_turn_card(s, s == battle.current))
+	var can := _player_can_act()
+	_btn_wait.disabled = not can or battle.current.waited
+	_btn_defend.disabled = not can
+	_btn_retreat.disabled = not can or not battle.can_retreat(battle.current.side)
+	_refresh_info()
+	_log_label.text = "\n".join(_log_lines.slice(-3))
+
+
+func _refresh_info() -> void:
+	var s := _hover_stack if _hover_stack != null else battle.current
+	_info_label.text = _stack_details(s) if s != null else ""
+
+
+func _refresh_side_panels() -> void:
+	for side in 2:
+		var h = heroes[side]
+		var txt: String = titles[side]
+		if h != null:
+			txt += "\n\nAttack +%d\nDefense +%d" % [h.get("attack", 0), h.get("defense", 0)]
+		else:
+			txt += "\n\n(no hero)"
+		_hero_labels[side].text = txt
+
+
+func _stack_details(s: BattleStack) -> String:
+	var t := s.type
+	var lines := []
+	lines.append("%s ×%d   [%s T%d]" % [t.name, s.count, t.faction.capitalize(), t.tier])
+	lines.append("Attack %d   Defense %d   Damage %d–%d" % [s.get_attack(), s.get_defense(), t.dmg_min, t.dmg_max])
+	var hp := "HP %d/%d   Speed %d" % [s.top_hp, t.hp, t.speed]
+	if t.is_ranged():
+		hp += "   Shots %d/%d" % [s.shots_left, t.shots]
+	lines.append(hp)
+	var tags := []
+	for ab in t.abilities:
+		tags.append(ab.replace("_", " "))
+	if s.defending:
+		tags.append("defending")
+	if not tags.is_empty():
+		lines.append(", ".join(tags))
+	return "\n".join(lines)
+
+
+func _turn_card(s: BattleStack, is_current: bool) -> Control:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Palette.SIDE_DARK[s.side]
+	sb.border_color = Palette.ATTACK_FROM if is_current else Palette.SIDE[s.side]
+	sb.set_border_width_all(3 if is_current else 1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(84, 50)
+	var l := Label.new()
+	l.text = "%s\n×%d" % [s.type.name, s.count]
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", Palette.TEXT)
+	p.add_child(l)
+	return p
+
+
+func _show_end() -> void:
+	var title: String
+	if battle.retreated == 0:
+		title = "You retreated"
+	elif battle.winner == 0:
+		title = "Victory!"
+	else:
+		title = "Defeat"
+	var txt := title + "\n\n"
+	for side in 2:
+		txt += "%s lost: %s\n" % [titles[side], _losses_text(side)]
+	txt += "\n[Continue]  (click / A)"
+	_end_label.text = txt
+	_end_overlay.visible = true
+	_clear_highlights()
+
+
+func _losses_text(side: int) -> String:
+	var parts := []
+	for s in battle.stacks:
+		if s.side == side and s.casualties() > 0:
+			parts.append("%d %s" % [s.casualties(), _plural(s.type.name) if s.casualties() > 1 else s.type.name])
+	return "nothing" if parts.is_empty() else ", ".join(parts)
+
+
+func _log(line: String) -> void:
+	_log_lines.append(line)
+	if _log_lines.size() > 50:
+		_log_lines = _log_lines.slice(-50)
+	if _log_label != null:
+		_log_label.text = "\n".join(_log_lines.slice(-3))
+
+
+func _stack_name(s: BattleStack, n: int) -> String:
+	return "%d %s" % [n, _plural(s.type.name) if n != 1 else s.type.name]
+
+
+static func _plural(n: String) -> String:
+	if n.ends_with("s"):
+		return n
+	if n.ends_with("man"):
+		return n.substr(0, n.length() - 3) + "men"
+	if n.ends_with("y") and not n.ends_with("ey"):
+		return n.substr(0, n.length() - 1) + "ies"
+	if n.ends_with("f"):
+		return n.substr(0, n.length() - 1) + "ves"
+	return n + "s"
+
+
+# --- UI construction ---------------------------------------------------------------
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.color = Palette.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	field = BattleField.new()
+	add_child(field)
+
+	var top := HBoxContainer.new()
+	top.name = "TopBar"
+	top.add_theme_constant_override("separation", 6)
+	_round_label = Label.new()
+	_round_label.add_theme_font_size_override("font_size", 18)
+	_round_label.custom_minimum_size = Vector2(110, 0)
+	_round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(_round_label)
+	_top_bar = HBoxContainer.new()
+	_top_bar.add_theme_constant_override("separation", 4)
+	top.add_child(_top_bar)
+	add_child(top)
+
+	for side in 2:
+		var pnl := _panel()
+		var l := Label.new()
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l.add_theme_color_override("font_color", Palette.SIDE[side].lightened(0.4))
+		pnl.add_child(l)
+		add_child(pnl)
+		_hero_labels.append(l)
+		if side == 0:
+			_left_panel = pnl
+		else:
+			_right_panel = pnl
+
+	_bottom_panel = _panel()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_info_label = Label.new()
+	_info_label.custom_minimum_size = Vector2(330, 0)
+	_info_label.add_theme_font_size_override("font_size", 14)
+	row.add_child(_info_label)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview_label = Label.new()
+	_preview_label.add_theme_color_override("font_color", Palette.ATTACK_FROM)
+	_preview_label.add_theme_font_size_override("font_size", 14)
+	_preview_label.custom_minimum_size = Vector2(0, 40)
+	mid.add_child(_preview_label)
+	_log_label = Label.new()
+	_log_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
+	_log_label.add_theme_font_size_override("font_size", 12)
+	_log_label.clip_text = true
+	mid.add_child(_log_label)
+	row.add_child(mid)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	_btn_wait = _button("Wait [W]", _on_wait)
+	_btn_defend = _button("Defend [D]", _on_defend)
+	_btn_auto = _button("Auto [A]", _on_auto)
+	_btn_auto.toggle_mode = true
+	_btn_speed = _button("Speed 1x [S]", _on_speed)
+	_btn_retreat = _button("Retreat [R]", _on_retreat)
+	for b in [_btn_wait, _btn_defend, _btn_auto, _btn_speed, _btn_retreat]:
+		grid.add_child(b)
+	row.add_child(grid)
+	_bottom_panel.add_child(row)
+	add_child(_bottom_panel)
+
+	_end_overlay = ColorRect.new()
+	(_end_overlay as ColorRect).color = Color(0, 0, 0, 0.6)
+	_end_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_overlay.visible = false
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var box := _panel()
+	_end_label = Label.new()
+	_end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_label.add_theme_font_size_override("font_size", 20)
+	box.add_child(_end_label)
+	center.add_child(box)
+	_end_overlay.add_child(center)
+	_end_overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed:
+			_on_continue())
+	add_child(_end_overlay)
+
+
+func _layout() -> void:
+	if field == null:
+		return
+	var w := size.x
+	var fs := BattleField.field_size()
+	var top_h := 62.0
+	field.position = Vector2(roundf((w - fs.x) / 2.0), top_h + 8.0)
+	var top: Control = get_node("TopBar")
+	top.position = Vector2(12, 6)
+	top.size = Vector2(w - 24, 50)
+	var side_w := field.position.x - 20.0
+	_left_panel.position = Vector2(10, field.position.y)
+	_left_panel.size = Vector2(side_w, 200)
+	_right_panel.position = Vector2(field.position.x + fs.x + 10, field.position.y)
+	_right_panel.size = Vector2(side_w, 200)
+	var bottom_y := field.position.y + fs.y + 8.0
+	_bottom_panel.position = Vector2(10, bottom_y)
+	_bottom_panel.size = Vector2(w - 20, size.y - bottom_y - 6)
+
+
+func _panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Palette.PANEL
+	sb.border_color = Palette.PANEL_BORDER
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(8)
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+func _button(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(130, 30)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(cb)
+	return b
+
+
+# --- Dev helpers ---------------------------------------------------------------------
+
+func _parse_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if _args.has("autoplay"):
+		auto_play = true
+	if _args.has("speed"):
+		speed_idx = clampi(int(_args["speed"]), 0, SPEEDS.size() - 1)
+
+
+func _dev_request() -> Dictionary:
+	var seed_value := int(_args["seed"]) if _args.has("seed") else randi()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var player := [
+		{"unit": "levy", "count": rng.randi_range(20, 35)},
+		{"unit": "crossbowman", "count": rng.randi_range(8, 14)},
+		{"unit": "halberdier", "count": rng.randi_range(4, 8)},
+		{"unit": "outrider", "count": rng.randi_range(2, 4)},
+		{"unit": "sunblade", "count": 1},
+	]
+	var enemy := [
+		{"unit": "bog_imp", "count": rng.randi_range(20, 35)},
+		{"unit": "spitter", "count": rng.randi_range(8, 14)},
+		{"unit": "mudhulk", "count": rng.randi_range(4, 8)},
+		{"unit": "marsh_wyrm", "count": rng.randi_range(2, 4)},
+		{"unit": "rot_hydra", "count": 1},
+	]
+	return {
+		"armies": [player, enemy],
+		"heroes": [{"attack": 2, "defense": 1}, {"attack": 1, "defense": 1}],
+		"seed": seed_value,
+		"ai_sides": [1],
+		"titles": ["Bastion (you)", "Mire"],
+	}
+
+
+func _take_screenshot_later(path: String, delay: float) -> void:
+	if _args.has("pad"):
+		_set_pad_mode(true)
+	await get_tree().create_timer(delay).timeout
+	if _args.has("hover"):
+		var parts: PackedStringArray = _args["hover"].split(",")
+		_move_cursor_to(Vector2i(int(parts[0]), int(parts[1])))
+		if parts.size() >= 4:
+			_pad_dir = Vector2(float(parts[2]), float(parts[3])).normalized()
+		_pad_mode = true  # keeps the simulated cursor from being overridden by the real mouse
+		_update_candidate()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	print("Screenshot saved: ", path)
+	get_tree().quit()

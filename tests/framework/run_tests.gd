@@ -3,6 +3,11 @@ extends SceneTree
 ## Optional user arg (after --) filters test files/methods by substring.
 
 func _initialize() -> void:
+	# Run on the first frame so nodes added to root get _ready() and a live tree.
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var filter: String = args[0] if args.size() > 0 else ""
 	var passed := 0

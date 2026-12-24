@@ -284,3 +284,46 @@ func test_ai_stronger_army_wins() -> void:
 		if _auto(b) == 0:
 			wins += 1
 	check_eq(wins, 20, "overwhelming army always wins")
+
+
+func test_retreat() -> void:
+	var b := _battle([["levy", 10]], [["bog_imp", 10]], 1, [{"attack": 0, "defense": 0}, null])
+	var mine := b.stacks[0]
+	_skip_to(b, b.stacks[1])
+	check(not b.can_retreat(0), "not on enemy turn")
+	check(not b.can_retreat(1), "neutrals cannot retreat")
+	_skip_to(b, mine)
+	check(b.retreat(0))
+	check_eq(b.winner, 1)
+	check_eq(b.retreated, 0)
+	check_eq(b.surviving_army(0).filter(func(e): return e != null).size(), 0, "army lost")
+	check_eq(b.losses_value(0), 200, "retreat losses count")
+
+
+func test_preview_attack() -> void:
+	var b := _battle([["halberdier", 10]], [["levy", 20]])
+	var a := b.stacks[0]
+	var t := b.stacks[1]
+	var p := b.preview_attack(a, t, false)
+	# halberdier att 6 vs levy def 1: x1.25; 10 x [3,5] -> [37, 62]
+	check_eq(p["dmg"], Vector2i(37, 62))
+	check_eq(p["kills"], Vector2i(7, 12))
+	check(p["ret_dmg"].y > 0, "levies would retaliate")
+	var big := b.preview_attack(t, a, false)
+	check(big["kills"].x >= 0)
+	var shot := b.preview_attack(a, t, true)
+	check_eq(shot["ret_dmg"], Vector2i.ZERO, "no retaliation for ranged")
+
+
+func test_turn_order_preview() -> void:
+	var b := _battle([["levy", 10], ["outrider", 1]], [["bog_imp", 10]])
+	var order := b.turn_order_preview(6)
+	check_eq(order.size(), 6)
+	check_eq(order[0].type.id, "outrider")
+	check_eq(order[1].type.id, "bog_imp")
+	check_eq(order[2].type.id, "levy")
+	check_eq(order[3].type.id, "outrider", "next round starts")
+	b.perform({"type": Battle.Act.WAIT, "dest": b.current.pos})
+	order = b.turn_order_preview(3)
+	check_eq(order[0].type.id, "bog_imp")
+	check_eq(order[2].type.id, "outrider", "waiting stack at the end of the round")

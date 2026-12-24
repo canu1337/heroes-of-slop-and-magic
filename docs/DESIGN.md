@@ -75,6 +75,19 @@ Spent in a hub between runs with **Renown**:
 `flying` (ignores blocking, moves up to speed in hex distance), `double_strike`,
 `no_retaliation`, `unlimited_retaliation`. Ranged units have `shots > 0`.
 
+### Battle screen (decided)
+- 1280×800 layout: turn-order bar on top, hero panels on the sides, stack info + attack preview
+  (damage, kills, expected retaliation) + log + buttons at the bottom. Whole field visible.
+- Side-view figures standing on hexes (placeholders now, sprites later).
+- Mouse: the part of the enemy hex under the cursor picks where you attack from.
+  Gamepad: left stick / d-pad moves a hex cursor, right stick picks the attack side,
+  L1/R1 cycle targets, A confirm, B back to active stack, Y wait, X defend, Start auto, Select speed.
+- Speeds 1x / 2x / 4x / instant. Auto-battle toggle.
+- **Retreat**: available to armies with a hero, on your turn. The army is lost; the hero
+  reappears in town with the town's current recruits and loses 2 days.
+- **Quick combat**: auto-resolve fights from the map (planned with the map).
+- No pre-battle deployment phase: slot order in the army screen decides placement.
+
 ## 4. Adventure Map (planned)
 - Tile grid with terrain cost (road < grass < rough < swamp), impassable terrain.
 - Hero movement points per day, derived from slowest unit + bonuses.
@@ -113,7 +126,7 @@ Unit stats live in `data/units.json`.
 ## 9. Roadmap
 1. ✅ Design doc, project skeleton
 2. ✅ Hex combat logic + AI + tests (balance is preliminary: see sim tools)
-3. Battle screen (placeholder art), playable against AI
+3. ✅ Battle screen (placeholder art), playable against AI
 4. Adventure map logic + generation + screen
 5. Town & economy
 6. Run loop: time limit, Warlord, scoring

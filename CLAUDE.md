@@ -11,11 +11,18 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Fails on any test failure or GDScript error.
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
+- Screenshots (opens a window briefly; no xvfb installed):
+  `godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --hover=c,r[,dx,dy] --screenshot=/abs/out.png --shot-after=1.5`
+  then Read the PNG. `--autoplay` = AI both sides, `--speed=3` = instant, `--pad` = gamepad cursor mode.
+  `--hover` also takes an attack direction (dx,dy) like the right stick.
 
 ## Architecture
 - `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).
 - `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
+- `src/ui/` — `BattleScreen` (scenes/battle_screen.tscn, the current main scene; dev mode rolls random
+  battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
+  `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.
 
@@ -25,4 +32,6 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - Tests: `extends "res://tests/framework/test_case.gd"`, methods `test_*`, use `check` / `check_eq`.
 - Tests must not depend on speed-tie order (it's a seeded coin flip): set positions and use a
   helper to pass the turn to the stack under test.
+- UI input logic is tested by instantiating the scene in tests (`tests/test_battle_screen.gd`).
+- `tests/test_scripts_compile.gd` loads every script/scene, so parse errors fail the suite.
 - Every new logic feature gets tests. Balance changes get checked with the sim tools.

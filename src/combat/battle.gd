@@ -25,6 +25,10 @@ var obstacles: Dictionary = {}  # Vector2i -> true
 var round_num := 0
 var current: BattleStack = null
 var winner := -1
+## Side that retreated, or -1.
+var retreated := -1
+## Per side: whether it has a hero (only hero armies can retreat).
+var has_hero: Array[bool] = [false, false]
 var events: Array[Dictionary] = []
 
 var _queue: Array[BattleStack] = []
@@ -38,6 +42,7 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 	for side in 2:
 		var army: Array = armies[side]
 		var hero = heroes[side] if side < heroes.size() else null
+		has_hero[side] = hero != null
 		for slot in mini(army.size(), ARMY_SLOTS):
 			var entry = army[slot]
 			if entry == null or int(entry.get("count", 0)) <= 0:
@@ -197,6 +202,32 @@ func is_legal(action: Dictionary) -> bool:
 	return false
 
 
+## Upcoming turns: the current stack first, then the rest of this round
+## (waiting stacks last, slowest first), then following rounds by speed.
+func turn_order_preview(n: int) -> Array[BattleStack]:
+	var out: Array[BattleStack] = []
+	if is_over():
+		return out
+	if current != null:
+		out.append(current)
+	for s in _queue:
+		if s.is_alive() and s != current:
+			out.append(s)
+	var waiting := _wait_queue.filter(func(s: BattleStack) -> bool: return s.is_alive() and s != current)
+	waiting.sort_custom(func(a: BattleStack, b: BattleStack) -> bool: return a.type.speed < b.type.speed)
+	for s in waiting:
+		out.append(s)
+	var alive := stacks.filter(func(s: BattleStack) -> bool: return s.is_alive())
+	alive.sort_custom(func(a: BattleStack, b: BattleStack) -> bool:
+		if a.type.speed != b.type.speed:
+			return a.type.speed > b.type.speed
+		return a.id < b.id)
+	while out.size() < n and not alive.is_empty():
+		for s in alive:
+			out.append(s)
+	return out.slice(0, n)
+
+
 # --- Damage ------------------------------------------------------------------
 
 func damage_multiplier(attacker: BattleStack, defender: BattleStack, ranged: bool) -> float:
@@ -212,11 +243,42 @@ func damage_multiplier(attacker: BattleStack, defender: BattleStack, ranged: boo
 
 
 ## Min / max damage the attacker can deal (ignoring the cap at the defender's HP).
-func damage_range(attacker: BattleStack, defender: BattleStack, ranged: bool) -> Vector2i:
+func damage_range(attacker: BattleStack, defender: BattleStack, ranged: bool, count := -1) -> Vector2i:
+	var n := attacker.count if count < 0 else count
 	var m := damage_multiplier(attacker, defender, ranged)
 	return Vector2i(
-		maxi(1, floori(attacker.type.dmg_min * attacker.count * m)),
-		maxi(1, floori(attacker.type.dmg_max * attacker.count * m)))
+		maxi(1, floori(attacker.type.dmg_min * n * m)),
+		maxi(1, floori(attacker.type.dmg_max * n * m)))
+
+
+static func _kills_for(target: BattleStack, dmg: int) -> int:
+	var remaining := target.total_hp() - dmg
+	if remaining <= 0:
+		return target.count
+	return target.count - ceili(float(remaining) / target.type.hp)
+
+
+## What the UI shows before an attack. Retaliation numbers assume our average damage lands.
+## Returns {dmg: Vector2i, kills: Vector2i, strikes: int, ret_dmg: Vector2i, ret_kills: Vector2i}.
+func preview_attack(attacker: BattleStack, target: BattleStack, ranged: bool) -> Dictionary:
+	var dmg := damage_range(attacker, target, ranged)
+	var out := {
+		"dmg": dmg,
+		"kills": Vector2i(_kills_for(target, dmg.x), _kills_for(target, dmg.y)),
+		"strikes": 2 if attacker.type.has("double_strike") else 1,
+		"ret_dmg": Vector2i.ZERO,
+		"ret_kills": Vector2i.ZERO,
+	}
+	if ranged or attacker.type.has("no_retaliation") or not target.can_retaliate():
+		return out
+	var avg := (dmg.x + dmg.y) / 2
+	var survivors := target.count - _kills_for(target, avg)
+	if survivors <= 0:
+		return out
+	var ret := damage_range(target, attacker, false, survivors)
+	out["ret_dmg"] = ret
+	out["ret_kills"] = Vector2i(_kills_for(attacker, ret.x), _kills_for(attacker, ret.y))
+	return out
 
 
 func expected_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> float:
@@ -300,6 +362,24 @@ func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retalia
 	})
 	if not defender.is_alive():
 		events.append({"type": "death", "stack": defender.id})
+
+
+## Retreat: the side's army is lost, the battle ends. Only on that side's turn, only with a hero.
+func can_retreat(side: int) -> bool:
+	return not is_over() and current != null and current.side == side and has_hero[side]
+
+
+func retreat(side: int) -> bool:
+	if not can_retreat(side):
+		return false
+	retreated = side
+	events.append({"type": "retreat", "side": side})
+	for s in stacks:
+		if s.side == side and s.is_alive():
+			s.count = 0
+			s.top_hp = 0
+	_finish(1 - side)
+	return true
 
 
 # --- Turn flow ---------------------------------------------------------------

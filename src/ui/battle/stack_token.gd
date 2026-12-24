@@ -1,0 +1,175 @@
+class_name StackToken
+extends Node2D
+## Side-view placeholder figure for a battle stack, standing on its hex.
+## Origin = hex centre. Real sprites will replace _draw_figure() with the same footprint.
+
+const FOOT_Y := 16.0
+
+var stack: BattleStack
+var radius: float
+var active := false
+var hovered := false
+var targeted := false
+## Count shown on the badge (updated during playback, may lag the logic state).
+var shown_count := 0
+
+var _pulse := 0.0
+var _lunge := Vector2.ZERO
+var _flash := 0.0
+
+
+func setup(p_stack: BattleStack, p_radius: float) -> void:
+	stack = p_stack
+	radius = p_radius
+	shown_count = stack.count
+
+
+func _process(delta: float) -> void:
+	if active:
+		_pulse = fmod(_pulse + delta * 3.0, TAU)
+		queue_redraw()
+
+
+func facing() -> float:
+	return 1.0 if stack.side == 0 else -1.0
+
+
+func _draw() -> void:
+	var side_col: Color = Palette.SIDE[stack.side]
+	var dark: Color = Palette.SIDE_DARK[stack.side]
+	var lift := 10.0 if stack.type.is_flying() else 0.0
+	var o := _lunge + Vector2(0, -lift)
+
+	# Ground ring / shadow
+	var ring_col := Color(0, 0, 0, 0.35)
+	if active:
+		ring_col = Palette.ATTACK_FROM.lerp(Color.WHITE, 0.5 + 0.5 * sin(_pulse))
+	elif targeted:
+		ring_col = Palette.TARGET
+	elif hovered:
+		ring_col = Palette.HOVER
+	_draw_ellipse(Vector2(0, FOOT_Y), Vector2(radius * 0.62, radius * 0.24), Color(0, 0, 0, 0.35))
+	if active or targeted or hovered:
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.66, radius * 0.27), ring_col, 2.5)
+
+	_draw_figure(o, side_col, dark)
+
+	# Count badge
+	var font := ThemeDB.fallback_font
+	var txt := str(shown_count)
+	var fs := 14
+	var w := maxf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10, 24)
+	var badge := Rect2(Vector2(radius * 0.18 * facing() - w / 2 + radius * 0.25 * facing(), FOOT_Y - 2), Vector2(w, 18))
+	draw_rect(badge, dark)
+	draw_rect(badge, side_col.lightened(0.3), false, 1.5)
+	draw_string(font, badge.position + Vector2(0, 14), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Palette.TEXT)
+
+
+func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
+	var t := stack.type
+	var body_h := 18.0 + t.tier * 6.0
+	var body_w := 16.0 + t.tier * 3.0
+	var fill := col.lerp(Color.WHITE, _flash)
+	var base := o + Vector2(0, FOOT_Y)
+	# Body
+	var body := Rect2(base + Vector2(-body_w / 2, -body_h), Vector2(body_w, body_h))
+	draw_rect(body, fill)
+	draw_rect(body, dark, false, 2.0)
+	# Head
+	var head_r := 6.0 + t.tier * 0.8
+	var head_c := base + Vector2(0, -body_h - head_r + 2)
+	draw_circle(head_c, head_r, fill)
+	draw_arc(head_c, head_r, 0, TAU, 20, dark, 2.0)
+	# Facing nose
+	var f := facing()
+	draw_colored_polygon(PackedVector2Array([
+		head_c + Vector2(head_r * 0.6 * f, -3), head_c + Vector2((head_r + 6) * f, 0),
+		head_c + Vector2(head_r * 0.6 * f, 3)]), dark)
+	# Wings for flyers
+	if t.is_flying():
+		var wb := base + Vector2(-f * body_w * 0.3, -body_h * 0.75)
+		draw_colored_polygon(PackedVector2Array([
+			wb, wb + Vector2(-f * 22, -18), wb + Vector2(-f * 14, 4)]), dark.lightened(0.2))
+	# Weapon: bow for ranged, blade for melee
+	var hand := base + Vector2(f * body_w / 2, -body_h * 0.55)
+	if t.is_ranged():
+		draw_arc(hand + Vector2(f * 4, 0), 9, -PI / 2 if f > 0 else PI / 2, PI / 2 if f > 0 else 3 * PI / 2, 10, Palette.TEXT, 2.0)
+	else:
+		draw_line(hand, hand + Vector2(f * 12, -14 - t.tier * 2), Palette.TEXT, 2.5)
+	# Initials on body
+	var font := ThemeDB.fallback_font
+	var initials := _initials(t.name)
+	draw_string(font, body.position + Vector2(0, body_h * 0.5 + 6), initials,
+		HORIZONTAL_ALIGNMENT_CENTER, body_w, 13, Palette.TEXT)
+
+
+static func _initials(n: String) -> String:
+	var parts := n.split(" ", false)
+	if parts.size() >= 2:
+		return (parts[0][0] + parts[1][0]).to_upper()
+	return n.substr(0, 2)
+
+
+func _draw_ellipse(c: Vector2, r: Vector2, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 24:
+		var a := TAU * i / 24
+		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+	draw_colored_polygon(pts, col)
+
+
+func _draw_ellipse_outline(c: Vector2, r: Vector2, col: Color, w: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 25:
+		var a := TAU * i / 24
+		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+	draw_polyline(pts, col, w)
+
+
+# --- Animation helpers (durations already scaled by playback speed) ---
+
+func move_along(points: Array[Vector2], per_step: float) -> void:
+	if per_step <= 0.0:
+		position = points[-1]
+		return
+	var tw := create_tween()
+	for p in points.slice(1):
+		tw.tween_property(self, "position", p, per_step)
+	await tw.finished
+
+
+func lunge_toward(target: Vector2, duration: float) -> void:
+	if duration <= 0.0:
+		return
+	var dir := (target - position).normalized() * radius * 0.4
+	var tw := create_tween()
+	tw.tween_method(_set_lunge, Vector2.ZERO, dir, duration * 0.5)
+	tw.tween_method(_set_lunge, dir, Vector2.ZERO, duration * 0.5)
+	await tw.finished
+
+
+func flash(duration: float) -> void:
+	if duration <= 0.0:
+		return
+	var tw := create_tween()
+	tw.tween_method(_set_flash, 0.8, 0.0, duration)
+
+
+func fade_out(duration: float) -> void:
+	if duration <= 0.0:
+		visible = false
+		return
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, duration)
+	await tw.finished
+	visible = false
+
+
+func _set_lunge(v: Vector2) -> void:
+	_lunge = v
+	queue_redraw()
+
+
+func _set_flash(v: float) -> void:
+	_flash = v
+	queue_redraw()
