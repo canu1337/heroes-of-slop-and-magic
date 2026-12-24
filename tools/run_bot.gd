@@ -5,6 +5,17 @@ extends SceneTree
 const FIGHT_RATIO := 0.55      # fights monsters worth less than this share of its army
 const ASSAULT_RATIO := 1.1     # storms the fortress when army value >= this x warlord value
 
+# Rough human pace model (seconds) used to estimate how long a run takes to play by hand.
+const T_DAY := 8.0             # look around, plan, end the day
+const T_ORDER := 5.0           # pick a destination, click twice
+const T_TILE := 0.07           # walking animation (MapScreen.STEP_TIME)
+const T_EVENT := 1.5           # read a pickup / flag / shrine message
+const T_VISIT := 25.0          # recruit dialog
+const T_BATTLE := 15.0         # encounter dialog, battle setup and end screen
+const T_ACTION := 4.0          # one player activation in a manual battle (+ AI playback)
+
+var pace := {}
+
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -15,17 +26,36 @@ func _initialize() -> void:
 			MapGenerator.warlord_strength = float(a.substr(8))
 	var wins := 0
 	var renown := 0
+	var minutes := 0.0
 	for s in seeds:
 		var run := RunState.create(1000 + s)
+		pace = {"orders": 0, "tiles": 0, "events": 0, "visits": 0, "battles": 0, "actions": 0}
 		_play(run, verbose)
+		var secs: float = run.day * T_DAY + pace["orders"] * T_ORDER + pace["tiles"] * T_TILE \
+			+ pace["events"] * T_EVENT + pace["visits"] * T_VISIT + pace["battles"] * T_BATTLE + pace["actions"] * T_ACTION
+		minutes += secs / 60.0
+		var left := {}
+		for o: MapObject in run.map.objects.values():
+			if o.kind in ["resource", "chest", "monster"] or (o.kind == "mine" and o.data["owner"] != 0) \
+					or (o.kind == "shrine" and not run.hero.visited.has(o.id)):
+				left[o.kind] = left.get(o.kind, 0) + 1
+		print("  pace: ~%d min  %s  left %s  seen %d%%" % [roundi(secs / 60.0), pace, left, roundi(100.0 * _seen(run))])
 		var wl := _army_value(run.map.objects[run.fortress_id].data["army"]) if run.map.objects.has(run.fortress_id) else 0
 		print("seed %d: %s day %d  renown %d  army %d  warlord %d  battles %d  gathered %d  kills %d" % [
 			1000 + s, "WIN " if run.won else "lose", run.day, run.renown(), run.hero.army_value(), wl,
 			run.stats["battles_won"], run.stats["gathered_value"], run.stats["kills_value"]])
 		wins += int(run.won)
 		renown += run.renown()
-	print("wins %d / %d, avg renown %d" % [wins, seeds, renown / seeds])
+	print("wins %d / %d, avg renown %d, est. %d min/run (all battles manual)" % [wins, seeds, renown / seeds, roundi(minutes / seeds)])
 	quit()
+
+
+static func _seen(run: RunState) -> float:
+	var n := 0
+	for x in run.map.width:
+		for y in run.map.height:
+			n += int(run.map.is_explored(Vector2i(x, y)))
+	return float(n) / (run.map.width * run.map.height)
 
 
 static func _army_value(army: Array) -> int:
@@ -45,14 +75,31 @@ func _play(run: RunState, verbose: bool) -> void:
 	while not run.over and guard < 5000:
 		guard += 1
 		if not run.pending.is_empty():
-			var r := run.quick_combat()
+			var req := run.pending_battle_request()
+			var b := Battle.new()
+			b.setup(req["armies"], req["heroes"], req["seed"])
+			while not b.is_over():
+				if b.current != null and b.current.side == 0:
+					pace["actions"] += 1
+				b.perform(BattleAI.choose_action(b))
+			var r := RunState.battle_result(b)
+			run.resolve_battle(r)
+			pace["battles"] += 1
 			if verbose:
 				print("  day %d battle %s -> %s" % [run.day, run.pending.get("kind", "done"), "won" if r["winner"] == 0 else "lost"])
 			continue
 		_recruit_here(run)
 		var target := _choose_target(run)
-		if target.x < 0 or run.move_hero(target) == 0:
+		var ev0 := run.events.size()
+		var moved := 0 if target.x < 0 else run.move_hero(target)
+		if moved == 0:
 			run.end_day()
+		else:
+			pace["orders"] += 1
+			pace["tiles"] += moved
+			for i in range(ev0, run.events.size()):
+				if run.events[i]["type"] in ["pickup", "flag_mine", "shrine"]:
+					pace["events"] += 1
 
 
 func _recruit_here(run: RunState) -> void:
@@ -60,8 +107,11 @@ func _recruit_here(run: RunState) -> void:
 		if (o.kind == "town" or o.kind == "dwelling") and maxi(absi(o.pos.x - run.hero.pos.x), absi(o.pos.y - run.hero.pos.y)) <= 1:
 			var units := run.recruit_pool(o.id).keys()
 			units.sort_custom(func(a, b): return UnitDB.get_type(a).tier > UnitDB.get_type(b).tier)
+			var bought := false
 			for u in units:
-				run.recruit(o.id, u, run.max_recruitable(o.id, u))
+				bought = run.recruit(o.id, u, run.max_recruitable(o.id, u)) or bought
+			if bought:
+				pace["visits"] += 1
 
 
 func _choose_target(run: RunState) -> Vector2i:

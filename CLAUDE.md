@@ -12,7 +12,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
 - `godot --headless --path . --script res://tools/map_preview.gd -- /abs/out.png SEED` renders a generated map.
-- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [verbose]` plays N runs with a bot.
+- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
 - Screenshots render off-screen with Xvfb (installed):
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
