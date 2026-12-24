@@ -23,7 +23,7 @@ var run: RunState
 var view: MapView
 var _cam := Vector2.ZERO
 var _area: Control
-var _res_label: Label
+var _res_label: ResourceBar
 var _day_label: Label
 var _time_label: Label
 var _hero_label: Label
@@ -602,7 +602,7 @@ func _describe_tile(p: Vector2i) -> String:
 func _refresh() -> void:
 	if run == null:
 		return
-	_res_label.text = UiKit.resource_text(run.resources)
+	_res_label.show_values(run.resources)
 	var left := run.days_left()
 	_day_label.text = "Week %d, Day %d   —   %s" % [run.week(), run.day_of_week(),
 		("%d days until the Warlord marches" % left) if left > 0 else "The Warlord marches!"]
@@ -735,7 +735,7 @@ func _build_ui() -> void:
 	var top := UiKit.panel()
 	top.name = "Top"
 	var top_row := HBoxContainer.new()
-	_res_label = UiKit.label("", 15)
+	_res_label = ResourceBar.new(16)
 	_res_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(_res_label)
 	_day_label = UiKit.label("", 15)

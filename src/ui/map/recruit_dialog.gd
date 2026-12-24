@@ -8,7 +8,7 @@ var run: RunState
 var object_id: int
 var _amounts: Dictionary = {}  # unit -> chosen amount
 var _rows: VBoxContainer
-var _res_label: Label
+var _res_label: ResourceBar
 var _title: String
 
 
@@ -41,8 +41,8 @@ func _build() -> void:
 	var t := UiKit.label(_title, 22, Palette.ATTACK_FROM)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	_res_label = UiKit.label("", 14, Palette.TEXT_DIM)
-	_res_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_res_label = ResourceBar.new(14, Palette.TEXT_DIM)
+	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_res_label)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
@@ -58,7 +58,7 @@ func _build() -> void:
 func _refresh() -> void:
 	for c in _rows.get_children():
 		c.queue_free()
-	_res_label.text = UiKit.resource_text(run.resources)
+	_res_label.show_values(run.resources)
 	var pool := run.recruit_pool(object_id)
 	var units := pool.keys()
 	units.sort_custom(func(a, b): return UnitDB.get_type(a).tier < UnitDB.get_type(b).tier)
@@ -75,8 +75,13 @@ func _refresh() -> void:
 			("  Shots %d" % t.shots) if t.shots > 0 else ""], 14)
 		info.custom_minimum_size = Vector2(300, 0)
 		row.add_child(info)
-		var cost := UiKit.label("%s\nAvailable: %d" % [UiKit.cost_text(run.unit_cost(u)), pool[u]], 14, Palette.TEXT_DIM)
+		var cost := VBoxContainer.new()
 		cost.custom_minimum_size = Vector2(170, 0)
+		cost.add_theme_constant_override("separation", 0)
+		var price := ResourceBar.new(14, Palette.TEXT_DIM)
+		price.show_values(run.unit_cost(u), false)
+		cost.add_child(price)
+		cost.add_child(UiKit.label("Available: %d" % pool[u], 14, Palette.TEXT_DIM))
 		row.add_child(cost)
 		var minus := UiKit.button("−", _change.bind(u, -1), 34)
 		var amt := UiKit.label(str(amount), 16)

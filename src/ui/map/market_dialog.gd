@@ -5,7 +5,7 @@ extends Control
 signal closed
 
 var run: RunState
-var _res_label: Label
+var _res_label: ResourceBar
 var _rows: VBoxContainer
 var _focus_key := ""
 
@@ -42,8 +42,8 @@ func _build() -> void:
 	var sub := UiKit.label("Sell for %d gold, buy for %d gold." % [rates["sell"], rates["buy"]], 14, Palette.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
-	_res_label = UiKit.label("", 14)
-	_res_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_res_label = ResourceBar.new(14)
+	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_res_label)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
@@ -58,15 +58,17 @@ func _build() -> void:
 func _refresh() -> void:
 	for c in _rows.get_children():
 		c.queue_free()
-	_res_label.text = UiKit.resource_text(run.resources)
+	_res_label.show_values(run.resources)
 	var focus: Button = null
 	for r in Economy.resources():
 		if r == "gold":
 			continue
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var name := UiKit.label("%s (%d)" % [r.capitalize(), run.resources[r]], 15)
+		var name := HBoxContainer.new()
 		name.custom_minimum_size = Vector2(150, 0)
+		name.add_child(ResourceIcon.new(r, 22))
+		name.add_child(UiKit.label(" %s (%d)" % [r.capitalize(), run.resources[r]], 15))
 		row.add_child(name)
 		for spec in [["Sell 1", -1], ["Sell 5", -5], ["Buy 1", 1], ["Buy 5", 5]]:
 			var n: int = spec[1]

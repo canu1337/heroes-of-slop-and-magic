@@ -4,10 +4,6 @@ extends Node2D
 ## Local coordinates: tile (x, y) occupies [x*T, (x+1)*T) x [y*T, (y+1)*T).
 
 const T := 48.0
-const RES_COL := {
-	"gold": Color("#ffd24a"), "wood": Color("#9b6a3a"), "ore": Color("#9a9aa0"),
-	"crystal": Color("#7fe3ff"), "ichor": Color("#7ddc4a"),
-}
 const TERRAIN_COL := {
 	AdventureMap.Terrain.GRASS: Color("#557d34"), AdventureMap.Terrain.DIRT: Color("#7d6a42"),
 	AdventureMap.Terrain.SAND: Color("#c2ad72"), AdventureMap.Terrain.SWAMP: Color("#4a5e40"),
@@ -147,13 +143,12 @@ func _draw_object(o: MapObject, font: Font) -> void:
 		"mine":
 			draw_arc(c + Vector2(0, 10), 14.0, PI, TAU, 12, Color("#3a3028"), 8.0)
 			draw_rect(Rect2(c + Vector2(-10, 4), Vector2(20, 10)), Color("#151210"))
-			draw_circle(c + Vector2(0, -10), 7.0, RES_COL[o.data["res"]])
+			ResourceIcons.draw(self, o.data["res"], c + Vector2(0, -12), 18.0)
 			if o.data["owner"] == 0:
 				_flag(c + Vector2(14, -14), Palette.SIDE[0])
 		"resource":
-			var col: Color = RES_COL[o.data["res"]]
-			for i in 3:
-				draw_circle(c + Vector2((i - 1) * 8, 8 - (i % 2) * 6), 7.0, col.darkened(0.15 * (i % 2)))
+			draw_circle(c + Vector2(0, 10), 13.0, Color(0, 0, 0, 0.25))
+			ResourceIcons.draw(self, o.data["res"], c + Vector2(0, 2), 28.0)
 		"chest":
 			draw_rect(Rect2(c + Vector2(-12, -4), Vector2(24, 16)), Color("#7a4e24"))
 			draw_rect(Rect2(c + Vector2(-12, 1), Vector2(24, 3)), Color("#ffd24a"))

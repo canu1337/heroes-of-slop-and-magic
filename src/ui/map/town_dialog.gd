@@ -6,8 +6,9 @@ extends Control
 signal closed
 
 var run: RunState
-var _res_label: Label
+var _res_label: ResourceBar
 var _info_label: Label
+var _income_bar: ResourceBar
 var _grid: GridContainer
 var _btn_recruit: Button
 var _btn_market: Button
@@ -47,12 +48,18 @@ func _build() -> void:
 	var t := UiKit.label("Town — %s" % run.faction.capitalize(), 22, Palette.ATTACK_FROM)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	_res_label = UiKit.label("", 14, Palette.TEXT_DIM)
-	_res_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_res_label = ResourceBar.new(14, Palette.TEXT_DIM)
+	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_res_label)
+	var info_row := HBoxContainer.new()
+	info_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	info_row.add_theme_constant_override("separation", 6)
+	info_row.add_child(UiKit.label("Income", 14))
+	_income_bar = ResourceBar.new(14)
+	info_row.add_child(_income_bar)
 	_info_label = UiKit.label("", 14)
-	_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_info_label)
+	info_row.add_child(_info_label)
+	box.add_child(info_row)
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.add_theme_constant_override("h_separation", 8)
@@ -73,9 +80,10 @@ func _build() -> void:
 func _refresh() -> void:
 	for c in _grid.get_children():
 		c.queue_free()
-	_res_label.text = UiKit.resource_text(run.resources)
+	_res_label.show_values(run.resources)
 	var income := run.town_income()
-	_info_label.text = "Income %s per day.   %s" % [UiKit.cost_text(income),
+	_income_bar.show_values(income, false)
+	_info_label.text = "per day.   %s" % [
 		"You have already built today." if run.built_today() else "You can build one building per day."]
 	var focus: Control = null
 	var first_buildable: Control = null
@@ -120,8 +128,11 @@ func _card(id: String) -> Control:
 		col.add_child(UiKit.label("Requires " + _missing(id), 12, Color("#ff7a5a")))
 	if not built:
 		var cost := Buildings.cost_for(id, run.faction)
-		var cl := UiKit.label(UiKit.cost_text(cost), 12,
-			Palette.TEXT if Economy.can_afford(run.resources, cost) else Color("#ff7a5a"))
+		var cl := ResourceBar.new(12)
+		for r in cost:
+			if run.resources.get(r, 0) < int(cost[r]):
+				cl.short[r] = true
+		cl.show_values(cost, false)
 		col.add_child(cl)
 	row.add_child(col)
 	var label: String = {"": "Build", "built": "Built", "today": "Tomorrow", "cost": "Can't afford",
