@@ -63,6 +63,17 @@ func _draw() -> void:
 	draw_rect(badge, dark)
 	draw_rect(badge, side_col.lightened(0.3), false, 1.5)
 	draw_string(font, badge.position + Vector2(0, 14), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Palette.TEXT)
+	# Spell effects: one lettered dot each, coloured by school. Summons get a halo.
+	var x := -radius * 0.55
+	for id in stack.effects:
+		var sp := Spells.get_def(id)
+		var col: Color = Palette.SCHOOL.get(sp["school"], Palette.SPELL)
+		var at := Vector2(x, -radius * 0.95)
+		draw_circle(at, 7.0, col.darkened(0.3))
+		draw_string(font, at + Vector2(-7, 5), str(sp["name"]).substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, 14, 11, Palette.TEXT)
+		x += 16.0
+	if stack.summoned:
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.72, radius * 0.31), Color(Palette.SPELL, 0.8), 1.5)
 
 
 func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:

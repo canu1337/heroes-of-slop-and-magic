@@ -1,7 +1,9 @@
 {
   "level_up_stats": {
     "attack": {"name": "+1 Attack", "desc": "Your troops hit harder."},
-    "defense": {"name": "+1 Defense", "desc": "Your troops take less damage."}
+    "defense": {"name": "+1 Defense", "desc": "Your troops take less damage."},
+    "power": {"name": "+1 Power", "desc": "Stronger, longer spells."},
+    "knowledge": {"name": "+1 Knowledge", "desc": "+10 maximum mana and faster regeneration."}
   },
   "perks": [
     {"id": "logistics", "name": "Logistics", "desc": "+150 movement per day.", "max": 3},
@@ -11,5 +13,6 @@
   "logistics_move": 150,
   "eagle_eye_sight": 2,
   "estates_gold": 200,
-  "chest_xp_ratio": 1.0
+  "chest_xp_ratio": 1.0,
+  "level_up_spell_chance": 0.35
 }

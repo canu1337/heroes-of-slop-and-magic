@@ -56,8 +56,37 @@ static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunStat
 	run.hero.attack += int(m["hero_attack"])
 	run.hero.defense += int(m["hero_defense"])
 	MapGenerator.generate(run)
+	run.hero.spells = run.starting_spells()
+	run.hero.mana = run.hero.max_mana()
 	run.map.reveal(run.hero.pos, run.sight())
 	return run
+
+
+## Schools this run's hero can learn from (base + unlocked + faction affinity).
+func schools() -> Array:
+	return Spells.available_schools(faction, mods.get("schools", []))
+
+
+## Seeded on its own so it doesn't change the map for a given seed.
+func starting_spells() -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "spells"])
+	var pool := Spells.pool(schools(), 1)
+	var out := []
+	var n := int(Spells.data()["starting_spells"]) + int(mods.get("extra_spells", 0))
+	while out.size() < n and not pool.is_empty():
+		out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
+## A spell the hero doesn't know yet, up to `max_level`, or "" (seeded by `salt`).
+func learnable_spell(max_level: int, salt: Variant) -> String:
+	var pool := Spells.pool(schools(), max_level, hero.spells)
+	if pool.is_empty():
+		return ""
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, salt])
+	return pool[r.randi() % pool.size()]
 
 
 func sight() -> int:
@@ -139,6 +168,14 @@ func _visit(o: MapObject) -> bool:
 			if o.data["owner"] != 0:
 				o.data["owner"] = 0
 				events.append({"type": "flag_mine", "res": o.data["res"], "object": o.id})
+		"mage_tower":
+			if not hero.visited.has(o.id):
+				hero.visited[o.id] = true
+				var sp := learnable_spell(int(o.data["max_level"]), ["tower", o.id])
+				if sp != "":
+					hero.spells.append(sp)
+				hero.mana = maxi(hero.mana, hero.max_mana())
+				events.append({"type": "learn_spell", "spell": sp, "source": "tower"})
 		"shrine":
 			if not hero.visited.has(o.id):
 				hero.visited[o.id] = true
@@ -181,16 +218,23 @@ func _gain_xp(amount: int) -> void:
 		_add_choice({"kind": "level_up", "level": lvl, "options": level_up_options(lvl)})
 
 
-## +1 attack, +1 defense and one perk that isn't maxed (seeded per run and level).
+## Two different primary stats (attack / defense / power / knowledge) and either a perk that
+## isn't maxed or, sometimes, a new spell ("spell:<id>"). Seeded per run and level.
 func level_up_options(lvl: int) -> Array:
-	var opts := ["attack", "defense"]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, lvl, "level_up"])
+	var primaries := ["attack", "defense", "power", "knowledge"]
+	var opts := []
+	opts.append(primaries.pop_at(r.randi() % primaries.size()))
+	opts.append(primaries.pop_at(r.randi() % primaries.size()))
 	var perks := []
 	for p in Hero.data()["perks"]:
 		if hero.perk_level(p["id"]) < int(p["max"]):
 			perks.append(p["id"])
-	if not perks.is_empty():
-		var r := RandomNumberGenerator.new()
-		r.seed = hash([seed_value, lvl, "level_up"])
+	var sp := learnable_spell(clampi(1 + lvl / 3, 1, 3), ["level", lvl])
+	if sp != "" and (perks.is_empty() or r.randf() < float(Hero.data()["level_up_spell_chance"])):
+		opts.append("spell:" + sp)
+	elif not perks.is_empty():
 		opts.append(perks[r.randi() % perks.size()])
 	return opts
 
@@ -276,7 +320,7 @@ static func split_monster(unit: String, count: int) -> Array:
 func pending_battle_request() -> Dictionary:
 	return {
 		"armies": [hero.army, pending["army"]],
-		"heroes": [hero.battle_stats(), pending["hero"]],
+		"heroes": [hero.battle_stats(faction), pending["hero"]],
 		"seed": rng.randi(),
 	}
 
@@ -300,6 +344,7 @@ static func battle_result(b: Battle) -> Dictionary:
 		"survivors": [b.surviving_army(0), b.surviving_army(1)],
 		"losses_value": [b.losses_value(0), b.losses_value(1)],
 		"rounds": b.round_num,
+		"mana": [b.mana[0], b.mana[1]],
 	}
 
 
@@ -312,6 +357,8 @@ func resolve_battle(result: Dictionary) -> void:
 	var kills: int = result["losses_value"][1]
 	stats["kills_value"] += kills
 	_gain_xp(int(kills * float(Economy.get_value("xp_per_kill_value"))))
+	if result.has("mana"):
+		hero.mana = clampi(int(result["mana"][0]), 0, hero.max_mana())
 	var o: MapObject = map.objects.get(enc["object_id"])
 	if result["winner"] == 0:
 		hero.set_army(result["survivors"][0])
@@ -376,6 +423,7 @@ func end_day() -> void:
 	hero.move_points = hero.max_move_points
 	var income := town_income()
 	income["gold"] += hero.perk_level("estates") * int(Hero.data()["estates_gold"])
+	hero.mana = mini(hero.max_mana(), hero.mana + Spells.day_regen(hero.knowledge))
 	for o in map.objects_of_kind("mine"):
 		if o.data["owner"] == 0:
 			income[o.data["res"]] = income.get(o.data["res"], 0) + mine_income(o.data["res"])

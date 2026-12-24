@@ -14,6 +14,8 @@ static func ensure() -> void:
 	_add("battle_defend", [KEY_D], [JOY_BUTTON_X])
 	_add("battle_auto", [KEY_A], [JOY_BUTTON_START])
 	_add("battle_speed", [KEY_S], [JOY_BUTTON_BACK])
+	_add("battle_spells", [KEY_B], [])
+	_add_axis("battle_spells", JOY_AXIS_TRIGGER_LEFT)
 	_add("battle_retreat", [KEY_R], [])
 	_add("map_end_day", [KEY_E], [JOY_BUTTON_Y])
 	_add("map_town", [KEY_T], [JOY_BUTTON_X])
@@ -33,6 +35,15 @@ static func ensure() -> void:
 	# nothing on focused dialog buttons.
 	_add("ui_accept", [], [JOY_BUTTON_A])
 	_add("ui_cancel", [], [JOY_BUTTON_B])
+
+
+static func _add_axis(action: String, axis: JoyAxis) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = 1.0
+	InputMap.action_add_event(action, e)
 
 
 static func _add(action: String, keys: Array, buttons: Array) -> void:

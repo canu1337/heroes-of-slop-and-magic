@@ -10,6 +10,11 @@ var move_points := 0
 var max_move_points := 1500
 var attack := 1
 var defense := 1
+var power := 1
+var knowledge := 2
+## Mana carries over between battles; regenerates daily (RunState.end_day) and per battle round.
+var mana := 20
+var spells: Array = []
 var xp := 0
 var level := 1
 ## Army: ARMY_SLOTS entries, each {"unit", "count"} or null.
@@ -40,8 +45,18 @@ func _init() -> void:
 	army.resize(ARMY_SLOTS)
 
 
-func battle_stats() -> Dictionary:
-	return {"attack": attack, "defense": defense}
+func max_mana() -> int:
+	return Spells.max_mana(knowledge)
+
+
+func knows(spell: String) -> bool:
+	return spells.has(spell)
+
+
+## Stats the Battle needs (faction = affinity school).
+func battle_stats(faction := "") -> Dictionary:
+	return {"attack": attack, "defense": defense, "power": power, "knowledge": knowledge,
+		"mana": mana, "spells": spells.duplicate(), "faction": faction}
 
 
 func army_value() -> int:
@@ -139,11 +154,21 @@ func perk_level(id: String) -> int:
 
 ## Applies a level-up reward: "attack", "defense" or a perk id.
 func apply_level_reward(id: String) -> void:
+	if id.begins_with("spell:"):
+		var sp := id.substr(6)
+		if not spells.has(sp):
+			spells.append(sp)
+		return
 	match id:
 		"attack":
 			attack += 1
 		"defense":
 			defense += 1
+		"power":
+			power += 1
+		"knowledge":
+			knowledge += 1
+			mana += Spells.data()["mana"]["per_knowledge"]
 		_:
 			perks[id] = perk_level(id) + 1
 			if id == "logistics":

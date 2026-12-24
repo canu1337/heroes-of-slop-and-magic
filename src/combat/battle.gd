@@ -17,7 +17,7 @@ const DEPLOY_ROWS: Array[int] = [0, 2, 4, 6, 8]
 const MAX_ROUNDS := 100
 const SHOOTER_MELEE_PENALTY := 0.5
 
-enum Act { MOVE, MELEE, SHOOT, WAIT, DEFEND }
+enum Act { MOVE, MELEE, SHOOT, WAIT, DEFEND, CAST }
 
 var rng := RandomNumberGenerator.new()
 var stacks: Array[BattleStack] = []
@@ -29,6 +29,14 @@ var winner := -1
 var retreated := -1
 ## Per side: whether it has a hero (only hero armies can retreat).
 var has_hero: Array[bool] = [false, false]
+## Hero magic per side (no hero / no knowledge = no casting).
+var mana: Array[int] = [0, 0]
+var max_mana: Array[int] = [0, 0]
+var mana_regen: Array[int] = [0, 0]
+var hero_power: Array[int] = [0, 0]
+var spells: Array = [[], []]
+var factions: Array[String] = ["", ""]
+var _cast_round: Array[int] = [-1, -1]
 var events: Array[Dictionary] = []
 
 var _queue: Array[BattleStack] = []
@@ -43,6 +51,14 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 		var army: Array = armies[side]
 		var hero = heroes[side] if side < heroes.size() else null
 		has_hero[side] = hero != null
+		if hero != null:
+			var k := int(hero.get("knowledge", 0))
+			max_mana[side] = Spells.max_mana(k)
+			mana[side] = clampi(int(hero.get("mana", max_mana[side])), 0, max_mana[side])
+			mana_regen[side] = Spells.round_regen(k) if k > 0 else 0
+			hero_power[side] = int(hero.get("power", 0))
+			spells[side] = hero.get("spells", []).duplicate()
+			factions[side] = str(hero.get("faction", ""))
 		for slot in mini(army.size(), ARMY_SLOTS):
 			var entry = army[slot]
 			if entry == null or int(entry.get("count", 0)) <= 0:
@@ -141,11 +157,11 @@ func reachable(s: BattleStack) -> Dictionary:
 		for c in COLS:
 			for r in ROWS:
 				var p := Vector2i(c, r)
-				if p != s.pos and is_free(p) and Hex.distance(s.pos, p) <= s.type.speed:
+				if p != s.pos and is_free(p) and Hex.distance(s.pos, p) <= s.get_speed():
 					parents[p] = s.pos
 		return parents
 	var frontier: Array[Vector2i] = [s.pos]
-	for step in s.type.speed:
+	for step in s.get_speed():
 		var next: Array[Vector2i] = []
 		for p in frontier:
 			for n in Hex.neighbors(p):
@@ -195,6 +211,8 @@ static func _action(t: Act, dest: Vector2i, target := -1) -> Dictionary:
 
 
 func is_legal(action: Dictionary) -> bool:
+	if action.get("type", -1) == Act.CAST:
+		return current != null and spell_targets(current.side, action.get("spell", "")).has(action.get("dest", Vector2i(-1, -1)))
 	for a in get_legal_actions():
 		if a["type"] == action["type"] and a["dest"] == action.get("dest", a["dest"]) \
 				and a["target"] == action.get("target", -1):
@@ -214,13 +232,13 @@ func turn_order_preview(n: int) -> Array[BattleStack]:
 		if s.is_alive() and s != current:
 			out.append(s)
 	var waiting := _wait_queue.filter(func(s: BattleStack) -> bool: return s.is_alive() and s != current)
-	waiting.sort_custom(func(a: BattleStack, b: BattleStack) -> bool: return a.type.speed < b.type.speed)
+	waiting.sort_custom(func(a: BattleStack, b: BattleStack) -> bool: return a.get_speed() < b.get_speed())
 	for s in waiting:
 		out.append(s)
 	var alive := stacks.filter(func(s: BattleStack) -> bool: return s.is_alive())
 	alive.sort_custom(func(a: BattleStack, b: BattleStack) -> bool:
-		if a.type.speed != b.type.speed:
-			return a.type.speed > b.type.speed
+		if a.get_speed() != b.get_speed():
+			return a.get_speed() > b.get_speed()
 		return a.id < b.id)
 	while out.size() < n and not alive.is_empty():
 		for s in alive:
@@ -246,8 +264,9 @@ func damage_multiplier(attacker: BattleStack, defender: BattleStack, ranged: boo
 func damage_range(attacker: BattleStack, defender: BattleStack, ranged: bool, count := -1) -> Vector2i:
 	var n := attacker.count if count < 0 else count
 	var m := damage_multiplier(attacker, defender, ranged)
+	var lo := attacker.type.dmg_max if attacker.deals_max_damage() else attacker.type.dmg_min
 	return Vector2i(
-		maxi(1, floori(attacker.type.dmg_min * n * m)),
+		maxi(1, floori(lo * n * m)),
 		maxi(1, floori(attacker.type.dmg_max * n * m)))
 
 
@@ -288,13 +307,14 @@ func expected_damage(attacker: BattleStack, defender: BattleStack, ranged: bool)
 
 func roll_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> int:
 	var t := attacker.type
+	var lo := t.dmg_max if attacker.deals_max_damage() else t.dmg_min
 	var base := 0.0
 	if attacker.count <= 10:
 		for i in attacker.count:
-			base += rng.randi_range(t.dmg_min, t.dmg_max)
+			base += rng.randi_range(lo, t.dmg_max)
 	else:
 		for i in 10:
-			base += rng.randi_range(t.dmg_min, t.dmg_max)
+			base += rng.randi_range(lo, t.dmg_max)
 		base *= attacker.count / 10.0
 	return maxi(1, floori(base * damage_multiplier(attacker, defender, ranged)))
 
@@ -302,9 +322,14 @@ func roll_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> 
 # --- Actions -----------------------------------------------------------------
 
 ## Performs an action for the current stack. Returns false (and does nothing) if illegal.
+## CAST ({type, spell, dest}) is the hero's spell for this round: the stack keeps its turn.
 func perform(action: Dictionary) -> bool:
 	if not is_legal(action):
 		return false
+	if action["type"] == Act.CAST:
+		_cast(current.side, action["spell"], action["dest"])
+		_check_winner()
+		return true
 	var s := current
 	var t: Act = action["type"]
 	match t:
@@ -386,6 +411,15 @@ func retreat(side: int) -> bool:
 
 func _start_round() -> void:
 	round_num += 1
+	if round_num > 1:
+		for side in 2:
+			mana[side] = mini(max_mana[side], mana[side] + mana_regen[side])
+		for st in stacks:
+			for id in st.effects.keys():
+				st.effects[id] -= 1
+				if st.effects[id] <= 0:
+					st.effects.erase(id)
+					events.append({"type": "expire", "stack": st.id, "spell": id})
 	_queue.clear()
 	_wait_queue.clear()
 	# Speed ties between sides are broken by a seeded coin flip each round.
@@ -396,8 +430,8 @@ func _start_round() -> void:
 			s.waited = false
 			_queue.append(s)
 	_queue.sort_custom(func(a: BattleStack, b: BattleStack) -> bool:
-		if a.type.speed != b.type.speed:
-			return a.type.speed > b.type.speed
+		if a.get_speed() != b.get_speed():
+			return a.get_speed() > b.get_speed()
 		if a.side != b.side:
 			return a.side == first_side
 		return a.slot < b.slot)
@@ -414,7 +448,7 @@ func _next_turn() -> void:
 		if s == null and not _wait_queue.is_empty():
 			# Waiting stacks act slowest first.
 			_wait_queue.sort_custom(func(a: BattleStack, b: BattleStack) -> bool:
-				return a.type.speed < b.type.speed)
+				return a.get_speed() < b.get_speed())
 			while not _wait_queue.is_empty() and s == null:
 				var c: BattleStack = _wait_queue.pop_front()
 				if c.is_alive():
@@ -454,7 +488,7 @@ func surviving_army(side: int) -> Array:
 	var army := []
 	army.resize(ARMY_SLOTS)
 	for s in stacks:
-		if s.side == side and s.is_alive():
+		if s.side == side and s.is_alive() and not s.summoned:
 			army[s.slot] = {"unit": s.type.id, "count": s.count}
 	return army
 
@@ -463,6 +497,189 @@ func surviving_army(side: int) -> Array:
 func losses_value(side: int) -> int:
 	var v := 0
 	for s in stacks:
-		if s.side == side:
-			v += s.casualties() * s.type.value
+		if s.side == side and not s.summoned:
+			v += maxi(0, s.casualties()) * s.type.value
 	return v
+
+
+# --- Magic -------------------------------------------------------------------
+
+## Can `side`'s hero cast now? (on one of its stacks' turns, once per round)
+func can_cast(side: int) -> bool:
+	return not is_over() and current != null and current.side == side and has_hero[side] \
+		and _cast_round[side] != round_num and max_mana[side] > 0
+
+
+func spell_power(side: int, id: String) -> int:
+	return Spells.power_for(id, hero_power[side], factions[side])
+
+
+## Valid target hexes for a spell right now ([] = can't cast). Untargeted spells: [(-1, -1)].
+func spell_targets(side: int, id: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if not can_cast(side) or not spells[side].has(id) or not Spells.has(id):
+		return out
+	var sp := Spells.get_def(id)
+	if mana[side] < int(sp["cost"]):
+		return out
+	match sp["target"]:
+		"enemy":
+			for st in living(1 - side):
+				out.append(st.pos)
+		"ally":
+			for st in living(side):
+				out.append(st.pos)
+		"ally_wounded":
+			for st in living(side):
+				if st.total_hp() < st.initial_count * st.type.hp:
+					out.append(st.pos)
+		"hex":
+			for y in ROWS:
+				for x in COLS:
+					out.append(Vector2i(x, y))
+		"corpse":
+			for st in stacks:
+				if st.side != side and not st.is_alive() and not st.animated and not st.summoned \
+						and _free_near(st.pos).x >= 0:
+					out.append(st.pos)
+		"none":
+			if sp["effect"] != "summon" or _summon_hex(side, sp["unit"]).x >= 0:
+				out.append(Vector2i(-1, -1))
+	return out
+
+
+## Stacks a spell aimed at `target` would affect, for previews and the AI.
+func spell_affected(side: int, id: String, target: Vector2i) -> Array[BattleStack]:
+	var sp := Spells.get_def(id)
+	var out: Array[BattleStack] = []
+	match sp["effect"]:
+		"damage":
+			if sp["target"] == "hex":
+				for st in stacks:
+					if st.is_alive() and Hex.distance(st.pos, target) <= int(sp.get("radius", 0)):
+						out.append(st)
+			elif stack_at(target) != null:
+				out.append(stack_at(target))
+		"chain":
+			var first := stack_at(target)
+			if first != null:
+				out.append(first)
+				var cur := first
+				for j in int(sp["jumps"]):
+					var best: BattleStack = null
+					for e in living(1 - side):
+						if out.has(e):
+							continue
+						if best == null or Hex.distance(cur.pos, e.pos) < Hex.distance(cur.pos, best.pos) \
+								or (Hex.distance(cur.pos, e.pos) == Hex.distance(cur.pos, best.pos) and e.id < best.id):
+							best = e
+					if best == null:
+						break
+					out.append(best)
+					cur = best
+		"buff", "drain", "resurrect":
+			if stack_at(target) != null:
+				out.append(stack_at(target))
+	return out
+
+
+func _cast(side: int, id: String, target: Vector2i) -> void:
+	var sp := Spells.get_def(id)
+	var power := spell_power(side, id)
+	var amount := Spells.amount(id, power)
+	mana[side] -= int(sp["cost"])
+	_cast_round[side] = round_num
+	events.append({"type": "cast", "side": side, "spell": id, "target": target, "mana": mana[side]})
+	match sp["effect"]:
+		"damage":
+			for st in spell_affected(side, id, target):
+				_spell_damage(st, amount, id)
+		"chain":
+			var dmg := amount
+			for st in spell_affected(side, id, target):
+				_spell_damage(st, dmg, id)
+				dmg = maxi(1, dmg / 2)
+		"buff":
+			var st := stack_at(target)
+			st.effects[id] = Spells.rounds(power)
+			events.append({"type": "buff", "stack": st.id, "spell": id, "rounds": st.effects[id]})
+		"drain":
+			var st := stack_at(target)
+			var before := st.total_hp()
+			_spell_damage(st, amount, id)
+			var drained := before - st.total_hp()
+			var best: BattleStack = null
+			for a in living(side):
+				var missing := a.count * a.type.hp - a.total_hp()
+				if missing > 0 and (best == null or missing > best.count * best.type.hp - best.total_hp()):
+					best = a
+			if best != null:
+				var healed := best.heal(drained, false)
+				events.append({"type": "heal", "stack": best.id, "amount": healed, "revived": 0})
+		"resurrect":
+			var st := stack_at(target)
+			var before_count := st.count
+			var healed := st.heal(amount, true)
+			events.append({"type": "heal", "stack": st.id, "amount": healed, "revived": st.count - before_count})
+		"summon":
+			var n := amount
+			var existing: BattleStack = null
+			for st in living(side):
+				if st.summoned and st.type.id == sp["unit"]:
+					existing = st
+			if existing != null:
+				existing.count += n
+				existing.initial_count += n
+				events.append({"type": "reinforce", "stack": existing.id, "count": n})
+			else:
+				_add_summoned(side, sp["unit"], n, _summon_hex(side, sp["unit"]))
+		"animate":
+			var corpse := _corpse_at(target, side)
+			corpse.animated = true
+			var unit := UnitDB.get_type(sp["unit"])
+			var n := mini(amount / unit.hp, corpse.initial_count * corpse.type.hp / unit.hp)
+			_add_summoned(side, sp["unit"], maxi(1, n), _free_near(corpse.pos))
+
+
+func _spell_damage(st: BattleStack, dmg: int, id: String) -> void:
+	var kills := st.take_damage(dmg)
+	events.append({"type": "spell_damage", "stack": st.id, "spell": id, "damage": dmg, "kills": kills})
+	if not st.is_alive():
+		events.append({"type": "death", "stack": st.id})
+
+
+func _corpse_at(p: Vector2i, caster_side: int) -> BattleStack:
+	for st in stacks:
+		if st.pos == p and not st.is_alive() and st.side != caster_side and not st.animated and not st.summoned:
+			return st
+	return null
+
+
+func _add_summoned(side: int, unit: String, n: int, at: Vector2i) -> BattleStack:
+	var st := BattleStack.new(UnitDB.get_type(unit), n, side, ARMY_SLOTS + stacks.size())
+	st.id = stacks.size()
+	st.summoned = true
+	st.pos = at
+	stacks.append(st)
+	events.append({"type": "summon", "stack": st.id, "unit": unit, "count": n, "pos": at})
+	return st
+
+
+## Where a summoned stack appears: the free hex nearest the middle of the side's deploy column.
+func _summon_hex(side: int, _unit: String) -> Vector2i:
+	return _free_near(Vector2i(0 if side == 0 else COLS - 1, ROWS / 2))
+
+
+## Nearest free hex to `p` (p itself if free), or (-1, -1).
+func _free_near(p: Vector2i) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d := 1 << 30
+	for y in ROWS:
+		for x in COLS:
+			var q := Vector2i(x, y)
+			if is_free(q):
+				var d := Hex.distance(p, q) * 100 + q.y * COLS + q.x
+				if d < best_d:
+					best_d = d
+					best = q
+	return best

@@ -15,6 +15,8 @@ var cursor := Vector2i(-1, -1)      # hovered / gamepad cursor hex
 var attack_from := Vector2i(-1, -1) # chosen hex to melee from
 var attack_target := Vector2i(-1, -1)
 var path: Array[Vector2i] = []
+var spell_targets: Dictionary = {}  # Vector2i -> true (valid targets while aiming a spell)
+var spell_area: Array[Vector2i] = []  # hexes the aimed spell would affect
 var show_cursor := true
 
 var _units: Node2D
@@ -55,17 +57,25 @@ func bind(p_battle: Battle) -> void:
 	for t in tokens.values():
 		t.queue_free()
 	tokens.clear()
+	ensure_tokens()
+	queue_redraw()
+
+
+## Creates tokens for stacks that don't have one yet (summoned mid-battle).
+func ensure_tokens() -> void:
 	for s in battle.stacks:
+		if tokens.has(s.id):
+			continue
 		var tok := StackToken.new()
 		tok.setup(s, R)
 		tok.position = hex_center(s.pos)
 		_units.add_child(tok)
 		tokens[s.id] = tok
-	queue_redraw()
 
 
 ## Snaps every token to the logic state (after playback, or when animations are skipped).
 func sync_tokens() -> void:
+	ensure_tokens()
 	for s in battle.stacks:
 		var tok: StackToken = tokens[s.id]
 		tok.position = hex_center(s.pos)
@@ -131,6 +141,12 @@ func _draw() -> void:
 		draw_circle(hex_center(path[i]), 4.0, Palette.ATTACK_FROM.darkened(0.2))
 	for p in targets:
 		_outline(p, Palette.TARGET, 3.0)
+	for p in spell_area:
+		if battle.in_bounds(p):
+			draw_colored_polygon(hex_corners(hex_center(p), R - 2.0), Color(Palette.SPELL, 0.35))
+	for p in spell_targets:
+		if battle.in_bounds(p):
+			_outline(p, Palette.SPELL, 2.5)
 	if attack_from.x >= 0:
 		_outline(attack_from, Palette.ATTACK_FROM, 3.0)
 	if show_cursor and battle.in_bounds(cursor):

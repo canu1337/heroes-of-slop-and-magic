@@ -25,6 +25,10 @@ func _initialize() -> void:
 	for a in args:
 		if a.begins_with("warlord="):
 			MapGenerator.warlord_strength = float(a.substr(8))
+		if a.begins_with("wl_power="):
+			MapGenerator.warlord_power = int(a.substr(9))
+		if a.begins_with("wl_knowledge="):
+			MapGenerator.warlord_knowledge = int(a.substr(13))
 		if a.begins_with("income="):  # override town_income for balance sweeps
 			Economy.get_value("town_income")
 			Economy._data["town_income"] = int(a.substr(7))
@@ -190,7 +194,7 @@ func _choose_target(run: RunState) -> Vector2i:
 				want = true
 			"mine":
 				want = o.data["owner"] != 0
-			"shrine":
+			"shrine", "mage_tower":
 				want = not run.hero.visited.has(o.id)
 			"dwelling":
 				want = o.data["available"] > 0 and run.max_recruitable(o.id, o.data["unit"]) > 0

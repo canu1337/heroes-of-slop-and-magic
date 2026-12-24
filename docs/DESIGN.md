@@ -143,16 +143,41 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   The map HUD shows real play time; the run-over screen reports it.
 
 ## 6. Heroes
-- Stats: attack, defense (spell power, knowledge later, with spells).
-- Level-up: choose +1 Attack, +1 Defense, or one random perk that isn't maxed (seeded per run and level):
-  Logistics (+150 movement, max 3), Eagle Eye (+2 sight, max 2), Estates (+200 gold/day, max 3).
-- Hero classes: deferred until spells/skills exist (user decision).
+- Stats: attack, defense, power (spell strength), knowledge (10 mana each).
+- Level-up: two different primaries (attack / defense / power / knowledge) plus a perk that isn't
+  maxed or, 35% of the time, a new spell (seeded per run and level). Perks: Logistics (+150 move, max 3),
+  Eagle Eye (+2 sight, max 2), Estates (+200 gold/day, max 3).
+- Hero classes: deferred (user decision).
+
+## 6b. Magic (battle only for now)
+Decided with the user: start with a few spells and learn more; one mana pool for the whole run;
+heroes cast (not creatures); schools are Renown unlocks plus a light faction affinity.
+Data in `data/spells.json`; logic in `Spells` (defs, numbers) and `Battle` (casting).
+- Mana: max = 10 × knowledge; carries over between battles; +30% of max per day on the map,
+  +(1 + knowledge/2) per battle round. Mage Towers refill it.
+- Casting: once per round, on one of your stacks' turns, without using its action (Act.CAST).
+- Schools and spells (amount = base + per_power × power; buffs last 2 + power/2 rounds):
+  - Blast: Firebolt, Fireball (radius 1, hits your own stacks too), Chain Lightning (3 jumps, halving).
+  - Enchant: Haste, Stoneskin, Bless (max damage), Slow, Weakness.
+  - Invocation: Spirit Wolves, Fire Elemental, Earth Elemental (summoned for the battle only).
+  - Necromancy: Life Drain (heals your most wounded stack), Raise Dead (revives for good),
+    Animate Dead (an enemy corpse rises as skeletons for the battle).
+- Access: Blast and Enchant for everyone; Invocation and Necromancy are War Council unlocks (500 each).
+  Affinity: Bastion +1 power on Enchant; Mire +1 power on Necromancy and always has the school.
+  Scholar upgrade: +1 starting spell per tier (2 tiers). Start: 2 random level-1 spells.
+- Learning: 3 Mage Towers per map (spell levels ≤ 1 / 2 / 3 by distance), level-up spell option.
+- The Warlord: power 2, knowledge 2, one spell of each level from any school (`warlord_power` /
+  `warlord_knowledge` in MapGenerator). Bot: Bastion 6/20, Mire 3/20 (power 3/knowledge 3 gave 2/20).
+- AI casting (BattleAI.choose_cast): best spell whose value beats cost × 8 gold per mana.
+- Battle UI: Spells [B / LT] opens the spellbook; aim with mouse or cursor (purple outlines = valid
+  targets, filled = affected hexes, preview shows damage/kills); right-click / B / Esc cancels.
 
 ## 7. Content (v1)
 Two playable factions with 5 tiers each, plus neutrals and a Warlord army.
 - **Bastion** (order, steel and sunlight): Levy, Crossbowman, Halberdier, Outrider, Sunblade.
 - **Mire** (swamp, rot and slime): Bog Imp, Spitter, Mudhulk, Marsh Wyrm, Rot Hydra.
-- Neutrals: Wolf, Bandit, Ogre.
+- Neutrals: Wolf, Bandit, Goblin, Harpy, Troll, Ogre.
+- Summons (faction "summon", never on the map): Spirit Wolf, Fire/Earth Elemental, Skeleton.
 
 Unit stats live in `data/units.json`.
 

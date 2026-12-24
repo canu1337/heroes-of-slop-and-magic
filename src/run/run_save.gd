@@ -28,7 +28,8 @@ static func to_dict(run: RunState) -> Dictionary:
 			"explored": m.explored, "next_id": m._next_id, "objects": objs},
 		"hero": {"name": h.name, "pos": h.pos, "move_points": h.move_points, "max_move_points": h.max_move_points,
 			"attack": h.attack, "defense": h.defense, "xp": h.xp, "level": h.level, "army": h.army,
-			"visited": h.visited, "perks": h.perks},
+			"visited": h.visited, "perks": h.perks,
+			"power": h.power, "knowledge": h.knowledge, "mana": h.mana, "spells": h.spells},
 	}
 
 
@@ -82,6 +83,10 @@ static func from_dict(d: Dictionary) -> RunState:
 	h.army = hd["army"]
 	h.visited = hd["visited"]
 	h.perks = hd.get("perks", {})
+	h.power = hd.get("power", 1)
+	h.knowledge = hd.get("knowledge", 2)
+	h.mana = hd.get("mana", h.max_mana())
+	h.spells = hd.get("spells", [])
 	run.hero = h
 	return run
 

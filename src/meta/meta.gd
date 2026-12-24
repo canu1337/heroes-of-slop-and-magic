@@ -11,7 +11,7 @@ const DEFAULT_MODS := {
 	"start_gold": 0, "army_mult": 1.0, "hero_attack": 0, "hero_defense": 0, "move_mult": 1.0,
 	"sight": 0, "prebuilt": [], "mine_mult": 1.0,
 	"warlord_mult": 1.0, "monster_growth": 0.1, "day_delta": 0, "monster_mult": 1.0,
-	"town_income_mult": 1.0, "renown_mult": 1.0, "heat": 0,
+	"town_income_mult": 1.0, "renown_mult": 1.0, "heat": 0, "schools": [], "extra_spells": 0,
 }
 
 static var _data: Dictionary = {}
@@ -57,9 +57,13 @@ static func default_mods() -> Dictionary:
 	return DEFAULT_MODS.duplicate(true)
 
 
-## Modifiers for a run: upgrade levels {id: tier count} plus difficulty `heat` (0 = none).
-static func mods_for(upgrade_levels: Dictionary, heat: int) -> Dictionary:
+## Modifiers for a run: upgrade levels {id: tier count}, difficulty `heat` (0 = none) and
+## owned unlock ids (unlocks may carry "schools").
+static func mods_for(upgrade_levels: Dictionary, heat: int, owned_unlocks: Array = []) -> Dictionary:
 	var mods := default_mods()
+	for id in owned_unlocks:
+		for school in unlock(id).get("schools", []):
+			mods["schools"].append(school)
 	for u in upgrades():
 		var lvl := int(upgrade_levels.get(u["id"], 0))
 		if lvl <= 0:

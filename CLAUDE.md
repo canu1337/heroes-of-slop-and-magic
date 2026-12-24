@@ -12,11 +12,12 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
 - `godot --headless --path . --script res://tools/map_preview.gd -- /abs/out.png SEED` renders a generated map.
-- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
+- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [wl_power=N] [wl_knowledge=N] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
 - Screenshots render off-screen with Xvfb (installed):
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
   `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
+  `--spellbook` (open it), `--aim=SPELL` (aim a spell; combine with `--hover`).
   Those are for the standalone battle scene (`godot --path . res://scenes/battle_screen.tscn -- ...`).
   The main scene (Game) starts on the hub; `--seed=N` skips it and uses a throwaway profile
   (add `--profile=/abs.json` / `--save=/abs.save` to use files, `--hub` to show the hub, `--faction=`, `--heat=`).
@@ -29,7 +30,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 
 ## Architecture
 - `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).
-- `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log),
+- `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log, hero spells via Act.CAST),
+  `Spells` (`data/spells.json`),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
 - `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`.
 - `src/town/` — `Buildings` (loads `data/buildings.json`; costs, names, dwelling → unit).
@@ -51,6 +53,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - UI input logic is tested by instantiating the scene in tests (`tests/test_battle_screen.gd`).
   Test methods may `await` frames (the runner awaits them): containers need a frame or two to lay out
   before clicking controls, and a `queue_free`d dialog still eats clicks until the frame ends.
+- Summoned stacks have `summoned = true` and slot >= ARMY_SLOTS: never in surviving_army / losses_value.
+  Use `get_speed()` / `get_attack()` / `get_defense()` (spell effects), never `type.speed` in battle logic.
 - New RunState fields must be added to `RunSave.to_dict/from_dict` (test_run_save checks a
   restored run plays on identically).
 - `RunState.choices` queues player decisions (level-up rewards, chests); `can_act()` is false until

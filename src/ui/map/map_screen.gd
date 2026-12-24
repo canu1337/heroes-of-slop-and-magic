@@ -365,6 +365,12 @@ func _process_events() -> void:
 				_say("Your hero reaches level %d!" % e["level"])
 			"choice":
 				choice = true
+			"learn_spell":
+				if e["spell"] != "":
+					var sp := Spells.get_def(e["spell"])
+					_say("The Mage Tower teaches you %s (%s). Your mana is restored." % [sp["name"], Spells.school_name(sp["school"])])
+				else:
+					_say("The Mage Tower has nothing new to teach, but your mana is restored.")
 			"chest_xp":
 				_say("Your hero studies the chest's contents: +%d XP." % e["amount"])
 			"level_reward":
@@ -387,6 +393,8 @@ func _process_events() -> void:
 
 
 static func reward_name(id: String) -> String:
+	if id.begins_with("spell:"):
+		return "Learn %s" % Spells.get_def(id.substr(6))["name"]
 	var stats: Dictionary = Hero.data()["level_up_stats"]
 	if stats.has(id):
 		return stats[id]["name"]
@@ -394,6 +402,9 @@ static func reward_name(id: String) -> String:
 
 
 static func reward_desc(id: String) -> String:
+	if id.begins_with("spell:"):
+		var sp := Spells.get_def(id.substr(6))
+		return "%s %d spell. %s" % [Spells.school_name(sp["school"]), int(sp["level"]), Spells.describe(sp["id"], 1)]
 	var stats: Dictionary = Hero.data()["level_up_stats"]
 	if stats.has(id):
 		return stats[id]["desc"]
@@ -522,6 +533,8 @@ func _describe_tile(p: Vector2i) -> String:
 				return "%d %s" % [o.data["amount"], o.data["res"]]
 			"chest":
 				return "Treasure chest"
+			"mage_tower":
+				return "Mage Tower (spells up to level %d)%s" % [o.data["max_level"], " — visited" if run.hero.visited.has(o.id) else ""]
 			"shrine":
 				return "Shrine of %s (+%d)%s" % [o.data["stat"].capitalize(), o.data["amount"], " — visited" if run.hero.visited.has(o.id) else ""]
 			"dwelling":
@@ -552,6 +565,11 @@ func _refresh() -> void:
 	var h := run.hero
 	_hero_label.text = "Hero — level %d (%d / %d XP)\nAttack %d   Defense %d\nMovement %d / %d" % [
 		h.level, h.xp, h.xp_for_next_level(), h.attack, h.defense, h.move_points, h.max_move_points]
+	_hero_label.text += "\nPower %d   Knowledge %d   Mana %d / %d" % [h.power, h.knowledge, h.mana, h.max_mana()]
+	var spell_names := []
+	for id in h.spells:
+		spell_names.append(Spells.get_def(id)["name"])
+	_hero_label.text += "\nSpells: " + (", ".join(spell_names) if not spell_names.is_empty() else "none")
 	var perk_names := []
 	for id in h.perks:
 		perk_names.append("%s %d" % [Hero.perk_def(id)["name"], h.perks[id]])

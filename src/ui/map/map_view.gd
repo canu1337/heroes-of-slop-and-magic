@@ -160,6 +160,10 @@ func _draw_object(o: MapObject, font: Font) -> void:
 		"shrine":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 16), c + Vector2(8, 16), c + Vector2(4, -18), c + Vector2(-4, -18)]), Color("#8a5ac8"))
 			draw_circle(c + Vector2(0, -20), 4.0, Color("#e0c8ff") if not run.hero.visited.has(o.id) else Color("#555555"))
+		"mage_tower":
+			draw_rect(Rect2(c + Vector2(-8, -14), Vector2(16, 30)), Color("#5a4a8a"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -14), c + Vector2(12, -14), c + Vector2(0, -30)]), Color("#3a2a6a"))
+			draw_circle(c + Vector2(0, -4), 4.0, Palette.SPELL if not run.hero.visited.has(o.id) else Color("#555555"))
 		"dwelling":
 			draw_rect(Rect2(c + Vector2(-14, -2), Vector2(28, 18)), Color("#8a7a60"))
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-18, -2), c + Vector2(18, -2), c + Vector2(0, -20)]), Color("#30a0a0"))

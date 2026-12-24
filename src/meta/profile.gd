@@ -107,7 +107,7 @@ func factions() -> Array:
 
 
 func run_mods(heat: int) -> Dictionary:
-	return Meta.mods_for(upgrades, clampi(heat, 0, heat_unlocked))
+	return Meta.mods_for(upgrades, clampi(heat, 0, heat_unlocked), unlocks)
 
 
 # --- Banking a run ---------------------------------------------------------------

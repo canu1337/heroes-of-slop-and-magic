@@ -10,6 +10,7 @@ extends Control
 ##   --seed=N  --autoplay  --speed=0..3  --hover=c,r  --pad
 ##   --screenshot=/abs/path.png  --shot-after=SECONDS  --quit-after=SECONDS
 ##   --click=c,r[,dx,dy]  real OS-level mouse click on a hex (dx,dy: offset in hex radii), then screenshot
+##   --spellbook (open it before the shot)  --aim=SPELL_ID (aim a spell before the shot; combine with --hover)
 
 signal finished(result: Dictionary)
 
@@ -46,6 +47,10 @@ var _log_lines: Array[String] = []
 var _retreat_armed := 0.0
 var _args: Dictionary = {}
 var _request: Dictionary = {}
+## Spell being aimed ("" = none) and the spellbook overlay.
+var _spell_mode := ""
+var _spellbook: Control
+var _spell_rows: VBoxContainer
 
 var field: BattleField
 var _top_bar: HBoxContainer
@@ -59,6 +64,7 @@ var _btn_defend: Button
 var _btn_retreat: Button
 var _btn_auto: Button
 var _btn_speed: Button
+var _btn_spells: Button
 var _end_overlay: Control
 var _end_label: Label
 var _left_panel: PanelContainer
@@ -142,6 +148,9 @@ func _do(action: Dictionary) -> void:
 		return
 	_busy = true
 	_clear_highlights()
+	if action["type"] == Battle.Act.CAST:
+		_spell_mode = ""
+		field.spell_targets = {}
 	if not battle.perform(action):
 		push_warning("Illegal action from UI: %s" % action)
 	await _play_new_events()
@@ -237,8 +246,61 @@ func _play_event(e: Dictionary) -> void:
 		"defend":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			field.float_text(field.tokens[s.id].position, "Defend", Color("#9fd3ff"), _scaled(0.8))
+		"cast":
+			var sp := Spells.get_def(e["spell"])
+			_log("%s casts %s." % ["Your hero" if e["side"] == 0 else titles[e["side"]], sp["name"]])
+			var at: Vector2 = BattleField.hex_center(e["target"]) if battle.in_bounds(e["target"]) \
+				else BattleField.hex_center(Vector2i(0 if e["side"] == 0 else Battle.COLS - 1, Battle.ROWS / 2))
+			field.float_text(at + Vector2(0, -40), sp["name"], Palette.SCHOOL.get(sp["school"], Palette.SPELL), _scaled(1.0))
+			_refresh_side_panels()
+			if _scaled(0.35) > 0.0:
+				await get_tree().create_timer(_scaled(0.35)).timeout
+		"spell_damage":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			var tok: StackToken = field.tokens[s.id]
+			tok.flash(_scaled(ATTACK_TIME))
+			tok.shown_count = maxi(0, tok.shown_count - int(e["kills"]))
+			tok.queue_redraw()
+			var txt := "-%d" % e["damage"]
+			if e["kills"] > 0:
+				txt += "  ☠%d" % e["kills"]
+			field.float_text(tok.position, txt, Palette.SPELL.lightened(0.3), _scaled(1.2))
+			_log("%s: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
+				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
+		"buff":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			var sp := Spells.get_def(e["spell"])
+			field.tokens[s.id].queue_redraw()
+			field.float_text(field.tokens[s.id].position, sp["name"], Palette.SCHOOL[sp["school"]], _scaled(1.0))
+		"expire":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			if field.tokens.has(s.id):
+				field.tokens[s.id].queue_redraw()
+		"heal":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			var tok: StackToken = field.tokens[s.id]
+			tok.shown_count = s.count
+			tok.queue_redraw()
+			var txt := "+%d HP" % e["amount"]
+			if e["revived"] > 0:
+				txt += "  +%d" % e["revived"]
+				_log("%d %s rise again." % [e["revived"], _plural(s.type.name) if e["revived"] > 1 else s.type.name])
+			field.float_text(tok.position, txt, Color("#8ae07a"), _scaled(1.2))
+		"summon":
+			field.ensure_tokens()
+			var s: BattleStack = battle.stacks[e["stack"]]
+			var tok: StackToken = field.tokens[s.id]
+			tok.position = BattleField.hex_center(s.pos)
+			tok.shown_count = s.count
+			_log("%s appear!" % _stack_name(s, s.count))
+			field.float_text(tok.position, "+%d" % s.count, Palette.SPELL, _scaled(1.0))
+		"reinforce":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.tokens[s.id].shown_count = s.count
+			field.tokens[s.id].queue_redraw()
 		"round":
 			_log("— Round %d —" % e["round"])
+			_refresh_side_panels()
 		"retreat":
 			_log("%s retreat!" % titles[e["side"]])
 		"turn":
@@ -267,6 +329,16 @@ func _projectile(from: Vector2, to: Vector2, dur: float) -> void:
 # --- Input ------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _spellbook != null and _spellbook.visible:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel") or event.is_action_pressed("battle_spells"):
+			get_viewport().set_input_as_handled()
+			_close_spellbook()
+		return
+	if _spell_mode != "" and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel")
+			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)):
+		get_viewport().set_input_as_handled()
+		_cancel_spell()
+		return
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		if not _pad_mode and (event is InputEventJoypadButton or absf(event.axis_value) > STICK_DEADZONE):
 			_set_pad_mode(true)
@@ -282,7 +354,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_do(_candidate)
 
-	if event.is_action_pressed("battle_wait"):
+	if event.is_action_pressed("battle_spells"):
+		_on_spells()
+	elif event.is_action_pressed("battle_wait"):
 		_on_wait()
 	elif event.is_action_pressed("battle_defend"):
 		_on_defend()
@@ -422,8 +496,9 @@ func _update_candidate() -> void:
 		if not _pad_mode:
 			dir = _mouse_local - BattleField.hex_center(hex)
 			dir = dir / BattleField.R if dir.length() > BattleField.R * 0.25 else Vector2.ZERO
-		_candidate = _candidate_at(hex, dir)
+		_candidate = _spell_candidate(hex) if _spell_mode != "" else _candidate_at(hex, dir)
 	field.path = []
+	field.spell_area = []
 	field.attack_from = Vector2i(-1, -1)
 	field.attack_target = Vector2i(-1, -1)
 	_preview_label.text = ""
@@ -435,9 +510,23 @@ func _update_candidate() -> void:
 		if t == Battle.Act.MELEE:
 			field.attack_from = _candidate["dest"]
 			field.attack_target = battle.stacks[_candidate["target"]].pos
+		if t == Battle.Act.CAST:
+			var sp := Spells.get_def(_candidate["spell"])
+			if sp["target"] == "hex":
+				for y in Battle.ROWS:
+					for x in Battle.COLS:
+						if Hex.distance(Vector2i(x, y), _candidate["dest"]) <= int(sp.get("radius", 0)):
+							field.spell_area.append(Vector2i(x, y))
+			else:
+				for st in battle.spell_affected(battle.current.side, _candidate["spell"], _candidate["dest"]):
+					field.spell_area.append(st.pos)
+			if field.spell_area.is_empty():
+				field.spell_area.append(_candidate["dest"])
 		_preview_label.text = _describe(_candidate)
+	elif _spell_mode != "" and not _busy:
+		_preview_label.text = "%s: pick a target (right-click / B to cancel)" % Spells.get_def(_spell_mode)["name"]
 	field.show_cursor = true
-	var target_id: int = _candidate.get("target", -1) if not _candidate.is_empty() else -1
+	var target_id: int = _candidate.get("target", -1) if not _candidate.is_empty() and _candidate["type"] != Battle.Act.CAST else -1
 	field.set_token_flags(_hover_stack.id if _hover_stack != null else -1, target_id)
 	field.queue_redraw()
 	_refresh_info()
@@ -471,8 +560,38 @@ func _candidate_at(hex: Vector2i, dir: Vector2) -> Dictionary:
 	return {}
 
 
+func _spell_candidate(hex: Vector2i) -> Dictionary:
+	var side := battle.current.side
+	if battle.spell_targets(side, _spell_mode).has(hex):
+		return {"type": Battle.Act.CAST, "spell": _spell_mode, "dest": hex, "target": -1}
+	return {}
+
+
+func _describe_spell(a: Dictionary) -> String:
+	var side := battle.current.side
+	var id: String = a["spell"]
+	var sp := Spells.get_def(id)
+	var power := battle.spell_power(side, id)
+	var amount := Spells.amount(id, power)
+	var txt := "Cast %s (%d mana)" % [sp["name"], int(sp["cost"])]
+	match sp["effect"]:
+		"damage", "chain", "drain":
+			var dmg := amount
+			var parts := []
+			for st in battle.spell_affected(side, id, a["dest"]):
+				parts.append("%s ×%d: %d dmg, kills %d" % [st.type.name, st.count, dmg, Battle._kills_for(st, dmg)])
+				if sp["effect"] == "chain":
+					dmg = maxi(1, dmg / 2)
+			txt += "\n" + ("; ".join(parts) if not parts.is_empty() else "No one in range")
+		_:
+			txt += "\n" + Spells.describe(id, power)
+	return txt
+
+
 func _describe(a: Dictionary) -> String:
 	var s := battle.current
+	if a["type"] == Battle.Act.CAST:
+		return _describe_spell(a)
 	match a["type"]:
 		Battle.Act.MOVE:
 			return "Move here (%d hexes)" % (battle.path_to(s, a["dest"], _reach).size() - 1)
@@ -502,6 +621,83 @@ static func _range_text(v: Vector2i) -> String:
 
 func _player_can_act() -> bool:
 	return not _busy and battle != null and not battle.is_over() and not _is_ai_turn()
+
+
+func _on_spells() -> void:
+	if not _player_can_act() or not battle.has_hero[battle.current.side]:
+		return
+	_cancel_spell()
+	_open_spellbook()
+
+
+func _open_spellbook() -> void:
+	for c in _spell_rows.get_children():
+		_spell_rows.remove_child(c)
+		c.queue_free()
+	var side := battle.current.side
+	var first: Button = null
+	var known: Array = battle.spells[side]
+	var head := "Mana %d / %d (+%d per round)" % [battle.mana[side], battle.max_mana[side], battle.mana_regen[side]]
+	if not battle.can_cast(side) and battle.max_mana[side] > 0:
+		head += " — already cast this round"
+	_spell_rows.add_child(UiKit.label(head, 14, Palette.TEXT_DIM))
+	if known.is_empty():
+		_spell_rows.add_child(UiKit.label("Your hero knows no spells. Visit a Mage Tower.", 14))
+	for id in known:
+		var sp := Spells.get_def(id)
+		var power := battle.spell_power(side, id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var b := UiKit.button("%s (%d)" % [sp["name"], int(sp["cost"])], _pick_spell.bind(id), 190)
+		b.disabled = battle.spell_targets(side, id).is_empty()
+		b.add_theme_color_override("font_color", Palette.SCHOOL[sp["school"]])
+		row.add_child(b)
+		var d := UiKit.label("%s %d — %s" % [Spells.school_name(sp["school"]), int(sp["level"]), Spells.describe(id, power)], 13)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size = Vector2(460, 0)
+		row.add_child(d)
+		_spell_rows.add_child(row)
+		if first == null and not b.disabled:
+			first = b
+	var close := UiKit.button("Close [B]", _close_spellbook, 140)
+	_spell_rows.add_child(close)
+	_spellbook.visible = true
+	UiKit.focus_later(first if first != null else close)
+
+
+func _close_spellbook() -> void:
+	if _spellbook != null:
+		_spellbook.visible = false
+
+
+func _pick_spell(id: String) -> void:
+	_close_spellbook()
+	var side := battle.current.side
+	var targets := battle.spell_targets(side, id)
+	if targets.is_empty():
+		return
+	if targets == [Vector2i(-1, -1)]:
+		_do({"type": Battle.Act.CAST, "spell": id, "dest": Vector2i(-1, -1), "target": -1})
+		return
+	_spell_mode = id
+	field.spell_targets = {}
+	for t in targets:
+		field.spell_targets[t] = true
+	field.reach = {}
+	field.targets = {}
+	if _pad_mode and not targets.has(field.cursor):
+		_move_cursor_to(targets[0])
+	_update_candidate()
+
+
+func _cancel_spell() -> void:
+	if _spell_mode == "":
+		return
+	_spell_mode = ""
+	field.spell_targets = {}
+	field.spell_area = []
+	if _player_can_act():
+		_begin_player_turn()
 
 
 func _on_wait() -> void:
@@ -547,13 +743,7 @@ func _on_continue() -> void:
 	if not _end_overlay.visible:
 		return
 	_end_overlay.visible = false
-	var result := {
-		"winner": battle.winner,
-		"retreated": battle.retreated,
-		"survivors": [battle.surviving_army(0), battle.surviving_army(1)],
-		"losses_value": [battle.losses_value(0), battle.losses_value(1)],
-		"rounds": battle.round_num,
-	}
+	var result := RunState.battle_result(battle)
 	if finished.get_connections().is_empty():
 		_start(_dev_request())  # dev mode: roll another battle
 	else:
@@ -569,6 +759,7 @@ func _refresh_hud() -> void:
 	for s in battle.turn_order_preview(TURN_CARDS):
 		_top_bar.add_child(_turn_card(s, s == battle.current))
 	var can := _player_can_act()
+	_btn_spells.disabled = not can or not battle.has_hero[battle.current.side] or battle.max_mana[battle.current.side] <= 0
 	_btn_wait.disabled = not can or battle.current.waited
 	_btn_defend.disabled = not can
 	_btn_retreat.disabled = not can or not battle.can_retreat(battle.current.side)
@@ -587,6 +778,13 @@ func _refresh_side_panels() -> void:
 		var txt: String = titles[side]
 		if h != null:
 			txt += "\n\nAttack +%d\nDefense +%d" % [h.get("attack", 0), h.get("defense", 0)]
+			if battle.max_mana[side] > 0:
+				txt += "\nPower %d\nMana %d / %d" % [battle.hero_power[side], battle.mana[side], battle.max_mana[side]]
+				var names := []
+				for id in battle.spells[side]:
+					names.append(Spells.get_def(id)["name"])
+				if not names.is_empty():
+					txt += "\n\n" + "\n".join(names)
 		else:
 			txt += "\n\n(no hero)"
 		_hero_labels[side].text = txt
@@ -597,7 +795,7 @@ func _stack_details(s: BattleStack) -> String:
 	var lines := []
 	lines.append("%s ×%d   [%s T%d]" % [t.name, s.count, t.faction.capitalize(), t.tier])
 	lines.append("Attack %d   Defense %d   Damage %d–%d" % [s.get_attack(), s.get_defense(), t.dmg_min, t.dmg_max])
-	var hp := "HP %d/%d   Speed %d" % [s.top_hp, t.hp, t.speed]
+	var hp := "HP %d/%d   Speed %d" % [s.top_hp, t.hp, s.get_speed()]
 	if t.is_ranged():
 		hp += "   Shots %d/%d" % [s.shots_left, t.shots]
 	lines.append(hp)
@@ -606,6 +804,10 @@ func _stack_details(s: BattleStack) -> String:
 		tags.append(ab.replace("_", " "))
 	if s.defending:
 		tags.append("defending")
+	if s.summoned:
+		tags.append("summoned")
+	for id in s.effects:
+		tags.append("%s (%d)" % [Spells.get_def(id)["name"], s.effects[id]])
 	if not tags.is_empty():
 		lines.append(", ".join(tags))
 	return "\n".join(lines)
@@ -740,7 +942,8 @@ func _build_ui() -> void:
 	_btn_auto.toggle_mode = true
 	_btn_speed = _button("Speed 1x [S]", _on_speed)
 	_btn_retreat = _button("Retreat [R]", _on_retreat)
-	for b in [_btn_wait, _btn_defend, _btn_auto, _btn_speed, _btn_retreat]:
+	_btn_spells = _button("Spells [B / LT]", _on_spells)
+	for b in [_btn_spells, _btn_wait, _btn_defend, _btn_auto, _btn_speed, _btn_retreat]:
 		grid.add_child(b)
 	row.add_child(grid)
 	_bottom_panel.add_child(row)
@@ -766,6 +969,29 @@ func _build_ui() -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			_on_continue())
 	add_child(_end_overlay)
+
+	_spellbook = ColorRect.new()
+	(_spellbook as ColorRect).color = Color(0, 0, 0, 0.5)
+	_spellbook.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_spellbook.mouse_filter = Control.MOUSE_FILTER_STOP
+	_spellbook.visible = false
+	var sc := CenterContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sbox := _panel()
+	var scol := VBoxContainer.new()
+	scol.add_theme_constant_override("separation", 8)
+	scol.add_child(UiKit.label("Spellbook", 20, Palette.ATTACK_FROM))
+	_spell_rows = VBoxContainer.new()
+	_spell_rows.add_theme_constant_override("separation", 6)
+	scol.add_child(_spell_rows)
+	sbox.add_child(scol)
+	sc.add_child(sbox)
+	_spellbook.add_child(sc)
+	_spellbook.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed:
+			_close_spellbook())
+	add_child(_spellbook)
 
 
 func _layout() -> void:
@@ -841,7 +1067,10 @@ func _dev_request() -> Dictionary:
 	]
 	return {
 		"armies": [player, enemy],
-		"heroes": [{"attack": 2, "defense": 1}, {"attack": 1, "defense": 1}],
+		"heroes": [{"attack": 2, "defense": 1, "power": 2, "knowledge": 4, "faction": "bastion",
+			"spells": ["firebolt", "fireball", "haste", "bless", "spirit_wolves", "raise_dead", "animate_dead"]},
+			{"attack": 1, "defense": 1, "power": 2, "knowledge": 3, "faction": "mire",
+			"spells": ["life_drain", "slow", "chain_lightning"]}],
 		"seed": seed_value,
 		"ai_sides": [1],
 		"titles": ["Bastion (you)", "Mire"],
@@ -852,6 +1081,10 @@ func _take_screenshot_later(path: String, delay: float) -> void:
 	if _args.has("pad"):
 		_set_pad_mode(true)
 	await get_tree().create_timer(delay).timeout
+	if _args.has("spellbook"):
+		_on_spells()
+	if _args.has("aim"):
+		_pick_spell(_args["aim"])
 	if _args.has("hover"):
 		var parts: PackedStringArray = _args["hover"].split(",")
 		_move_cursor_to(Vector2i(int(parts[0]), int(parts[1])))

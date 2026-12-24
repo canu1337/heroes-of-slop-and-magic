@@ -9,8 +9,15 @@ const RETALIATION_WEIGHT := 0.9
 const KILL_BONUS := 1.25
 
 
+## Gold value a point of mana must buy before the AI spends it (mana carries over on the map).
+const MANA_VALUE := 8.0
+
+
 static func choose_action(b: Battle) -> Dictionary:
 	var s := b.current
+	var cast := choose_cast(b)
+	if not cast.is_empty():
+		return cast
 	var actions := b.get_legal_actions()
 	var best: Dictionary = {}
 	var best_score := -INF
@@ -104,7 +111,7 @@ static func threat_at(b: Battle, s: BattleStack, pos: Vector2i) -> float:
 	for e in b.enemies_of(s):
 		if e.type.is_ranged() and e.shots_left > 0:
 			continue  # shooters hit us anywhere: position doesn't matter
-		if Hex.distance(e.pos, pos) > e.type.speed + 1:
+		if Hex.distance(e.pos, pos) > e.get_speed() + 1:
 			continue
 		var dmg := minf(b.expected_damage(e, s, false), s.total_hp())
 		var lost := dmg / s.type.hp * s.type.value
@@ -114,3 +121,71 @@ static func threat_at(b: Battle, s: BattleStack, pos: Vector2i) -> float:
 			back = minf(our_dmg, e.total_hp()) / e.type.hp * e.type.value
 		total += maxf(lost - back, 0.0)
 	return total
+
+
+# --- Magic -------------------------------------------------------------------
+
+## The best spell for the current side's hero, or {} if none is worth its mana.
+static func choose_cast(b: Battle) -> Dictionary:
+	if b.current == null or not b.can_cast(b.current.side):
+		return {}
+	var side := b.current.side
+	var best: Dictionary = {}
+	var best_score := 0.0
+	for id in b.spells[side]:
+		var cost := float(Spells.get_def(id)["cost"])
+		for t in b.spell_targets(side, id):
+			var v := spell_value(b, side, id, t) - cost * MANA_VALUE
+			if v > best_score:
+				best_score = v
+				best = {"type": Battle.Act.CAST, "spell": id, "dest": t}
+	return best
+
+
+## Rough gold value of casting `id` at `target` for `side`.
+static func spell_value(b: Battle, side: int, id: String, target: Vector2i) -> float:
+	var sp := Spells.get_def(id)
+	var power := b.spell_power(side, id)
+	var amount := float(Spells.amount(id, power))
+	var rounds := float(Spells.rounds(power))
+	var v := 0.0
+	match sp["effect"]:
+		"damage", "chain":
+			var dmg := amount
+			for st in b.spell_affected(side, id, target):
+				var hit := minf(dmg, st.total_hp())
+				var val := hit / st.type.hp * st.type.value * (KILL_BONUS if hit >= st.total_hp() else 1.0)
+				v += val if st.side != side else -val * 1.2
+				if sp["effect"] == "chain":
+					dmg = maxf(1.0, floorf(dmg / 2.0))
+		"drain":
+			var st := b.stack_at(target)
+			var hit := minf(amount, st.total_hp())
+			v = hit / st.type.hp * st.type.value * 1.5
+		"buff":
+			var st := b.stack_at(target)
+			if st.effects.has(id):
+				return 0.0
+			var mods: Dictionary = sp["mods"]
+			var factor := 0.0
+			factor += absf(float(mods.get("attack", 0))) * 0.03
+			factor += absf(float(mods.get("defense", 0))) * 0.03
+			factor += float(mods.get("speed", 0)) * 0.04
+			factor += 0.2 if mods.has("max_damage") else 0.0
+			factor += 0.25 if mods.has("speed_mult") else 0.0
+			# Debuffs on enemies, buffs on allies (anything else is worthless).
+			var wants_enemy := float(mods.get("attack", 0)) < 0 or mods.has("speed_mult")
+			if (st.side != side) != wants_enemy:
+				return 0.0
+			v = st.type.value * st.count * factor * minf(rounds, 3.0) / 2.0
+		"resurrect":
+			var st := b.stack_at(target)
+			var missing := float(st.initial_count * st.type.hp - st.total_hp())
+			v = minf(amount, missing) / st.type.hp * st.type.value
+		"summon":
+			var unit := UnitDB.get_type(sp["unit"])
+			v = amount * unit.value * 0.8
+		"animate":
+			var unit := UnitDB.get_type(sp["unit"])
+			v = floorf(amount / unit.hp) * unit.value * 0.8
+	return v

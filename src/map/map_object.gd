@@ -4,10 +4,11 @@ extends RefCounted
 ##   resource: {res, amount}            chest: {gold}
 ##   mine:     {res, owner (-1 / 0)}     shrine: {stat, amount}
 ##   dwelling: {unit, available}        town: {faction, built: [ids], built_day, pool: {unit: count}}
+##   mage_tower: {max_level} (teaches a spell once, refills mana)
 ##   monster:  {unit, count}            fortress: {army: [...], hero: {attack, defense}}
 
 ## Kinds the hero can walk through (visited on the way). Others stop movement / are path endpoints.
-const PASS_THROUGH := ["resource", "chest", "mine", "shrine"]
+const PASS_THROUGH := ["resource", "chest", "mine", "shrine", "mage_tower"]
 
 var id: int
 var kind: String

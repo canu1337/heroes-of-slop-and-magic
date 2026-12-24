@@ -50,13 +50,20 @@ func test_level_up_choice() -> void:
 	check_eq(run.hero.level, 3)
 	check_eq(run.choices.size(), 2, "one choice per level")
 	var opts: Array = run.choices[0]["options"]
-	check_eq(opts.slice(0, 2), ["attack", "defense"])
-	check_eq(opts.size(), 3, "plus a perk")
+	var primaries := ["attack", "defense", "power", "knowledge"]
+	check(primaries.has(opts[0]) and primaries.has(opts[1]) and opts[0] != opts[1], "two different primaries")
+	check_eq(opts.size(), 3, "plus a perk or spell")
+	check(not primaries.has(opts[2]))
 	check(not run.choose(5), "bad index")
+	var stats_before := run.hero.attack + run.hero.defense + run.hero.power + run.hero.knowledge
 	check(run.choose(1))
-	check_eq(run.hero.defense, 2)
+	check_eq(run.hero.attack + run.hero.defense + run.hero.power + run.hero.knowledge, stats_before + 1)
+	var third: String = run.choices[0]["options"][2]
 	check(run.choose(2))
-	check_eq(run.hero.perks.size(), 1, "perk taken")
+	if third.begins_with("spell:"):
+		check(run.hero.knows(third.substr(6)), "spell learned")
+	else:
+		check_eq(run.hero.perks.size(), 1, "perk taken")
 	check(run.can_act())
 	run.end_day()
 
@@ -79,7 +86,11 @@ func test_maxed_perks_not_offered() -> void:
 	for p in Hero.data()["perks"]:
 		for i in int(p["max"]):
 			run.hero.apply_level_reward(p["id"])
-	check_eq(run.level_up_options(5), ["attack", "defense"])
+	var opts := run.level_up_options(5)
+	check(opts.size() == 2 or opts[2].begins_with("spell:"), "no maxed perk offered")
+	for sp in Spells.pool(run.schools()):
+		run.hero.spells.append(sp)
+	check_eq(run.level_up_options(5).size(), 2, "nothing left to learn: two primaries")
 
 
 func test_options_deterministic() -> void:

@@ -140,3 +140,78 @@ func test_end_screen_click_anywhere_continues() -> void:
 		_press_at(size * 0.5 if where == "center" else Vector2(20, 20))
 		check_eq(got.size(), 1, "one click on the %s continues" % where)
 		scr.free()
+
+
+func _magic_screen() -> BattleScreen:
+	BattleScreen.request = {
+		"armies": [[{"unit": "halberdier", "count": 10}], [{"unit": "goblin", "count": 30}]],
+		"heroes": [{"attack": 0, "defense": 0, "power": 2, "knowledge": 3, "spells": ["firebolt", "spirit_wolves"]}, null],
+		"seed": 1, "ai_sides": [],
+	}
+	var scr: BattleScreen = load("res://scenes/battle_screen.tscn").instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(scr)
+	scr.speed_idx = 3  # instant playback
+	scr.battle.obstacles.clear()
+	while scr.battle.current.side != 0:
+		scr.battle.perform({"type": Battle.Act.DEFEND, "dest": scr.battle.current.pos})
+	scr._begin_player_turn()
+	return scr
+
+
+func test_cast_firebolt_with_mouse() -> void:
+	var scr := _magic_screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_B
+	ev.pressed = true
+	scr.get_viewport().push_input(ev, true)
+	check(scr._spellbook.visible, "B opens the spellbook")
+	await tree.process_frame
+	await tree.process_frame
+	var btn: Button = null
+	for b in scr._spell_rows.find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with("Firebolt"):
+			btn = b
+	check(btn != null and not btn.disabled, "Firebolt castable")
+	if btn == null:
+		scr.free()
+		return
+	var pos := btn.get_global_transform_with_canvas() * (btn.size * 0.5)
+	for pressed in [true, false]:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.pressed = pressed
+		mb.position = pos
+		mb.global_position = pos
+		scr.get_viewport().push_input(mb, true)
+	check(not scr._spellbook.visible and scr._spell_mode == "firebolt", "aiming")
+	var gob: BattleStack = scr.battle.living(1)[0]
+	var hp := gob.total_hp()
+	var me := scr.battle.current
+	_click(scr, gob.pos)
+	await tree.process_frame
+	check_eq(hp - gob.total_hp(), Spells.amount("firebolt", 2), "clicked target takes the damage")
+	check_eq(scr.battle.mana[0], 30 - 5)
+	check(scr.battle.current == me and scr._spell_mode == "", "still our turn, aiming over")
+	scr.free()
+
+
+func test_untargeted_spell_and_cancel() -> void:
+	var scr := _magic_screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	scr._on_spells()
+	scr._pick_spell("firebolt")
+	check_eq(scr._spell_mode, "firebolt")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	scr.get_viewport().push_input(esc, true)
+	check_eq(scr._spell_mode, "", "Escape cancels aiming")
+	check(not scr.field.reach.is_empty() and scr.field.spell_targets.is_empty(), "normal move range back")
+	var n := scr.battle.stacks.size()
+	scr._pick_spell("spirit_wolves")
+	await tree.process_frame
+	check_eq(scr.battle.stacks.size(), n + 1, "summoned at once (no target)")
+	check(scr.field.tokens.has(n), "token created for the summon")
+	scr.free()

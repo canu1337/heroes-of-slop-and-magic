@@ -15,11 +15,17 @@
     {"id": "foundations", "name": "Foundations", "desc": "The town starts with: Town Hall, then Well, then the tier 3 dwelling.",
      "costs": [300, 600, 1000], "prebuilt": ["town_hall", "well", "dwelling_3"]},
     {"id": "prospecting", "name": "Prospecting", "desc": "+25% mine income per tier.",
-     "costs": [250, 600], "mods": {"mine_mult": 0.25}}
+     "costs": [250, 600], "mods": {"mine_mult": 0.25}},
+    {"id": "scholar", "name": "Scholar", "desc": "Start each run knowing one more spell per tier.",
+     "costs": [350, 800], "mods": {"extra_spells": 1}}
   ],
   "unlocks": [
     {"id": "faction_mire", "name": "Play as the Mire", "desc": "Swamp, rot and slime. Bastion becomes the Warlord's army.",
-     "cost": 400}
+     "cost": 400},
+    {"id": "school_invocation", "name": "School of Invocation", "desc": "Your heroes can learn Invocation: summon wolves and elementals.",
+     "cost": 500, "schools": ["invocation"]},
+    {"id": "school_necromancy", "name": "School of Necromancy", "desc": "Your heroes can learn Necromancy (the Mire always can).",
+     "cost": 500, "schools": ["necromancy"]}
   ],
   "heat_renown_bonus": 0.2,
   "heat": [

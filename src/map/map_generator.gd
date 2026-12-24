@@ -11,6 +11,8 @@ extends RefCounted
 const SIZE := 36
 ## Warlord army = this x (weeks of full faction growth).
 static var warlord_strength := 0.9
+static var warlord_power := 2
+static var warlord_knowledge := 2
 const HUBS := 5
 const MONSTER_VALUE_MIN := 300.0
 const MONSTER_VALUE_MAX := 9500.0
@@ -47,7 +49,7 @@ static func generate(run: RunState, size := SIZE) -> void:
 	run.town_id = town.id
 	run.hero.pos = start + Vector2i(1, 0)
 	run.hero.set_army(_starting_army(run.faction, float(run.mods["army_mult"])))
-	var fortress := m.add_object("fortress", fort, {"army": _warlord_army(run), "hero": {"attack": 4, "defense": 4}})
+	var fortress := m.add_object("fortress", fort, {"army": _warlord_army(run), "hero": _warlord_hero(run)})
 	run.fortress_id = fortress.id
 
 	var ctx := {"m": m, "rng": rng, "dist": dist, "max_d": float(max_d), "start": start, "fort": fort,
@@ -64,6 +66,9 @@ static func generate(run: RunState, size := SIZE) -> void:
 	_place(ctx, "mine", {"res": "gold", "owner": -1}, 0.55, 0.9, true)
 	for stat in ["attack", "defense", "attack", "defense"]:
 		_place(ctx, "shrine", {"stat": stat, "amount": 1}, 0.2, 0.85, true)
+	_place(ctx, "mage_tower", {"max_level": 1}, 0.1, 0.35, false)
+	_place(ctx, "mage_tower", {"max_level": 2}, 0.35, 0.65, true)
+	_place(ctx, "mage_tower", {"max_level": 3}, 0.6, 0.9, true)
 	for i in 2:
 		var unit: String = ["harpy", "wolf", "bandit", "ogre"][rng.randi_range(0, 3)]
 		_place(ctx, "dwelling", {"unit": unit, "available": UnitDB.get_type(unit).growth}, 0.2, 0.7, true)
@@ -358,11 +363,12 @@ static func _pick_monster_unit(rng: RandomNumberGenerator, d: float, player_fact
 	var options := []
 	for id in UnitDB.all_ids():
 		var t := UnitDB.get_type(id)
-		if t.faction != player_faction and absi(t.tier - target_tier) <= 0:
+		if t.faction != player_faction and t.faction != "summon" and absi(t.tier - target_tier) <= 0:
 			options.append(id)
 	if options.is_empty():
 		for id in UnitDB.all_ids():
-			if UnitDB.get_type(id).faction != player_faction and absi(UnitDB.get_type(id).tier - target_tier) <= 1:
+			var f := UnitDB.get_type(id).faction
+			if f != player_faction and f != "summon" and absi(UnitDB.get_type(id).tier - target_tier) <= 1:
 				options.append(id)
 	options.sort()
 	return options[rng.randi_range(0, options.size() - 1)]
@@ -388,6 +394,22 @@ static func _starting_army(faction: String, mult := 1.0) -> Array:
 	var ids := UnitDB.ids_for_faction(faction)
 	return [{"unit": ids[0], "count": maxi(1, roundi(18 * mult))}, {"unit": ids[1], "count": maxi(1, roundi(6 * mult))},
 		null, null, null]
+
+
+## The Warlord: attack/defense 4, power 3, knowledge 3, three spells (any school, one of
+## each level), rival faction affinity. Seeded separately so maps don't change.
+static func _warlord_hero(run: RunState) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([run.seed_value, "warlord_spells"])
+	var spells := []
+	for lvl in [1, 2, 3]:
+		var pool := []
+		for id in Spells.pool(Spells.schools(), lvl, spells):
+			if int(Spells.get_def(id)["level"]) == lvl:
+				pool.append(id)
+		spells.append(pool[r.randi() % pool.size()])
+	return {"attack": 4, "defense": 4, "power": warlord_power, "knowledge": warlord_knowledge, "spells": spells,
+		"faction": _other_faction(run.faction)}
 
 
 static func _army_value_of(army: Array) -> int:
