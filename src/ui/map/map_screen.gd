@@ -9,7 +9,7 @@ extends Control
 ## Keyboard: arrows / WASD scroll, E end day, T town, C centre, Space go.
 
 signal battle_requested(request: Dictionary)
-signal new_run_requested
+signal run_closed  ## the player dismissed the run-over screen
 
 const SIDE_W := 290.0
 const TOP_H := 40.0
@@ -304,7 +304,7 @@ func _process_events() -> void:
 			"pickup":
 				_say("Found %d %s%s." % [e["amount"], e["res"], " in a treasure chest" if e.get("chest", false) else ""])
 			"flag_mine":
-				_say("You claim the %s mine (+%d %s per day)." % [e["res"], Economy.get_value("mine_income")[e["res"]], e["res"]])
+				_say("You claim the %s mine (+%d %s per day)." % [e["res"], run.mine_income(e["res"]), e["res"]])
 			"shrine":
 				_say("The shrine grants +%d %s." % [e["amount"], e["stat"]])
 			"new_day":
@@ -395,12 +395,14 @@ func _losses_text(before: Array, after: Array) -> String:
 
 func _show_run_over() -> void:
 	var title := "Victory!" if run.won else "Defeat"
-	var text := "%s\n\nResources gathered: %d (value)\nEnemies defeated: %d (value)\nBattles won: %d\nDays: %d   Play time: %s\n\nRenown earned: %d" % [
+	var text := "%s\n\nBattles won: %d   Days: %d   Play time: %s\n\n" % [
 		"The Warlord has fallen." if run.won else "Your hero has fallen.",
-		run.stats["gathered_value"], run.stats["kills_value"], run.stats["battles_won"],
-		mini(run.day, run.day_limit), RunState.format_time(run.play_seconds), run.renown()]
-	var d := Dialog.open(self, title, text, ["New run"])
-	d.chosen.connect(func(_i): new_run_requested.emit())
+		run.stats["battles_won"], mini(run.day, run.day_limit), RunState.format_time(run.play_seconds)]
+	for part in run.renown_parts():
+		text += "%s: %+d\n" % [part[0], part[1]]
+	text += "\nRenown earned: %d" % run.renown()
+	var d := Dialog.open(self, title, text, ["Return to the War Council"])
+	d.chosen.connect(func(_i): run_closed.emit())
 
 
 func _say(msg: String) -> void:
@@ -424,7 +426,7 @@ func _describe_tile(p: Vector2i) -> String:
 				var t := UnitDB.get_type(o.data["unit"])
 				return "%s %s (%s)" % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name), UiKit.count_range(o.data["count"])]
 			"mine":
-				return "%s mine (%s) — +%d per day" % [o.data["res"].capitalize(), "yours" if o.data["owner"] == 0 else "unclaimed", Economy.get_value("mine_income")[o.data["res"]]]
+				return "%s mine (%s) — +%d per day" % [o.data["res"].capitalize(), "yours" if o.data["owner"] == 0 else "unclaimed", run.mine_income(o.data["res"])]
 			"resource":
 				return "%d %s" % [o.data["amount"], o.data["res"]]
 			"chest":

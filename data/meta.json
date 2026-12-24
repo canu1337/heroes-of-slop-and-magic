@@ -1,0 +1,35 @@
+{
+  "upgrades": [
+    {"id": "war_chest", "name": "War Chest", "desc": "+400 starting gold per tier.",
+     "costs": [150, 300, 500], "mods": {"start_gold": 400}},
+    {"id": "veterans", "name": "Veterans", "desc": "+20% starting army per tier.",
+     "costs": [200, 400, 650], "mods": {"army_mult": 0.2}},
+    {"id": "drill_attack", "name": "Sword Drill", "desc": "+1 hero attack per tier.",
+     "costs": [250, 600], "mods": {"hero_attack": 1}},
+    {"id": "drill_defense", "name": "Shield Drill", "desc": "+1 hero defense per tier.",
+     "costs": [250, 600], "mods": {"hero_defense": 1}},
+    {"id": "pathfinding", "name": "Pathfinding", "desc": "+10% hero movement per tier.",
+     "costs": [300, 700], "mods": {"move_mult": 0.1}},
+    {"id": "scouting", "name": "Scouting", "desc": "+1 hero sight per tier.",
+     "costs": [120, 300], "mods": {"sight": 1}},
+    {"id": "foundations", "name": "Foundations", "desc": "The town starts with: Town Hall, then Well, then the tier 3 dwelling.",
+     "costs": [300, 600, 1000], "prebuilt": ["town_hall", "well", "dwelling_3"]},
+    {"id": "prospecting", "name": "Prospecting", "desc": "+25% mine income per tier.",
+     "costs": [250, 600], "mods": {"mine_mult": 0.25}}
+  ],
+  "unlocks": [
+    {"id": "faction_mire", "name": "Play as the Mire", "desc": "Swamp, rot and slime. Bastion becomes the Warlord's army.",
+     "cost": 400}
+  ],
+  "heat_renown_bonus": 0.2,
+  "heat": [
+    {"desc": "The Warlord's army is 15% larger.", "mods": {"warlord_mult": 0.15}},
+    {"desc": "Neutral monsters grow 20% a week instead of 10%.", "mods": {"monster_growth": 0.1}},
+    {"desc": "One day less before the Warlord marches.", "mods": {"day_delta": -1}},
+    {"desc": "Your starting army is 30% smaller.", "mods": {"army_mult": -0.3}},
+    {"desc": "Neutral monsters are 20% stronger.", "mods": {"monster_mult": 0.2}},
+    {"desc": "The Warlord's army is 15% larger again.", "mods": {"warlord_mult": 0.15}},
+    {"desc": "Your town earns 25% less gold.", "mods": {"town_income_mult": -0.25}},
+    {"desc": "Two more days less before the Warlord marches.", "mods": {"day_delta": -2}}
+  ]
+}

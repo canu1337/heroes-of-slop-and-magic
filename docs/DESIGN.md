@@ -43,13 +43,22 @@ A run is one generated map, played in days and weeks.
 - Early-win bonus: per day left on the clock
 - Losing still pays out, at a reduced rate (e.g. 50%), so every run makes progress.
 
-## 2. Meta Progression (first pass, easy to change)
-
-Spent in a hub between runs with **Renown**:
-- **Unlocks**: new factions, new starting heroes, new map sites/events, harder difficulty tiers.
-- **Permanent bonuses**: starting gold, starting troops, an extra pre-built town building,
-  +1 hero stat, more movement points.
-- Difficulty tiers (later): shorter time limits, stronger Warlord, better rewards.
+## 2. Meta Progression
+Decided: bonuses are **light to medium**; most long-term progression comes from unlocks and difficulty.
+Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modifiers, `Profile` = save).
+- **Hub ("War Council")** between runs: last run's Renown itemised, career stats, upgrades and unlocks,
+  faction + difficulty pickers, Begin run.
+- **Profile** saved to `user://profile.json` (atomic write) the moment a run ends (Game checks
+  `run.over and not run.recorded` every frame), so quitting after a run never loses Renown.
+- **Upgrades** (tiers, rising costs; ~8.5k Renown total ≈ 23 bot runs): War Chest (+400 gold),
+  Veterans (+20% starting army), Sword/Shield Drill (+1 attack/defense), Pathfinding (+10% move),
+  Scouting (+1 sight), Foundations (pre-built Town Hall → Well → T3 dwelling), Prospecting (+25% mines).
+- **Unlocks**: play as the Mire (400). Later: hero classes (after spells/skills), map sites, run variants.
+- **Difficulty** 0–8, cumulative, +20% Renown per level; winning at the highest unlocked level unlocks
+  the next. Warlord +15%, monsters grow 20%/week, −1 day, −30% starting army, monsters +20%,
+  Warlord +15%, town gold −25%, −2 days. The Warlord's size uses the base 21 days.
+- Bot check (20 runs each): base 7/20; all upgrades 10/20; all upgrades + difficulty 4: 9/20,
+  + difficulty 8: 5/20. Mire (no upgrades) only 3/20: faction balance to revisit after play.
 
 ## 3. Tactical Battles
 
@@ -138,7 +147,7 @@ Unit stats live in `data/units.json`.
 ## 8. Technical Architecture
 - `src/core/` — pure logic (hex math, data loading). No nodes, no rendering.
 - `src/combat/` — battle state machine + AI. Fully deterministic from a seed.
-- `src/map/`, `src/town/`, `src/run/`, `src/meta/` — added as we build them.
+- `src/map/`, `src/town/`, `src/run/`, `src/meta/`.
 - `src/ui/` — scenes and rendering, read state from the logic layer, send actions to it.
 - Logic emits an **event log** (move, attack, death, turn...) that the UI plays back as animations.
 - Tests: `./run_tests.sh` runs every `tests/test_*.gd` headless.
@@ -151,5 +160,5 @@ Unit stats live in `data/units.json`.
 4. ✅ Adventure map logic + generation + screen
 5. ✅ Town & economy (buildings, growth, income, market)
 6. Run loop: time limit, Warlord, scoring
-7. Meta hub
+7. ✅ Meta hub (profile, upgrades, Mire unlock, difficulty levels)
 8. Art, audio, gamepad / Steam Deck polish, packaging

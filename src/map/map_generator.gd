@@ -38,16 +38,20 @@ static func generate(run: RunState, size := SIZE) -> void:
 		max_d = maxi(max_d, d)
 
 	# Town, hero, fortress
-	var town := m.add_object("town", start, {"faction": run.faction, "built": Buildings.start_built(),
-		"built_day": 0, "pool": _starting_pool(run.faction)})
+	var built := Buildings.start_built()
+	for b in run.mods["prebuilt"]:
+		if not built.has(b):
+			built.append(b)
+	var town := m.add_object("town", start, {"faction": run.faction, "built": built,
+		"built_day": 0, "pool": _starting_pool(run.faction, built)})
 	run.town_id = town.id
 	run.hero.pos = start + Vector2i(1, 0)
-	run.hero.set_army(_starting_army(run.faction))
+	run.hero.set_army(_starting_army(run.faction, float(run.mods["army_mult"])))
 	var fortress := m.add_object("fortress", fort, {"army": _warlord_army(run), "hero": {"attack": 4, "defense": 4}})
 	run.fortress_id = fortress.id
 
 	var ctx := {"m": m, "rng": rng, "dist": dist, "max_d": float(max_d), "start": start, "fort": fort,
-		"main_road": main_road, "faction": run.faction}
+		"main_road": main_road, "faction": run.faction, "monster_mult": float(run.mods["monster_mult"])}
 	_place_road_guards(ctx)
 	# Mines: the first wood and ore mines are close and unguarded.
 	_place(ctx, "mine", {"res": "wood", "owner": -1}, 0.08, 0.25, false)
@@ -342,7 +346,8 @@ static func _place_road_guards(ctx: Dictionary) -> void:
 static func _add_monster(ctx: Dictionary, p: Vector2i, bonus := 0.0) -> MapObject:
 	var rng: RandomNumberGenerator = ctx["rng"]
 	var d := clampf(_difficulty(ctx, p) + bonus, 0.0, 1.0)
-	var value := lerpf(MONSTER_VALUE_MIN, MONSTER_VALUE_MAX, pow(d, MONSTER_CURVE)) * rng.randf_range(0.8, 1.2)
+	var value := lerpf(MONSTER_VALUE_MIN, MONSTER_VALUE_MAX, pow(d, MONSTER_CURVE)) * rng.randf_range(0.8, 1.2) \
+		* float(ctx.get("monster_mult", 1.0))
 	var unit := _pick_monster_unit(rng, d, ctx["faction"])
 	var count := maxi(1, roundi(value / UnitDB.get_type(unit).value))
 	return (ctx["m"] as AdventureMap).add_object("monster", p, {"unit": unit, "count": count})
@@ -370,24 +375,35 @@ static func _other_faction(f: String) -> String:
 
 
 ## One week of growth from the dwellings the town starts with.
-static func _starting_pool(faction: String) -> Dictionary:
+static func _starting_pool(faction: String, built: Array) -> Dictionary:
 	var pool := {}
-	for b in Buildings.start_built():
+	for b in built:
 		var u := Buildings.dwelling_unit(b, faction)
 		if u != "":
 			pool[u] = UnitDB.get_type(u).growth
 	return pool
 
 
-static func _starting_army(faction: String) -> Array:
+static func _starting_army(faction: String, mult := 1.0) -> Array:
 	var ids := UnitDB.ids_for_faction(faction)
-	return [{"unit": ids[0], "count": 18}, {"unit": ids[1], "count": 6}, null, null, null]
+	return [{"unit": ids[0], "count": maxi(1, roundi(18 * mult))}, {"unit": ids[1], "count": maxi(1, roundi(6 * mult))},
+		null, null, null]
 
 
-## The Warlord's army: the rival faction, warlord_strength x the run's weeks of full growth.
+static func _army_value_of(army: Array) -> int:
+	var v := 0
+	for e in army:
+		if e != null:
+			v += UnitDB.get_type(e["unit"]).value * e["count"]
+	return v
+
+
+## The Warlord's army: the rival faction, warlord_strength x (difficulty) x weeks of full growth.
+## Uses the base day limit, so a shorter clock (difficulty) doesn't shrink him.
 static func _warlord_army(run: RunState) -> Array:
-	var weeks := run.day_limit / 7.0
+	var weeks := int(Economy.get_value("day_limit")) / 7.0
+	var strength := warlord_strength * float(run.mods["warlord_mult"])
 	var army := []
 	for id in UnitDB.ids_for_faction(_other_faction(run.faction)):
-		army.append({"unit": id, "count": maxi(1, roundi(UnitDB.get_type(id).growth * weeks * warlord_strength))})
+		army.append({"unit": id, "count": maxi(1, roundi(UnitDB.get_type(id).growth * weeks * strength))})
 	return army

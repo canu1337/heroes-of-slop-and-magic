@@ -1,6 +1,6 @@
 extends SceneTree
 ## Greedy bot that plays whole runs (logic only) to sanity-check difficulty.
-## godot --headless --path . --script res://tools/run_bot.gd -- [seeds=10] [warlord=X] [income=N] [gold=N] [verbose]
+## godot --headless --path . --script res://tools/run_bot.gd -- [seeds=10] [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [verbose]
 
 const FIGHT_RATIO := 0.55      # fights monsters worth less than this share of its army
 const ASSAULT_RATIO := 1.1     # storms the fortress when army value >= this x warlord value
@@ -30,11 +30,24 @@ func _initialize() -> void:
 			Economy._data["town_income"] = int(a.substr(7))
 		if a.begins_with("gold="):  # override starting gold
 			Economy.get_value("start_resources")["gold"] = int(a.substr(5))
+	var meta_max := args.has("meta=max")
+	var heat := 0
+	var faction := "bastion"
+	for a in args:
+		if a.begins_with("heat="):
+			heat = int(a.substr(5))
+		if a.begins_with("faction="):
+			faction = a.substr(8)
+	var levels := {}
+	if meta_max:
+		for u in Meta.upgrades():
+			levels[u["id"]] = u["costs"].size()
+	var mods := Meta.mods_for(levels, heat)
 	var wins := 0
 	var renown := 0
 	var minutes := 0.0
 	for s in seeds:
-		var run := RunState.create(1000 + s)
+		var run := RunState.create(1000 + s, faction, mods)
 		pace = {"orders": 0, "tiles": 0, "events": 0, "visits": 0, "battles": 0, "actions": 0, "builds": 0}
 		_play(run, verbose)
 		var secs: float = run.day * T_DAY + pace["orders"] * T_ORDER + pace["tiles"] * T_TILE \

@@ -6,8 +6,6 @@ extends RefCounted
 ## Encounter flow: moving into a monster's zone (or the fortress, or the day limit expiring)
 ## sets `pending`. The UI runs the battle (BattleScreen or quick_combat) and calls resolve_battle().
 
-const MONSTER_GROWTH := 0.1
-
 var seed_value := 0
 var rng := RandomNumberGenerator.new()
 var map: AdventureMap
@@ -25,28 +23,42 @@ var over := false
 var won := false
 var stats := {"gathered_value": 0, "kills_value": 0, "battles_won": 0, "retreats": 0}
 var events: Array[Dictionary] = []
+## Meta progression + difficulty modifiers (see Meta.DEFAULT_MODS).
+var mods: Dictionary = Meta.default_mods()
+## Set once the Profile has banked this run's Renown.
+var recorded := false
 ## Wall-clock seconds the player spent in this run (the UI adds to it; stops when the run ends).
 var play_seconds := 0.0
 
 
-static func create(p_seed: int, p_faction := "bastion") -> RunState:
+static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunState:
 	var run := RunState.new()
 	run.seed_value = p_seed
 	run.rng.seed = p_seed
 	run.faction = p_faction
-	run.day_limit = int(Economy.get_value("day_limit"))
+	if not p_mods.is_empty():
+		run.mods = p_mods.duplicate(true)
+	var m := run.mods
+	run.day_limit = int(Economy.get_value("day_limit")) + int(m["day_delta"])
 	for r in Economy.resources():
 		run.resources[r] = int(Economy.get_value("start_resources").get(r, 0))
+	run.resources["gold"] += int(m["start_gold"])
 	run.hero = Hero.new()
-	run.hero.max_move_points = int(Economy.get_value("hero_move_points"))
+	run.hero.max_move_points = roundi(int(Economy.get_value("hero_move_points")) * float(m["move_mult"]))
 	run.hero.move_points = run.hero.max_move_points
+	run.hero.attack += int(m["hero_attack"])
+	run.hero.defense += int(m["hero_defense"])
 	MapGenerator.generate(run)
-	run.map.reveal(run.hero.pos, sight())
+	run.map.reveal(run.hero.pos, run.sight())
 	return run
 
 
-static func sight() -> int:
-	return int(Economy.get_value("hero_sight"))
+func sight() -> int:
+	return int(Economy.get_value("hero_sight")) + int(mods["sight"])
+
+
+func mine_income(res: String) -> int:
+	return roundi(int(Economy.get_value("mine_income")[res]) * float(mods["mine_mult"]))
 
 
 func week() -> int:
@@ -268,10 +280,9 @@ func end_day() -> void:
 	day += 1
 	hero.move_points = hero.max_move_points
 	var income := town_income()
-	var mine_income: Dictionary = Economy.get_value("mine_income")
 	for o in map.objects_of_kind("mine"):
 		if o.data["owner"] == 0:
-			income[o.data["res"]] = income.get(o.data["res"], 0) + int(mine_income[o.data["res"]])
+			income[o.data["res"]] = income.get(o.data["res"], 0) + mine_income(o.data["res"])
 	for r in income:
 		_gain(r, income[r], false)
 	events.append({"type": "new_day", "day": day, "income": income})
@@ -291,7 +302,7 @@ func _new_week() -> void:
 	for o in map.objects_of_kind("dwelling"):
 		o.data["available"] += UnitDB.get_type(o.data["unit"]).growth
 	for o in map.objects_of_kind("monster"):
-		o.data["count"] += maxi(1, int(ceil(o.data["count"] * MONSTER_GROWTH)))
+		o.data["count"] += maxi(1, int(ceil(o.data["count"] * float(mods["monster_growth"]))))
 	events.append({"type": "new_week", "week": week()})
 
 
@@ -353,7 +364,7 @@ func growth_of(unit: String) -> int:
 
 
 func town_income() -> Dictionary:
-	var income := {"gold": int(Economy.get_value("town_income"))}
+	var income := {"gold": roundi(int(Economy.get_value("town_income")) * float(mods["town_income_mult"]))}
 	for b in town().data.get("built", []):
 		var extra: Dictionary = Buildings.get_def(b).get("income", {})
 		for r in extra:
@@ -430,12 +441,31 @@ func recruit(object_id: int, unit: String, count: int) -> bool:
 
 ## Meta currency earned by this run (so far).
 func renown() -> int:
-	var r: float = stats["gathered_value"] / 100.0 + stats["kills_value"] / 100.0
+	var total := 0
+	for p in renown_parts():
+		total += int(p[1])
+	return total
+
+
+## Renown as labelled parts: [[label, amount], ...]; they sum to renown().
+func renown_parts() -> Array:
+	var parts := []
+	var gathered := int(stats["gathered_value"] / 100.0)
+	var kills := int(stats["kills_value"] / 100.0)
+	parts.append(["Resources gathered", gathered])
+	parts.append(["Enemies defeated", kills])
+	var sub := gathered + kills
 	if won:
-		r += 100 + 5 * maxi(0, days_left())
+		var bonus := 100 + 5 * maxi(0, days_left())
+		parts.append(["Victory (+5 per day to spare)", bonus])
+		sub += bonus
 	else:
-		r *= 0.5
-	return int(r)
+		parts.append(["Defeat: half", -(sub - sub / 2)])
+		sub = sub / 2
+	var heat := int(mods.get("heat", 0))
+	if heat > 0:
+		parts.append(["Difficulty %d" % heat, roundi(sub * (float(mods["renown_mult"]) - 1.0))])
+	return parts
 
 
 ## Adds real time spent playing (called by the UI every frame).

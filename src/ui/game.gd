@@ -1,8 +1,12 @@
 class_name Game
 extends Control
-## Root of a play session: owns the RunState, shows the map, swaps in the battle screen.
+## Root of a play session: owns the Profile and the RunState; shows the hub (War Council)
+## between runs, the map during a run, and swaps in the battle screen.
+## A finished run is banked into the profile (and saved) as soon as it ends.
 ##
-## Dev args (after `--`): --seed=N, --screenshot=/abs.png (after the script), and
+## Dev args (after `--`): --seed=N (skips the hub; nothing is saved unless --profile is given),
+## --profile=PATH (profile file, default user://profile.json), --hub (start on the hub even with --seed),
+## --faction=ID, --heat=N, --screenshot=/abs.png (after the script), and
 ## --script="step|step|..." where a step is one of:
 ##   click:x,y        real mouse click on map tile (x, y)
 ##   key:E            key press (Godot key name)
@@ -11,7 +15,9 @@ extends Control
 
 const BATTLE_SCENE := preload("res://scenes/battle_screen.tscn")
 
+var profile: Profile
 var run: RunState
+var hub: HubScreen
 var map_screen: MapScreen
 var battle_screen: BattleScreen
 var _args: Dictionary = {}
@@ -23,12 +29,21 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	var dev := _args.has("seed")
+	profile = Profile.load_from(_args.get("profile", "" if dev else Profile.DEFAULT_PATH))
 	map_screen = MapScreen.new()
 	map_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_screen.battle_requested.connect(_on_battle_requested)
-	map_screen.new_run_requested.connect(new_run)
+	map_screen.run_closed.connect(show_hub)
+	map_screen.visible = false
 	add_child(map_screen)
-	new_run()
+	hub = HubScreen.new()
+	hub.start_run.connect(new_run)
+	add_child(hub)
+	if dev and not _args.has("hub"):
+		new_run(_args.get("faction", "bastion"), int(_args.get("heat", "0")))
+	else:
+		show_hub()
 	if _args.has("script") or _args.has("screenshot"):
 		_run_script.call_deferred()
 
@@ -36,11 +51,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if run != null:
 		run.add_play_time(delta)
+		if run.over and not run.recorded:
+			profile.record_run(run)
 
 
-func new_run() -> void:
+func show_hub() -> void:
+	if run != null and run.over:
+		profile.record_run(run)
+	map_screen.visible = false
+	hub.visible = true
+	hub.setup(profile)
+
+
+func new_run(faction := "bastion", heat := 0) -> void:
 	var seed_value := int(_args["seed"]) if _args.has("seed") else randi()
-	run = RunState.create(seed_value)
+	run = RunState.create(seed_value, faction, profile.run_mods(heat))
+	hub.visible = false
+	map_screen.visible = true
 	map_screen.start(run)
 
 
