@@ -103,7 +103,7 @@ Spent in a hub between runs with **Renown**:
   by difficulty = path distance from start. Guards on the main road and next to valuable objects.
   Monster strength 300 → 9500 gold value along a d^2.2 curve.
 - Warlord army = rival faction, `warlord_strength` (0.75) × weeks × full growth.
-  Tuned with `tools/run_bot.gd`: a greedy bot wins ~40% at 0.75; a person should do clearly better.
+  Tuned with `tools/run_bot.gd`: a greedy bot wins ~25–40% at 0.75 (0.7: 5/12, 0.9: 0/12); a person should do clearly better.
 - Hero XP = half the value of enemies killed; levels at 1000, 3000, 6000...; +1 attack/defense alternating.
 - Map screen: click a tile to preview the path (green = today, red = later), click again to go.
   Gamepad: stick/d-pad cursor, A preview/go, B clear, right stick scroll, Y end day, X town.
