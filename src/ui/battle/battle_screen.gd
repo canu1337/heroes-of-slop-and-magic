@@ -68,11 +68,12 @@ var _bottom_panel: PanelContainer
 
 func _ready() -> void:
 	InputSetup.ensure()
-	_parse_args()
-	_build_ui()
-	resized.connect(_layout)
 	_request = request
 	request = {}
+	if _request.is_empty():
+		_parse_args()  # dev options only when run standalone
+	_build_ui()
+	resized.connect(_layout)
 	_start(_request if not _request.is_empty() else _dev_request())
 	if _args.has("screenshot"):
 		_take_screenshot_later(_args["screenshot"], float(_args.get("shot-after", "1.5")))
@@ -665,15 +666,7 @@ func _stack_name(s: BattleStack, n: int) -> String:
 
 
 static func _plural(n: String) -> String:
-	if n.ends_with("s"):
-		return n
-	if n.ends_with("man"):
-		return n.substr(0, n.length() - 3) + "men"
-	if n.ends_with("y") and not n.ends_with("ey"):
-		return n.substr(0, n.length() - 1) + "ies"
-	if n.ends_with("f"):
-		return n.substr(0, n.length() - 1) + "ves"
-	return n + "s"
+	return UiKit.plural(n)
 
 
 # --- UI construction ---------------------------------------------------------------

@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Heroes of Slop and Magic"
-run/main_scene="res://scenes/battle_screen.tscn"
+run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.8")
 
 [display]
