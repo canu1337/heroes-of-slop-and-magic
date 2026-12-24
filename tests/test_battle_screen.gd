@@ -113,3 +113,30 @@ func test_mouse_click_moves_and_attacks() -> void:
 	_click(scr, enemy.pos, Vector2(-BattleField.R * 0.6, 0))
 	check(enemy.count < before, "click on enemy attacks")
 	scr.free()
+
+
+func _press_at(pos: Vector2) -> void:
+	var vp := (Engine.get_main_loop() as SceneTree).root
+	var mv := InputEventMouseMotion.new()
+	mv.position = pos
+	vp.push_input(mv, true)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = pos
+	vp.push_input(down, true)
+	var up := down.duplicate()
+	up.pressed = false
+	vp.push_input(up, true)
+
+
+func test_end_screen_click_anywhere_continues() -> void:
+	for where in ["center", "corner"]:
+		var scr := _screen()
+		var got := []
+		scr.finished.connect(func(r: Dictionary) -> void: got.append(r))
+		scr._show_end()
+		var size := (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size
+		_press_at(size * 0.5 if where == "center" else Vector2(20, 20))
+		check_eq(got.size(), 1, "one click on the %s continues" % where)
+		scr.free()

@@ -544,6 +544,9 @@ func _on_retreat() -> void:
 
 
 func _on_continue() -> void:
+	if not _end_overlay.visible:
+		return
+	_end_overlay.visible = false
 	var result := {
 		"winner": battle.winner,
 		"retreated": battle.retreated,
@@ -756,6 +759,9 @@ func _build_ui() -> void:
 	box.add_child(_end_label)
 	center.add_child(box)
 	_end_overlay.add_child(center)
+	# Only the overlay itself handles clicks: children must not swallow them.
+	for c: Control in [center, box, _end_label]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_end_overlay.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			_on_continue())
