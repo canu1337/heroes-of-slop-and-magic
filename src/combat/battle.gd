@@ -1,0 +1,388 @@
+class_name Battle
+extends RefCounted
+## Deterministic tactical battle state machine.
+##
+## Usage:
+##   var b := Battle.new()
+##   b.setup([army0, army1], [hero0, hero1], seed)
+##   while not b.is_over(): b.perform(action)   # actions from get_legal_actions() or BattleAI
+## Armies: Array of up to ARMY_SLOTS entries, each {"unit": String, "count": int} or null.
+## Heroes: {"attack": int, "defense": int} or null.
+## Every state change is appended to `events` for the UI to play back.
+
+const COLS := 11
+const ROWS := 9
+const ARMY_SLOTS := 5
+const DEPLOY_ROWS: Array[int] = [0, 2, 4, 6, 8]
+const MAX_ROUNDS := 100
+const SHOOTER_MELEE_PENALTY := 0.5
+
+enum Act { MOVE, MELEE, SHOOT, WAIT, DEFEND }
+
+var rng := RandomNumberGenerator.new()
+var stacks: Array[BattleStack] = []
+var obstacles: Dictionary = {}  # Vector2i -> true
+var round_num := 0
+var current: BattleStack = null
+var winner := -1
+var events: Array[Dictionary] = []
+
+var _queue: Array[BattleStack] = []
+var _wait_queue: Array[BattleStack] = []
+
+
+# --- Setup -------------------------------------------------------------------
+
+func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) -> void:
+	rng.seed = seed_value
+	for side in 2:
+		var army: Array = armies[side]
+		var hero = heroes[side] if side < heroes.size() else null
+		for slot in mini(army.size(), ARMY_SLOTS):
+			var entry = army[slot]
+			if entry == null or int(entry.get("count", 0)) <= 0:
+				continue
+			var s := BattleStack.new(UnitDB.get_type(entry["unit"]), int(entry["count"]), side, slot)
+			s.id = stacks.size()
+			s.pos = Vector2i(0 if side == 0 else COLS - 1, DEPLOY_ROWS[slot])
+			if hero != null:
+				s.attack_bonus = int(hero.get("attack", 0))
+				s.defense_bonus = int(hero.get("defense", 0))
+			stacks.append(s)
+	_place_obstacles(rng.randi_range(2, 6) if obstacle_count < 0 else obstacle_count)
+	_check_winner()
+	if winner < 0:
+		_start_round()
+		_next_turn()
+
+
+func _place_obstacles(n: int) -> void:
+	for attempt in 50:
+		obstacles.clear()
+		while obstacles.size() < n:
+			obstacles[Vector2i(rng.randi_range(2, COLS - 3), rng.randi_range(0, ROWS - 1))] = true
+		if _field_connected():
+			return
+	obstacles.clear()
+
+
+func _field_connected() -> bool:
+	var free := 0
+	var start := Vector2i(0, 0)
+	for c in COLS:
+		for r in ROWS:
+			if not obstacles.has(Vector2i(c, r)):
+				free += 1
+				start = Vector2i(c, r)
+	var seen := {start: true}
+	var frontier: Array[Vector2i] = [start]
+	while not frontier.is_empty():
+		var p: Vector2i = frontier.pop_back()
+		for n in Hex.neighbors(p):
+			if in_bounds(n) and not obstacles.has(n) and not seen.has(n):
+				seen[n] = true
+				frontier.append(n)
+	return seen.size() == free
+
+
+# --- Queries -----------------------------------------------------------------
+
+func is_over() -> bool:
+	return winner >= 0
+
+
+func in_bounds(p: Vector2i) -> bool:
+	return p.x >= 0 and p.x < COLS and p.y >= 0 and p.y < ROWS
+
+
+func stack_at(p: Vector2i) -> BattleStack:
+	for s in stacks:
+		if s.is_alive() and s.pos == p:
+			return s
+	return null
+
+
+func is_free(p: Vector2i) -> bool:
+	return in_bounds(p) and not obstacles.has(p) and stack_at(p) == null
+
+
+func living(side: int) -> Array[BattleStack]:
+	var out: Array[BattleStack] = []
+	for s in stacks:
+		if s.is_alive() and s.side == side:
+			out.append(s)
+	return out
+
+
+func enemies_of(s: BattleStack) -> Array[BattleStack]:
+	return living(1 - s.side)
+
+
+func has_adjacent_enemy(s: BattleStack) -> bool:
+	for e in enemies_of(s):
+		if Hex.is_adjacent(s.pos, e.pos):
+			return true
+	return false
+
+
+func can_shoot(s: BattleStack) -> bool:
+	return s.type.is_ranged() and s.shots_left > 0 and not has_adjacent_enemy(s)
+
+
+## Reachable hexes for a stack this turn: Dictionary dest -> parent (start maps to itself).
+func reachable(s: BattleStack) -> Dictionary:
+	var parents := {s.pos: s.pos}
+	if s.type.is_flying():
+		for c in COLS:
+			for r in ROWS:
+				var p := Vector2i(c, r)
+				if p != s.pos and is_free(p) and Hex.distance(s.pos, p) <= s.type.speed:
+					parents[p] = s.pos
+		return parents
+	var frontier: Array[Vector2i] = [s.pos]
+	for step in s.type.speed:
+		var next: Array[Vector2i] = []
+		for p in frontier:
+			for n in Hex.neighbors(p):
+				if not parents.has(n) and is_free(n):
+					parents[n] = p
+					next.append(n)
+		frontier = next
+	return parents
+
+
+func path_to(s: BattleStack, dest: Vector2i, parents: Dictionary) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	var p := dest
+	while p != s.pos:
+		path.push_front(p)
+		p = parents[p]
+	path.push_front(s.pos)
+	return path
+
+
+## All legal actions for the current stack.
+## Each is {"type": Act, "dest": Vector2i, "target": int (stack id or -1)}.
+func get_legal_actions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if is_over() or current == null:
+		return out
+	var s := current
+	var reach := reachable(s)
+	for p in reach:
+		if p != s.pos:
+			out.append(_action(Act.MOVE, p))
+	for e in enemies_of(s):
+		for n in Hex.neighbors(e.pos):
+			if reach.has(n):
+				out.append(_action(Act.MELEE, n, e.id))
+	if can_shoot(s):
+		for e in enemies_of(s):
+			out.append(_action(Act.SHOOT, s.pos, e.id))
+	if not s.waited:
+		out.append(_action(Act.WAIT, s.pos))
+	out.append(_action(Act.DEFEND, s.pos))
+	return out
+
+
+static func _action(t: Act, dest: Vector2i, target := -1) -> Dictionary:
+	return {"type": t, "dest": dest, "target": target}
+
+
+func is_legal(action: Dictionary) -> bool:
+	for a in get_legal_actions():
+		if a["type"] == action["type"] and a["dest"] == action.get("dest", a["dest"]) \
+				and a["target"] == action.get("target", -1):
+			return true
+	return false
+
+
+# --- Damage ------------------------------------------------------------------
+
+func damage_multiplier(attacker: BattleStack, defender: BattleStack, ranged: bool) -> float:
+	var diff := attacker.get_attack() - defender.get_defense()
+	var mult := 1.0
+	if diff > 0:
+		mult += minf(0.05 * diff, 3.0)
+	else:
+		mult += maxf(0.025 * diff, -0.7)
+	if not ranged and attacker.type.is_ranged():
+		mult *= SHOOTER_MELEE_PENALTY
+	return mult
+
+
+## Min / max damage the attacker can deal (ignoring the cap at the defender's HP).
+func damage_range(attacker: BattleStack, defender: BattleStack, ranged: bool) -> Vector2i:
+	var m := damage_multiplier(attacker, defender, ranged)
+	return Vector2i(
+		maxi(1, floori(attacker.type.dmg_min * attacker.count * m)),
+		maxi(1, floori(attacker.type.dmg_max * attacker.count * m)))
+
+
+func expected_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> float:
+	var r := damage_range(attacker, defender, ranged)
+	return (r.x + r.y) / 2.0
+
+
+func roll_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> int:
+	var t := attacker.type
+	var base := 0.0
+	if attacker.count <= 10:
+		for i in attacker.count:
+			base += rng.randi_range(t.dmg_min, t.dmg_max)
+	else:
+		for i in 10:
+			base += rng.randi_range(t.dmg_min, t.dmg_max)
+		base *= attacker.count / 10.0
+	return maxi(1, floori(base * damage_multiplier(attacker, defender, ranged)))
+
+
+# --- Actions -----------------------------------------------------------------
+
+## Performs an action for the current stack. Returns false (and does nothing) if illegal.
+func perform(action: Dictionary) -> bool:
+	if not is_legal(action):
+		return false
+	var s := current
+	var t: Act = action["type"]
+	match t:
+		Act.MOVE:
+			_move(s, action["dest"])
+		Act.MELEE:
+			_move(s, action["dest"])
+			_melee(s, stacks[action["target"]])
+		Act.SHOOT:
+			_shoot(s, stacks[action["target"]])
+		Act.WAIT:
+			s.waited = true
+			_wait_queue.append(s)
+			events.append({"type": "wait", "stack": s.id})
+		Act.DEFEND:
+			s.defending = true
+			events.append({"type": "defend", "stack": s.id})
+	_check_winner()
+	if not is_over():
+		_next_turn()
+	return true
+
+
+func _move(s: BattleStack, dest: Vector2i) -> void:
+	if dest == s.pos:
+		return
+	var path := path_to(s, dest, reachable(s))
+	s.pos = dest
+	events.append({"type": "move", "stack": s.id, "path": path, "flying": s.type.is_flying()})
+
+
+func _melee(s: BattleStack, target: BattleStack) -> void:
+	_strike(s, target, false, false)
+	if target.can_retaliate() and not s.type.has("no_retaliation"):
+		target.retaliated = true
+		_strike(target, s, false, true)
+	if s.type.has("double_strike") and s.is_alive() and target.is_alive():
+		_strike(s, target, false, false)
+
+
+func _shoot(s: BattleStack, target: BattleStack) -> void:
+	_strike(s, target, true, false)
+	s.shots_left -= 1
+	if s.type.has("double_strike") and target.is_alive() and s.shots_left > 0:
+		_strike(s, target, true, false)
+		s.shots_left -= 1
+
+
+func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retaliation: bool) -> void:
+	var dmg := roll_damage(attacker, defender, ranged)
+	var kills := defender.take_damage(dmg)
+	events.append({
+		"type": "attack", "attacker": attacker.id, "defender": defender.id,
+		"damage": dmg, "kills": kills, "ranged": ranged, "retaliation": retaliation,
+	})
+	if not defender.is_alive():
+		events.append({"type": "death", "stack": defender.id})
+
+
+# --- Turn flow ---------------------------------------------------------------
+
+func _start_round() -> void:
+	round_num += 1
+	_queue.clear()
+	_wait_queue.clear()
+	# Speed ties between sides are broken by a seeded coin flip each round.
+	var first_side := rng.randi_range(0, 1)
+	for s in stacks:
+		if s.is_alive():
+			s.retaliated = false
+			s.waited = false
+			_queue.append(s)
+	_queue.sort_custom(func(a: BattleStack, b: BattleStack) -> bool:
+		if a.type.speed != b.type.speed:
+			return a.type.speed > b.type.speed
+		if a.side != b.side:
+			return a.side == first_side
+		return a.slot < b.slot)
+	events.append({"type": "round", "round": round_num})
+
+
+func _next_turn() -> void:
+	while true:
+		var s: BattleStack = null
+		while not _queue.is_empty() and s == null:
+			var c: BattleStack = _queue.pop_front()
+			if c.is_alive():
+				s = c
+		if s == null and not _wait_queue.is_empty():
+			# Waiting stacks act slowest first.
+			_wait_queue.sort_custom(func(a: BattleStack, b: BattleStack) -> bool:
+				return a.type.speed < b.type.speed)
+			while not _wait_queue.is_empty() and s == null:
+				var c: BattleStack = _wait_queue.pop_front()
+				if c.is_alive():
+					s = c
+		if s != null:
+			current = s
+			s.defending = false
+			events.append({"type": "turn", "stack": s.id, "round": round_num})
+			return
+		if round_num >= MAX_ROUNDS:
+			_finish(1)
+			return
+		_start_round()
+
+
+func _check_winner() -> void:
+	var alive0 := not living(0).is_empty()
+	var alive1 := not living(1).is_empty()
+	if not alive0:
+		_finish(1)
+	elif not alive1:
+		_finish(0)
+
+
+func _finish(side: int) -> void:
+	if winner >= 0:
+		return
+	winner = side
+	current = null
+	events.append({"type": "end", "winner": side})
+
+
+# --- Results -----------------------------------------------------------------
+
+## Surviving army for a side, in the same slot layout as the input army.
+func surviving_army(side: int) -> Array:
+	var army := []
+	army.resize(ARMY_SLOTS)
+	for s in stacks:
+		if s.side == side and s.is_alive():
+			army[s.slot] = {"unit": s.type.id, "count": s.count}
+	return army
+
+
+## Total gold-equivalent value of creatures a side lost.
+func losses_value(side: int) -> int:
+	var v := 0
+	for s in stacks:
+		if s.side == side:
+			v += s.casualties() * s.type.value
+	return v
