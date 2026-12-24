@@ -9,6 +9,7 @@ extends Control
 ## Dev command-line args (after `--`):
 ##   --seed=N  --autoplay  --speed=0..3  --hover=c,r  --pad
 ##   --screenshot=/abs/path.png  --shot-after=SECONDS  --quit-after=SECONDS
+##   --click=c,r[,dx,dy]  real OS-level mouse click on a hex (dx,dy: offset in hex radii), then screenshot
 
 signal finished(result: Dictionary)
 
@@ -37,6 +38,8 @@ var _candidate: Dictionary = {}
 var _hover_stack: BattleStack = null
 var _pad_mode := false
 var _pad_dir := Vector2.ZERO
+## Last mouse position in field-local coordinates.
+var _mouse_local := Vector2(-9999, -9999)
 var _stick_cooldown := 0.0
 var _cursor_anchor_x := -1.0
 var _log_lines: Array[String] = []
@@ -270,11 +273,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _pad_mode and event.relative.length() > 2.0:
 			_set_pad_mode(false)
 		if not _pad_mode:
-			_mouse_hover()
+			_mouse_hover(event.position)
 	elif event is InputEventMouseButton and event.pressed:
 		if _pad_mode:
 			_set_pad_mode(false)
-		_mouse_hover()
+		_mouse_hover(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_do(_candidate)
 
@@ -345,9 +348,9 @@ func _set_pad_mode(on: bool) -> void:
 	_update_candidate()
 
 
-func _mouse_hover() -> void:
-	var local := field.get_local_mouse_position()
-	var hex := BattleField.pixel_to_hex(local)
+func _mouse_hover(viewport_pos: Vector2) -> void:
+	_mouse_local = field.get_global_transform_with_canvas().affine_inverse() * viewport_pos
+	var hex := BattleField.pixel_to_hex(_mouse_local)
 	field.cursor = hex if battle.in_bounds(hex) else Vector2i(-1, -1)
 	_update_candidate()
 
@@ -416,8 +419,7 @@ func _update_candidate() -> void:
 	if not _busy and not battle.is_over() and not _is_ai_turn() and battle.in_bounds(hex):
 		var dir := _pad_dir
 		if not _pad_mode:
-			var local := field.get_local_mouse_position()
-			dir = local - BattleField.hex_center(hex)
+			dir = _mouse_local - BattleField.hex_center(hex)
 			dir = dir / BattleField.R if dir.length() > BattleField.R * 0.25 else Vector2.ZERO
 		_candidate = _candidate_at(hex, dir)
 	field.path = []
@@ -677,6 +679,8 @@ static func _plural(n: String) -> String:
 # --- UI construction ---------------------------------------------------------------
 
 func _build_ui() -> void:
+	# The root must not swallow mouse events: field clicks are handled in _unhandled_input.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := ColorRect.new()
 	bg.color = Palette.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -856,9 +860,37 @@ func _take_screenshot_later(path: String, delay: float) -> void:
 			_pad_dir = Vector2(float(parts[2]), float(parts[3])).normalized()
 		_pad_mode = true  # keeps the simulated cursor from being overridden by the real mouse
 		_update_candidate()
+	if _args.has("click"):
+		await _simulate_click(_args["click"])
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("Screenshot saved: ", path)
 	get_tree().quit()
+
+
+## Sends a mouse move + click through the full OS input path (window coordinates).
+func _simulate_click(spec: String) -> void:
+	var parts := spec.split(",")
+	var hex := Vector2i(int(parts[0]), int(parts[1]))
+	var off := Vector2.ZERO
+	if parts.size() >= 4:
+		off = Vector2(float(parts[2]), float(parts[3])) * BattleField.R * 0.6
+	var canvas_pos := field.get_global_transform_with_canvas() * (BattleField.hex_center(hex) + off)
+	var win_pos := get_viewport().get_screen_transform() * canvas_pos
+	var mv := InputEventMouseMotion.new()
+	mv.position = win_pos
+	mv.global_position = win_pos
+	mv.relative = Vector2(5, 5)
+	Input.parse_input_event(mv)
+	await get_tree().process_frame
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = win_pos
+		ev.global_position = win_pos
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout

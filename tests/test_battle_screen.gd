@@ -71,3 +71,45 @@ func test_target_cycling() -> void:
 	check_eq(scr.field.cursor, Vector2i(5, 4))
 	check(not scr._candidate.is_empty(), "candidate set on target")
 	scr.free()
+
+
+## Real input path: push mouse events into the viewport like the OS would.
+func _click(scr: BattleScreen, hex: Vector2i, offset := Vector2.ZERO) -> void:
+	var pos := scr.field.get_global_transform_with_canvas() * (BattleField.hex_center(hex) + offset)
+	var vp := scr.get_viewport()
+	var mv := InputEventMouseMotion.new()
+	mv.position = pos
+	mv.global_position = pos
+	mv.relative = Vector2(5, 5)
+	vp.push_input(mv, true)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = pos
+	down.global_position = pos
+	vp.push_input(down, true)
+	var up := down.duplicate()
+	up.pressed = false
+	vp.push_input(up, true)
+
+
+func test_mouse_click_moves_and_attacks() -> void:
+	var scr := _screen()
+	scr._set_pad_mode(false)
+	var b := scr.battle
+	var me := b.current
+	var enemy: BattleStack = b.enemies_of(me)[0]
+	me.pos = Vector2i(3, 4)
+	enemy.pos = Vector2i(5, 4)
+	scr.field.sync_tokens()
+	scr._begin_player_turn()
+	_click(scr, Vector2i(3, 2))
+	check_eq(me.pos, Vector2i(3, 2), "click on empty hex moves")
+	# Now it's the enemy's turn (human too): skip it.
+	b.perform({"type": Battle.Act.DEFEND, "dest": b.current.pos})
+	scr._busy = false
+	scr._begin_player_turn()
+	var before := enemy.count
+	_click(scr, enemy.pos, Vector2(-BattleField.R * 0.6, 0))
+	check(enemy.count < before, "click on enemy attacks")
+	scr.free()

@@ -11,10 +11,12 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Fails on any test failure or GDScript error.
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
-- Screenshots (opens a window briefly; no xvfb installed):
-  `godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --hover=c,r[,dx,dy] --screenshot=/abs/out.png --shot-after=1.5`
-  then Read the PNG. `--autoplay` = AI both sides, `--speed=3` = instant, `--pad` = gamepad cursor mode.
-  `--hover` also takes an attack direction (dx,dy) like the right stick.
+- Screenshots render off-screen with Xvfb (installed):
+  `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
+  then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
+  `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
+- Prefer `--click` / pushed input events over calling handlers directly when verifying input:
+  a root Control with the default mouse filter once swallowed all field clicks while code-level checks passed.
 
 ## Architecture
 - `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).
