@@ -330,8 +330,10 @@ func _projectile(from: Vector2, to: Vector2, dur: float) -> void:
 # --- Input ------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	var spells_key := event.is_action_pressed("battle_spells") \
+		or InputSetup.trigger_pulled(event, JOY_AXIS_TRIGGER_LEFT)
 	if _spellbook != null and _spellbook.visible:
-		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel") or event.is_action_pressed("battle_spells"):
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel") or spells_key:
 			get_viewport().set_input_as_handled()
 			_close_spellbook()
 		return
@@ -355,7 +357,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_do(_candidate)
 
-	if event.is_action_pressed("battle_spells"):
+	if spells_key:
 		_on_spells()
 	elif event.is_action_pressed("battle_wait"):
 		_on_wait()

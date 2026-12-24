@@ -15,7 +15,6 @@ static func ensure() -> void:
 	_add("battle_auto", [KEY_A], [JOY_BUTTON_START])
 	_add("battle_speed", [KEY_S], [JOY_BUTTON_BACK])
 	_add("battle_spells", [KEY_B], [])
-	_add_axis("battle_spells", JOY_AXIS_TRIGGER_LEFT)
 	_add("battle_retreat", [KEY_R], [])
 	_add("map_end_day", [KEY_E], [JOY_BUTTON_Y])
 	_add("map_town", [KEY_T], [JOY_BUTTON_X])
@@ -35,6 +34,29 @@ static func ensure() -> void:
 	# nothing on focused dialog buttons.
 	_add("ui_accept", [], [JOY_BUTTON_A])
 	_add("ui_cancel", [], [JOY_BUTTON_B])
+
+
+## Analog triggers as buttons. Not in the InputMap: every motion event past the dead zone counts
+## as a new "press" there, so a half-held trigger toggled things on and off. Feed every
+## InputEventJoypadMotion here; it returns true once per pull (press at 0.6, release below 0.3).
+const TRIGGER_PRESS := 0.6
+const TRIGGER_RELEASE := 0.3
+static var _trigger_down := {}
+
+
+static func trigger_pulled(event: InputEvent, axis: JoyAxis) -> bool:
+	if not (event is InputEventJoypadMotion) or (event as InputEventJoypadMotion).axis != axis:
+		return false
+	var v := (event as InputEventJoypadMotion).axis_value
+	var key := [event.device, axis]
+	if _trigger_down.get(key, false):
+		if v < TRIGGER_RELEASE:
+			_trigger_down[key] = false
+		return false
+	if v >= TRIGGER_PRESS:
+		_trigger_down[key] = true
+		return true
+	return false
 
 
 static func _add_axis(action: String, axis: JoyAxis) -> void:

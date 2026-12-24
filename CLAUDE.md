@@ -67,6 +67,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   restored run plays on identically).
 - `RunState.choices` queues player decisions (level-up rewards, chests); `can_act()` is false until
   `choose(i)` resolves them. The bot and tests must resolve them too.
+- Analog triggers are not InputMap actions (each motion event re-fires "pressed"): use
+  `InputSetup.trigger_pulled(event, axis)` (edge + hysteresis) for trigger buttons.
 - Gamepad A / B are added to `ui_accept` / `ui_cancel` in InputSetup (Godot's defaults have no pad
   buttons). Use `UiKit.focus_later(control)` instead of `grab_focus.call_deferred()`.
 - Dialogs add themselves to the `modal` group so MapScreen ignores map input while they are open.

@@ -215,3 +215,28 @@ func test_untargeted_spell_and_cancel() -> void:
 	check_eq(scr.battle.stacks.size(), n + 1, "summoned at once (no target)")
 	check(scr.field.tokens.has(n), "token created for the summon")
 	scr.free()
+
+
+func _trigger(scr: Control, v: float) -> void:
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = JOY_AXIS_TRIGGER_LEFT
+	ev.axis_value = v
+	scr.get_viewport().push_input(ev, true)
+
+
+## Regression: an analog trigger sends a stream of motion events; the spellbook must toggle once
+## per pull, not on every event (it used to blink open/closed while half-held).
+func test_left_trigger_toggles_spellbook_once_per_pull() -> void:
+	var scr := _magic_screen()
+	for v in [0.2, 0.45, 0.65, 0.7, 0.62, 0.8, 0.5, 0.75, 1.0, 0.9]:
+		_trigger(scr, v)
+	check(scr._spellbook.visible, "open after one jittery pull")
+	for v in [0.6, 0.4, 0.2, 0.0]:
+		_trigger(scr, v)
+	check(scr._spellbook.visible, "releasing doesn't close it")
+	for v in [0.3, 0.7, 0.9]:
+		_trigger(scr, v)
+	check(not scr._spellbook.visible, "second pull closes it")
+	for v in [0.1, 0.0]:
+		_trigger(scr, v)
+	scr.free()
