@@ -2,6 +2,20 @@ extends "res://tests/framework/test_case.gd"
 ## Hub -> run -> banked Renown (saved to disk) -> hub, through the Game scene.
 
 const TMP := "user://test_flow_profile.json"
+const SAVE := "user://test_flow_run.save"
+
+
+func _game() -> Game:
+	var g: Game = load("res://scenes/game.tscn").instantiate()
+	g._args = {"profile": TMP, "save": SAVE}  # never touch the real profile / save
+	(Engine.get_main_loop() as SceneTree).root.add_child(g)
+	return g
+
+
+func _clean() -> void:
+	for f in [TMP, SAVE]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
 func _click_control(c: Control) -> void:
@@ -16,12 +30,9 @@ func _click_control(c: Control) -> void:
 
 
 func test_hub_run_hub() -> void:
-	if FileAccess.file_exists(TMP):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
+	_clean()
 	var tree := Engine.get_main_loop() as SceneTree
-	var g: Game = load("res://scenes/game.tscn").instantiate()
-	g._args = {"profile": TMP}  # never touch the real profile
-	tree.root.add_child(g)
+	var g := _game()
 	await tree.process_frame
 	await tree.process_frame
 	check(g.hub.visible and not g.map_screen.visible, "starts on the hub")
@@ -42,5 +53,39 @@ func test_hub_run_hub() -> void:
 	g.map_screen.run_closed.emit()
 	check(g.hub.visible and not g.map_screen.visible, "back to the hub")
 	check_eq(g.hub._renown_label.text, "Renown: %d" % saved.renown)
+	check(not FileAccess.file_exists(SAVE), "run save deleted once banked")
 	g.free()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
+	_clean()
+
+
+func test_quit_and_resume() -> void:
+	_clean()
+	var tree := Engine.get_main_loop() as SceneTree
+	var g := _game()
+	await tree.process_frame
+	g.new_run("bastion", 0)
+	g.run.end_day()
+	g.run.end_day()
+	var pos := g.run.hero.pos
+	var id := g.run.run_id
+	await tree.process_frame
+	check(FileAccess.file_exists(SAVE), "autosaved")
+	g.free()
+	var g2 := _game()
+	await tree.process_frame
+	check(g2.run != null and g2.map_screen.visible, "launch resumes the run")
+	if g2.run != null:
+		check_eq(g2.run.day, 3)
+		check_eq(g2.run.hero.pos, pos)
+		check_eq(g2.run.run_id, id)
+		# Abandon from the pause menu path: counts as a defeat and is banked.
+		g2.run.abandon()
+		await tree.process_frame
+		check(g2.profile.runs == 1 and not FileAccess.file_exists(SAVE), "abandon banks and clears the save")
+	g2.free()
+	var g3 := _game()
+	await tree.process_frame
+	check(g3.hub.visible, "no save: hub")
+	check_eq(g3.profile.runs, 1, "not banked twice")
+	g3.free()
+	_clean()

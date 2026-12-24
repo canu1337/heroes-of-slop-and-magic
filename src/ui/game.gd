@@ -4,7 +4,10 @@ extends Control
 ## between runs, the map during a run, and swaps in the battle screen.
 ## A finished run is banked into the profile (and saved) as soon as it ends.
 ##
-## Dev args (after `--`): --seed=N (skips the hub; nothing is saved unless --profile is given),
+## The run in progress is autosaved (RunSave) after every change and on quit; launching resumes it.
+##
+## Dev args (after `--`): --seed=N (skips the hub; nothing is saved unless --profile / --save is given),
+## --save=PATH (run save file, default user://run.save),
 ## --profile=PATH (profile file, default user://profile.json), --hub (start on the hub even with --seed),
 ## --faction=ID, --heat=N, --screenshot=/abs.png (after the script), and
 ## --script="step|step|..." where a step is one of:
@@ -21,6 +24,9 @@ var hub: HubScreen
 var map_screen: MapScreen
 var battle_screen: BattleScreen
 var _args: Dictionary = {}
+var _save_path := ""
+var _saved_events := -1
+var _save_timer := 0.0
 
 
 func _ready() -> void:
@@ -31,16 +37,26 @@ func _ready() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	var dev := _args.has("seed")
 	profile = Profile.load_from(_args.get("profile", "" if dev else Profile.DEFAULT_PATH))
+	_save_path = _args.get("save", "" if dev else RunSave.DEFAULT_PATH)
+	get_tree().set_auto_accept_quit(false)  # save the run first (see _notification)
 	map_screen = MapScreen.new()
 	map_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_screen.battle_requested.connect(_on_battle_requested)
 	map_screen.run_closed.connect(show_hub)
+	map_screen.quit_requested.connect(quit_game)
 	map_screen.visible = false
 	add_child(map_screen)
 	hub = HubScreen.new()
 	hub.start_run.connect(new_run)
 	add_child(hub)
-	if dev and not _args.has("hub"):
+	var saved := RunSave.load_run(_save_path)
+	if saved != null and (saved.over or profile.already_banked(saved)):
+		profile.record_run(saved)
+		RunSave.delete(_save_path)
+		saved = null
+	if saved != null and not _args.has("hub"):
+		_begin(saved, true)
+	elif dev and not _args.has("hub"):
 		new_run(_args.get("faction", "bastion"), int(_args.get("heat", "0")))
 	else:
 		show_hub()
@@ -49,10 +65,36 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if run != null:
-		run.add_play_time(delta)
-		if run.over and not run.recorded:
+	if run == null:
+		return
+	run.add_play_time(delta)
+	if run.over:
+		if not run.recorded:
 			profile.record_run(run)
+			RunSave.delete(_save_path)
+		return
+	_save_timer += delta
+	# Save on every logic change (events), and now and then for the play-time clock.
+	if run.events.size() != _saved_events or _save_timer > 20.0:
+		autosave()
+
+
+func autosave() -> void:
+	if run == null or run.over or _save_path == "":
+		return
+	RunSave.save(run, _save_path)
+	_saved_events = run.events.size()
+	_save_timer = 0.0
+
+
+func quit_game() -> void:
+	autosave()
+	get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
 
 
 func show_hub() -> void:
@@ -65,10 +107,15 @@ func show_hub() -> void:
 
 func new_run(faction := "bastion", heat := 0) -> void:
 	var seed_value := int(_args["seed"]) if _args.has("seed") else randi()
-	run = RunState.create(seed_value, faction, profile.run_mods(heat))
+	_begin(RunState.create(seed_value, faction, profile.run_mods(heat)), false)
+
+
+func _begin(p_run: RunState, resumed: bool) -> void:
+	run = p_run
+	_saved_events = -1
 	hub.visible = false
 	map_screen.visible = true
-	map_screen.start(run)
+	map_screen.start(run, resumed)
 
 
 func _on_battle_requested(req: Dictionary) -> void:

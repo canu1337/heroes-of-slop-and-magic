@@ -19,8 +19,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
   Those are for the standalone battle scene (`godot --path . res://scenes/battle_screen.tscn -- ...`).
   The main scene (Game) starts on the hub; `--seed=N` skips it and uses a throwaway profile
-  (add `--profile=/abs.json` to use/save one, `--hub` to show the hub, `--faction=`, `--heat=`).
-  Never let tests or dev runs write the real `user://profile.json`.
+  (add `--profile=/abs.json` / `--save=/abs.save` to use files, `--hub` to show the hub, `--faction=`, `--heat=`).
+  Never let tests or dev runs write the real `user://profile.json` or `user://run.save`
+  (in tests set `game._args = {"profile": ..., "save": ...}` before adding it to the tree).
   Game also takes `--screenshot=PATH "--script=click:x,y|key:E|pad:A|wait:1|shot:PATH"`
   to drive the whole game with real input events (map tiles in tile coords).
 - Prefer `--click` / pushed input events over calling handlers directly when verifying input:
@@ -34,7 +35,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/town/` — `Buildings` (loads `data/buildings.json`; costs, names, dwelling → unit).
 - `src/meta/` — `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
-- `src/run/` — `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
+- `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
 - `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
   `InputSetup` (actions registered in code), `Palette`.
@@ -50,6 +51,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - UI input logic is tested by instantiating the scene in tests (`tests/test_battle_screen.gd`).
   Test methods may `await` frames (the runner awaits them): containers need a frame or two to lay out
   before clicking controls, and a `queue_free`d dialog still eats clicks until the frame ends.
+- New RunState fields must be added to `RunSave.to_dict/from_dict` (test_run_save checks a
+  restored run plays on identically).
 - Dialogs add themselves to the `modal` group so MapScreen ignores map input while they are open.
 - `tests/test_scripts_compile.gd` loads every script/scene, so parse errors fail the suite.
 - Every new logic feature gets tests. Balance changes get checked with the sim tools.

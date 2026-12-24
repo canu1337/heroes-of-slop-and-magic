@@ -110,12 +110,20 @@ func run_mods(heat: int) -> Dictionary:
 	return Meta.mods_for(upgrades, clampi(heat, 0, heat_unlocked))
 
 
-# --- Banking a run -------------------------------------------------------------------
+# --- Banking a run ---------------------------------------------------------------
+
+## True if this run (by run_id) was the last one banked, e.g. a stale mid-run save after a crash.
+func already_banked(run: RunState) -> bool:
+	return run.run_id != 0 and int(last_run.get("run_id", 0)) == run.run_id
+
 
 ## Adds a finished run's Renown and stats, unlocks the next difficulty on a win at the
 ## highest unlocked one, and saves. Safe to call more than once per run.
 func record_run(run: RunState) -> void:
 	if run.recorded or not run.over:
+		return
+	if already_banked(run):
+		run.recorded = true
 		return
 	run.recorded = true
 	var earned := run.renown()
@@ -128,6 +136,6 @@ func record_run(run: RunState) -> void:
 		best_heat_won = maxi(best_heat_won, heat)
 		if heat >= heat_unlocked and heat_unlocked < Meta.max_heat():
 			heat_unlocked = heat + 1
-	last_run = {"won": run.won, "heat": heat, "faction": run.faction, "days": mini(run.day, run.day_limit),
+	last_run = {"run_id": run.run_id, "won": run.won, "heat": heat, "faction": run.faction, "days": mini(run.day, run.day_limit),
 		"play_seconds": int(run.play_seconds), "renown": earned, "parts": run.renown_parts()}
 	save()

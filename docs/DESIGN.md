@@ -60,6 +60,12 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
 - Bot check (20 runs each): base 7/20; all upgrades 10/20; all upgrades + difficulty 4: 9/20,
   + difficulty 8: 5/20. Mire (no upgrades) only 3/20: faction balance to revisit after play.
 
+### Saving
+- The run is autosaved after every change (and every 20 s for the clock, and on quit); launching
+  the game resumes it. Quitting mid-battle resumes at the encounter dialog (same battle seed).
+- Pause menu on the map (Esc / Start): Resume, Abandon run (counts as a defeat), Save and quit.
+- The save is deleted once the finished run is banked; `run_id` guards against banking twice.
+
 ## 3. Tactical Battles
 
 - Hex grid **11 columns × 9 rows**, pointy-top hexes, "odd-r" offset layout.

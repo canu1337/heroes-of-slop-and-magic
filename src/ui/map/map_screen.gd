@@ -10,6 +10,7 @@ extends Control
 
 signal battle_requested(request: Dictionary)
 signal run_closed  ## the player dismissed the run-over screen
+signal quit_requested  ## "Save and quit" from the pause menu
 
 const SIDE_W := 290.0
 const TOP_H := 40.0
@@ -50,15 +51,24 @@ func _ready() -> void:
 	_layout()
 
 
-func start(p_run: RunState) -> void:
+func start(p_run: RunState, resumed := false) -> void:
 	run = p_run
 	_event_idx = run.events.size()
+	for c in get_children():
+		if c.is_in_group("modal") or c is Dialog or c is RecruitDialog:
+			c.queue_free()
 	view.bind(run)
+	view.hero_draw_pos = MapView.tile_center(run.hero.pos)
 	_planned_dest = Vector2i(-1, -1)
 	_messages.clear()
-	_say("Week 1, day 1. The Warlord waits in his fortress to the north-east. %d days remain." % run.days_left())
+	if resumed:
+		_say("Run resumed: week %d, day %d. %d days remain." % [run.week(), run.day_of_week(), maxi(0, run.days_left())])
+	else:
+		_say("Week 1, day 1. The Warlord waits in his fortress to the north-east. %d days remain." % run.days_left())
 	_center_on(run.hero.pos)
 	_refresh()
+	if not run.pending.is_empty():
+		_show_encounter.call_deferred()
 
 
 func _modal_open() -> bool:
@@ -97,7 +107,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventJoypadButton or absf(event.axis_value) > STICK_DEADZONE:
 			_set_pad_mode(true)
 
-	if event.is_action_pressed("map_end_day"):
+	if event.is_action_pressed("map_menu"):
+		get_viewport().set_input_as_handled()
+		_open_menu()
+	elif event.is_action_pressed("map_end_day"):
 		_end_day()
 	elif event.is_action_pressed("map_town"):
 		_open_town()
@@ -273,6 +286,25 @@ func _end_day() -> void:
 		if not res.is_empty():
 			view.path_costs = res["costs"]
 	_process_events()
+
+
+func _open_menu() -> void:
+	var d := Dialog.open(self, "Paused", "Your run is saved automatically after every move.",
+		["Resume", "Abandon run", "Save and quit"])
+	d.chosen.connect(func(i: int) -> void:
+		if i == 1:
+			_confirm_abandon()
+		elif i == 2:
+			quit_requested.emit())
+
+
+func _confirm_abandon() -> void:
+	var d := Dialog.open(self, "Abandon the run?", "It counts as a defeat: you keep half the Renown earned so far.",
+		["Keep playing", "Abandon"])
+	d.chosen.connect(func(i: int) -> void:
+		if i == 1:
+			run.abandon()
+			_process_events())
 
 
 func _open_town() -> void:

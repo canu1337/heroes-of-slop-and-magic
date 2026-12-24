@@ -7,6 +7,8 @@ extends RefCounted
 ## sets `pending`. The UI runs the battle (BattleScreen or quick_combat) and calls resolve_battle().
 
 var seed_value := 0
+## Random id for this run, so a profile can tell whether it already banked it.
+var run_id := 0
 var rng := RandomNumberGenerator.new()
 var map: AdventureMap
 var hero: Hero
@@ -34,6 +36,7 @@ var play_seconds := 0.0
 static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunState:
 	var run := RunState.new()
 	run.seed_value = p_seed
+	run.run_id = randi()
 	run.rng.seed = p_seed
 	run.faction = p_faction
 	if not p_mods.is_empty():
@@ -264,6 +267,12 @@ func _free_tile_near(p: Vector2i) -> Vector2i:
 		if map.is_passable(n) and map.object_at(n) == null and map.guard_of(n) < 0:
 			return n
 	return p
+
+
+## The player gives up: counts as a defeat.
+func abandon() -> void:
+	if not over:
+		_finish(false)
 
 
 func _finish(p_won: bool) -> void:
