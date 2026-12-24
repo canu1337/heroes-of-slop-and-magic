@@ -52,3 +52,91 @@ func test_end_day_key() -> void:
 	scr.get_viewport().push_input(ev, true)
 	check_eq(scr.run.day, 2)
 	scr.free()
+
+
+func _key(scr: Control, code: Key) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.keycode = code
+		ev.pressed = pressed
+		scr.get_viewport().push_input(ev, true)
+
+
+func _click_control(c: Control) -> void:
+	var pos := c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var mv := InputEventMouseMotion.new()
+	mv.position = pos
+	mv.global_position = pos
+	c.get_viewport().push_input(mv, true)
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = pos
+		ev.global_position = pos
+		c.get_viewport().push_input(ev, true)
+
+
+func _find_button(root: Node, text: String) -> Button:
+	for n in root.find_children("*", "Button", true, false):
+		if (n as Button).text == text:
+			return n
+	return null
+
+
+func test_town_key_opens_town_and_builds() -> void:
+	var scr := _screen()
+	_key(scr, KEY_T)
+	var town: TownDialog = null
+	for c in scr.get_children():
+		if c is TownDialog:
+			town = c
+	check(town != null, "T opens the town")
+	if town == null:
+		scr.free()
+		return
+	# Let containers lay out before clicking.
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var cards := town._grid.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	var barracks: Button = cards[Buildings.all_ids().find("dwelling_3")].get_meta("button")
+	_click_control(barracks)
+	check(scr.run.is_built("dwelling_3"), "clicking Build builds")
+	check(scr.run.built_today())
+	_key(scr, KEY_ESCAPE)
+	check(not is_instance_valid(town) or town.is_queued_for_deletion(), "Escape closes the town")
+	scr.free()
+
+
+func test_market_and_recruit_from_town() -> void:
+	var scr := _screen()
+	var run := scr.run
+	run.resources["wood"] = 20
+	run.build("market")
+	var town := TownDialog.open(scr, run)
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	await tree.process_frame
+	check(town._btn_market.visible, "market button shown once built")
+	_click_control(town._btn_market)
+	var market: MarketDialog = null
+	for c in town.get_children():
+		if c is MarketDialog:
+			market = c
+	check(market != null, "market opens")
+	if market != null:
+		await tree.process_frame
+		await tree.process_frame
+		var gold: int = run.resources["gold"]
+		_click_control(_find_button(market._rows.get_child(0), "Sell 5"))
+		check_eq(run.resources["wood"], 10, "20 - 5 (market) - 5 sold")
+		check_eq(run.resources["gold"], gold + 500)
+		_key(scr, KEY_ESCAPE)
+		check(market.is_queued_for_deletion(), "Escape closes only the market")
+		check(not town.is_queued_for_deletion())
+		await tree.process_frame
+	_click_control(town._btn_recruit)
+	var rec := town.get_children().filter(func(c): return c is RecruitDialog)
+	check_eq(rec.size(), 1, "recruit opens (hero starts next to the town)")
+	scr.free()

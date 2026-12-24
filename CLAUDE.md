@@ -12,7 +12,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
 - `godot --headless --path . --script res://tools/map_preview.gd -- /abs/out.png SEED` renders a generated map.
-- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
+- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
 - Screenshots render off-screen with Xvfb (installed):
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
@@ -28,8 +28,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
 - `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`.
+- `src/town/` — `Buildings` (loads `data/buildings.json`; costs, names, dwelling → unit).
 - `src/run/` — `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
-- `src/ui/` — `Game` (scenes/game.tscn, main scene: map <-> battle), `MapScreen`/`MapView`, `RecruitDialog`,
+- `src/ui/` — `Game` (scenes/game.tscn, main scene: map <-> battle), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
@@ -42,5 +43,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - Tests must not depend on speed-tie order (it's a seeded coin flip): set positions and use a
   helper to pass the turn to the stack under test.
 - UI input logic is tested by instantiating the scene in tests (`tests/test_battle_screen.gd`).
+  Test methods may `await` frames (the runner awaits them): containers need a frame or two to lay out
+  before clicking controls, and a `queue_free`d dialog still eats clicks until the frame ends.
+- Dialogs add themselves to the `modal` group so MapScreen ignores map input while they are open.
 - `tests/test_scripts_compile.gd` loads every script/scene, so parse errors fail the suite.
 - Every new logic feature gets tests. Balance changes get checked with the sim tools.

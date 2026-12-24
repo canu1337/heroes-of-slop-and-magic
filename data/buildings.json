@@ -1,0 +1,27 @@
+{
+  "faction_rare": {"bastion": "crystal", "mire": "ichor"},
+  "start_built": ["dwelling_1", "dwelling_2"],
+  "market": {"sell": 100, "buy": 400},
+  "buildings": [
+    {"id": "dwelling_1", "tier": 1, "cost": {"gold": 300}, "requires": [],
+     "names": {"bastion": "Levy Camp", "mire": "Imp Burrow"}},
+    {"id": "dwelling_2", "tier": 2, "cost": {"gold": 800}, "requires": ["dwelling_1"],
+     "names": {"bastion": "Archery Range", "mire": "Spitter Pool"}},
+    {"id": "dwelling_3", "tier": 3, "cost": {"gold": 1200, "wood": 5}, "requires": ["dwelling_2"],
+     "names": {"bastion": "Barracks", "mire": "Mud Pit"}},
+    {"id": "dwelling_4", "tier": 4, "cost": {"gold": 2000, "wood": 5, "ore": 5}, "requires": ["dwelling_3"],
+     "names": {"bastion": "Stables", "mire": "Wyrm Nest"}},
+    {"id": "dwelling_5", "tier": 5, "cost": {"gold": 3500, "ore": 5, "$rare": 3}, "requires": ["dwelling_4"],
+     "names": {"bastion": "Sun Temple", "mire": "Hydra Fen"}},
+    {"id": "town_hall", "name": "Town Hall", "cost": {"gold": 1500}, "requires": [],
+     "income": {"gold": 250}, "desc": "+250 gold per day."},
+    {"id": "city_hall", "name": "City Hall", "cost": {"gold": 3000, "wood": 5, "ore": 5}, "requires": ["town_hall"],
+     "income": {"gold": 500}, "desc": "+500 more gold per day."},
+    {"id": "well", "name": "Well", "cost": {"gold": 800, "ore": 2}, "requires": [],
+     "growth": 0.25, "desc": "+25% weekly growth for every dwelling."},
+    {"id": "citadel", "name": "Citadel", "cost": {"gold": 2500, "wood": 5, "ore": 10}, "requires": ["well", "dwelling_3"],
+     "growth": 0.5, "desc": "+50% more weekly growth for every dwelling."},
+    {"id": "market", "name": "Marketplace", "cost": {"gold": 500, "wood": 5}, "requires": [],
+     "desc": "Trade: sell any resource for 100 gold, buy one for 400 gold."}
+  ]
+}

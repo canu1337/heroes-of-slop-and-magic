@@ -267,7 +267,7 @@ func end_day() -> void:
 		return
 	day += 1
 	hero.move_points = hero.max_move_points
-	var income := {"gold": int(Economy.get_value("town_income"))}
+	var income := town_income()
 	var mine_income: Dictionary = Economy.get_value("mine_income")
 	for o in map.objects_of_kind("mine"):
 		if o.data["owner"] == 0:
@@ -283,14 +283,107 @@ func end_day() -> void:
 
 
 func _new_week() -> void:
-	var town: MapObject = map.objects[town_id]
-	for u in town.data["pool"]:
-		town.data["pool"][u] += UnitDB.get_type(u).growth
+	var t := town()
+	for b in t.data.get("built", []):
+		var u := Buildings.dwelling_unit(b, faction)
+		if u != "":
+			t.data["pool"][u] = t.data["pool"].get(u, 0) + growth_of(u)
 	for o in map.objects_of_kind("dwelling"):
 		o.data["available"] += UnitDB.get_type(o.data["unit"]).growth
 	for o in map.objects_of_kind("monster"):
 		o.data["count"] += maxi(1, int(ceil(o.data["count"] * MONSTER_GROWTH)))
 	events.append({"type": "new_week", "week": week()})
+
+
+# --- Town -----------------------------------------------------------------------
+
+func town() -> MapObject:
+	return map.objects[town_id]
+
+
+func is_built(id: String) -> bool:
+	return town().data.get("built", []).has(id)
+
+
+func built_today() -> bool:
+	return int(town().data.get("built_day", 0)) == day
+
+
+## Why `id` can't be built right now ("" when it can):
+## "built", "today" (one build per day), "requires" (missing prerequisite), "cost", "busy".
+func build_block_reason(id: String) -> String:
+	if is_built(id):
+		return "built"
+	if not can_act():
+		return "busy"
+	if built_today():
+		return "today"
+	for r in Buildings.get_def(id)["requires"]:
+		if not is_built(r):
+			return "requires"
+	if not Economy.can_afford(resources, Buildings.cost_for(id, faction)):
+		return "cost"
+	return ""
+
+
+## Builds in the town (the hero can be anywhere). A new dwelling's first week of growth
+## is available at once. Returns true on success.
+func build(id: String) -> bool:
+	if build_block_reason(id) != "":
+		return false
+	var cost := Buildings.cost_for(id, faction)
+	for r in cost:
+		resources[r] -= cost[r]
+	var t := town()
+	t.data["built"].append(id)
+	t.data["built_day"] = day
+	var u := Buildings.dwelling_unit(id, faction)
+	if u != "":
+		t.data["pool"][u] = t.data["pool"].get(u, 0) + growth_of(u)
+	events.append({"type": "build", "id": id})
+	return true
+
+
+## Weekly growth of a town unit, with growth buildings (Well, Citadel) applied.
+func growth_of(unit: String) -> int:
+	var bonus := 0.0
+	for b in town().data.get("built", []):
+		bonus += float(Buildings.get_def(b).get("growth", 0.0))
+	return int(ceil(UnitDB.get_type(unit).growth * (1.0 + bonus) - 0.0001))
+
+
+func town_income() -> Dictionary:
+	var income := {"gold": int(Economy.get_value("town_income"))}
+	for b in town().data.get("built", []):
+		var extra: Dictionary = Buildings.get_def(b).get("income", {})
+		for r in extra:
+			income[r] = income.get(r, 0) + int(extra[r])
+	return income
+
+
+func can_trade() -> bool:
+	return is_built("market") and can_act()
+
+
+## Marketplace: sell `amount` of a non-gold resource for gold.
+func market_sell(res: String, amount: int) -> bool:
+	if not can_trade() or res == "gold" or amount <= 0 or resources.get(res, 0) < amount:
+		return false
+	resources[res] -= amount
+	resources["gold"] += amount * int(Buildings.market_rates()["sell"])
+	events.append({"type": "trade", "res": res, "amount": -amount})
+	return true
+
+
+## Marketplace: buy `amount` of a non-gold resource with gold.
+func market_buy(res: String, amount: int) -> bool:
+	var price := amount * int(Buildings.market_rates()["buy"])
+	if not can_trade() or res == "gold" or amount <= 0 or resources["gold"] < price:
+		return false
+	resources["gold"] -= price
+	resources[res] += amount
+	events.append({"type": "trade", "res": res, "amount": amount})
+	return true
 
 
 # --- Recruiting -------------------------------------------------------------------

@@ -10,7 +10,7 @@ extends RefCounted
 
 const SIZE := 36
 ## Warlord army = this x (weeks of full faction growth).
-static var warlord_strength := 0.75
+static var warlord_strength := 0.9
 const HUBS := 5
 const MONSTER_VALUE_MIN := 300.0
 const MONSTER_VALUE_MAX := 9500.0
@@ -38,7 +38,8 @@ static func generate(run: RunState, size := SIZE) -> void:
 		max_d = maxi(max_d, d)
 
 	# Town, hero, fortress
-	var town := m.add_object("town", start, {"faction": run.faction, "pool": _starting_pool(run.faction)})
+	var town := m.add_object("town", start, {"faction": run.faction, "built": Buildings.start_built(),
+		"built_day": 0, "pool": _starting_pool(run.faction)})
 	run.town_id = town.id
 	run.hero.pos = start + Vector2i(1, 0)
 	run.hero.set_army(_starting_army(run.faction))
@@ -368,10 +369,13 @@ static func _other_faction(f: String) -> String:
 	return "mire" if f == "bastion" else "bastion"
 
 
+## One week of growth from the dwellings the town starts with.
 static func _starting_pool(faction: String) -> Dictionary:
 	var pool := {}
-	for id in UnitDB.ids_for_faction(faction):
-		pool[id] = UnitDB.get_type(id).growth
+	for b in Buildings.start_built():
+		var u := Buildings.dwelling_unit(b, faction)
+		if u != "":
+			pool[u] = UnitDB.get_type(u).growth
 	return pool
 
 

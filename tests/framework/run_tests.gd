@@ -29,7 +29,7 @@ func _run() -> void:
 			if filter and not (f + "::" + name).contains(filter):
 				continue
 			var inst = script.new()
-			inst.call(name)
+			await inst.call(name)  # tests may be coroutines (await frames)
 			if inst.failures.is_empty():
 				passed += 1
 			else:

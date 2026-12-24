@@ -3,7 +3,7 @@ extends RefCounted
 ## Something on the adventure map. `data` holds kind-specific fields:
 ##   resource: {res, amount}            chest: {gold}
 ##   mine:     {res, owner (-1 / 0)}     shrine: {stat, amount}
-##   dwelling: {unit, available}        town: {faction, pool: {unit: count}}
+##   dwelling: {unit, available}        town: {faction, built: [ids], built_day, pool: {unit: count}}
 ##   monster:  {unit, count}            fortress: {army: [...], hero: {attack, defense}}
 
 ## Kinds the hero can walk through (visited on the way). Others stop movement / are path endpoints.

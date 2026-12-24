@@ -1,6 +1,6 @@
 extends SceneTree
 ## Greedy bot that plays whole runs (logic only) to sanity-check difficulty.
-## godot --headless --path . --script res://tools/run_bot.gd -- [seeds=10] [verbose]
+## godot --headless --path . --script res://tools/run_bot.gd -- [seeds=10] [warlord=X] [income=N] [gold=N] [verbose]
 
 const FIGHT_RATIO := 0.55      # fights monsters worth less than this share of its army
 const ASSAULT_RATIO := 1.1     # storms the fortress when army value >= this x warlord value
@@ -13,6 +13,7 @@ const T_EVENT := 1.5           # read a pickup / flag / shrine message
 const T_VISIT := 25.0          # recruit dialog
 const T_BATTLE := 15.0         # encounter dialog, battle setup and end screen
 const T_ACTION := 4.0          # one player activation in a manual battle (+ AI playback)
+const T_BUILD := 15.0          # open the town screen, read, build
 
 var pace := {}
 
@@ -24,15 +25,20 @@ func _initialize() -> void:
 	for a in args:
 		if a.begins_with("warlord="):
 			MapGenerator.warlord_strength = float(a.substr(8))
+		if a.begins_with("income="):  # override town_income for balance sweeps
+			Economy.get_value("town_income")
+			Economy._data["town_income"] = int(a.substr(7))
+		if a.begins_with("gold="):  # override starting gold
+			Economy.get_value("start_resources")["gold"] = int(a.substr(5))
 	var wins := 0
 	var renown := 0
 	var minutes := 0.0
 	for s in seeds:
 		var run := RunState.create(1000 + s)
-		pace = {"orders": 0, "tiles": 0, "events": 0, "visits": 0, "battles": 0, "actions": 0}
+		pace = {"orders": 0, "tiles": 0, "events": 0, "visits": 0, "battles": 0, "actions": 0, "builds": 0}
 		_play(run, verbose)
 		var secs: float = run.day * T_DAY + pace["orders"] * T_ORDER + pace["tiles"] * T_TILE \
-			+ pace["events"] * T_EVENT + pace["visits"] * T_VISIT + pace["battles"] * T_BATTLE + pace["actions"] * T_ACTION
+			+ pace["events"] * T_EVENT + pace["visits"] * T_VISIT + pace["battles"] * T_BATTLE + pace["actions"] * T_ACTION + pace["builds"] * T_BUILD
 		minutes += secs / 60.0
 		var left := {}
 		for o: MapObject in run.map.objects.values():
@@ -88,6 +94,7 @@ func _play(run: RunState, verbose: bool) -> void:
 			if verbose:
 				print("  day %d battle %s -> %s" % [run.day, run.pending.get("kind", "done"), "won" if r["winner"] == 0 else "lost"])
 			continue
+		_build_something(run)
 		_recruit_here(run)
 		var target := _choose_target(run)
 		var ev0 := run.events.size()
@@ -100,6 +107,39 @@ func _play(run: RunState, verbose: bool) -> void:
 			for i in range(ev0, run.events.size()):
 				if run.events[i]["type"] in ["pickup", "flag_mine", "shrine"]:
 					pace["events"] += 1
+
+
+const BUILD_ORDER := ["dwelling_3", "town_hall", "dwelling_4", "well", "market", "dwelling_5", "city_hall", "citadel"]
+
+## Builds the first affordable building in BUILD_ORDER (once a day); buys a missing rare
+## resource for the top dwelling at the market.
+func _build_something(run: RunState) -> void:
+	if run.built_today():
+		return
+	if run.is_built("market") and not run.is_built("dwelling_5") and run.is_built("dwelling_4"):
+		var rare := Buildings.rare_for(run.faction)
+		var need: int = Buildings.cost_for("dwelling_5", run.faction)[rare] - run.resources[rare]
+		if need > 0 and run.resources["gold"] >= need * 400 + 3500:
+			run.market_buy(rare, need)
+	for b in BUILD_ORDER:
+		if not _worth_building(run, b):
+			continue
+		if run.build(b):
+			pace["builds"] += 1
+			return
+
+
+## Skips buildings that can't pay off before the run ends.
+func _worth_building(run: RunState, b: String) -> bool:
+	var d := Buildings.get_def(b)
+	if d.has("income"):
+		var cost := Buildings.cost_for(b, run.faction)
+		return int(d["income"]["gold"]) * (run.days_left() - 1) > int(cost["gold"]) * 1.3
+	if d.has("growth"):
+		return run.days_left() > 8  # at least one more week's growth
+	if b == "market":
+		return not run.is_built("dwelling_5") and run.resources[Buildings.rare_for(run.faction)] < 3
+	return true
 
 
 func _recruit_here(run: RunState) -> void:

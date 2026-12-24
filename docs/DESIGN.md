@@ -102,17 +102,26 @@ Spent in a hub between runs with **Renown**:
   road network (spanning tree over hubs + one loop), sealed pockets filled, then objects placed
   by difficulty = path distance from start. Guards on the main road and next to valuable objects.
   Monster strength 300 → 9500 gold value along a d^2.2 curve.
-- Warlord army = rival faction, `warlord_strength` (0.75) × weeks × full growth.
-  Tuned with `tools/run_bot.gd`: a greedy bot wins ~25–40% at 0.75 (0.7: 5/12, 0.9: 0/12); a person should do clearly better.
+- Warlord army = rival faction, `warlord_strength` (0.9) × weeks × full (unboosted) growth.
+  Tuned with `tools/run_bot.gd` (which builds too): the bot wins 7/20 at 0.9 with town income 1000
+  and 2500 starting gold. With income 500 / 1500 gold the bot won only 1/20 even at 0.6: buildings
+  are a big gold sink, so the economy was raised (closer to HoMM2: castle 1000/day).
 - Hero XP = half the value of enemies killed; levels at 1000, 3000, 6000...; +1 attack/defense alternating.
 - Map screen: click a tile to preview the path (green = today, red = later), click again to go.
   Gamepad: stick/d-pad cursor, A preview/go, B clear, right stick scroll, Y end day, X town.
   Encounters offer Fight (battle screen) or Quick combat (AI vs AI).
 
-## 5. Town & Economy (planned)
-- Resources: **gold, wood, ore, crystal, ichor**.
-- One build per day. Buildings unlock dwellings (tiers 1–5), boost growth, give income.
-- Recruiting from dwellings using weekly growth.
+## 5. Town & Economy
+- Resources: **gold, wood, ore, crystal, ichor**. Start: 2500 gold, 5 wood, 5 ore. Town: 1000 gold/day.
+- Buildings in `data/buildings.json`, one build per day, from anywhere (recruiting needs the hero at town).
+  - Dwellings T1–T5 (T1, T2 pre-built). A new dwelling's first week of growth is available at once;
+    only built dwellings grow. T5 needs the faction's rare resource ("$rare": crystal / ichor).
+  - Town Hall (+250/day), City Hall (+500/day): pay back in ~6 days, so build early or never.
+  - Well (+25% growth), Citadel (+50% growth, needs Barracks-tier dwelling).
+  - Marketplace: sell any resource for 100 gold, buy for 400.
+- Weekly growth on day 1 of a week; pools accumulate.
+- Pace (bot estimate, all battles manual): ~20 min of clicks; a person probably 35–45 min.
+  The map HUD shows real play time; the run-over screen reports it.
 
 ## 6. Heroes (planned)
 - Stats: attack, defense, (spell power, knowledge later).
@@ -140,7 +149,7 @@ Unit stats live in `data/units.json`.
 2. ✅ Hex combat logic + AI + tests (balance is preliminary: see sim tools)
 3. ✅ Battle screen (placeholder art), playable against AI
 4. ✅ Adventure map logic + generation + screen
-5. Town & economy
+5. ✅ Town & economy (buildings, growth, income, market)
 6. Run loop: time limit, Warlord, scoring
 7. Meta hub
 8. Art, audio, gamepad / Steam Deck polish, packaging

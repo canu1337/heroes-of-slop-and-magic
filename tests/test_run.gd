@@ -51,7 +51,8 @@ func _mini_run() -> RunState:
 	run.hero.move_points = 1000
 	run.hero.pos = Vector2i(1, 1)
 	run.hero.set_army([{"unit": "halberdier", "count": 30}])
-	run.town_id = run.map.add_object("town", Vector2i(0, 0), {"faction": "bastion", "pool": {"levy": 10, "sunblade": 1}}).id
+	run.town_id = run.map.add_object("town", Vector2i(0, 0), {"faction": "bastion",
+		"built": ["dwelling_1", "dwelling_5"], "built_day": 0, "pool": {"levy": 10, "sunblade": 1}}).id
 	run.fortress_id = run.map.add_object("fortress", Vector2i(11, 5), {"army": [{"unit": "levy", "count": 1}], "hero": null}).id
 	return run
 
@@ -78,7 +79,7 @@ func test_pickups_and_mines() -> void:
 	check_eq(mine.data["owner"], 0)
 	check_eq(run.stats["gathered_value"], 5 * UnitType.RARE_RESOURCE_VALUE)
 	run.end_day()
-	check_eq(run.resources["gold"], 1000 + 500 + 500, "town + mine income")
+	check_eq(run.resources["gold"], 1000 + int(Economy.get_value("town_income")) + 500, "town + mine income")
 	check_eq(run.hero.move_points, 1000)
 
 

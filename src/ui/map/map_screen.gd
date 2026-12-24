@@ -63,7 +63,7 @@ func start(p_run: RunState) -> void:
 
 func _modal_open() -> bool:
 	for c in get_children():
-		if c is Dialog or c is RecruitDialog:
+		if c is Dialog or c is RecruitDialog or c.is_in_group("modal"):
 			return true
 	return false
 
@@ -278,14 +278,15 @@ func _end_day() -> void:
 func _open_town() -> void:
 	if not _can_input() or not run.can_act():
 		return
-	var town: MapObject = run.map.objects[run.town_id]
-	if maxi(absi(town.pos.x - run.hero.pos.x), absi(town.pos.y - run.hero.pos.y)) > 1:
-		_say("Your hero must be at the town to recruit.")
-		return
-	_open_recruit(town)
+	var d := TownDialog.open(self, run)
+	d.closed.connect(_refresh)
 
 
 func _open_recruit(o: MapObject) -> void:
+	if o.kind == "town":
+		var d := TownDialog.open(self, run)
+		d.closed.connect(_refresh)
+		return
 	var title := "Town" if o.kind == "town" else "%s dwelling" % UnitDB.get_type(o.data["unit"]).name
 	var d := RecruitDialog.open(self, run, o.id, title)
 	d.closed.connect(_refresh)
