@@ -24,6 +24,7 @@ var _cam := Vector2.ZERO
 var _area: Control
 var _res_label: Label
 var _day_label: Label
+var _time_label: Label
 var _hero_label: Label
 var _army_box: VBoxContainer
 var _minimap: TextureRect
@@ -124,6 +125,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if run == null or not is_visible_in_tree():
 		return
+	var clock := RunState.format_time(run.play_seconds)
+	if _time_label.text != clock:
+		_time_label.text = clock
 	if not _modal_open():
 		var scroll := Vector2.ZERO
 		if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
@@ -390,9 +394,10 @@ func _losses_text(before: Array, after: Array) -> String:
 
 func _show_run_over() -> void:
 	var title := "Victory!" if run.won else "Defeat"
-	var text := "%s\n\nResources gathered: %d (value)\nEnemies defeated: %d (value)\nBattles won: %d\n\nRenown earned: %d" % [
+	var text := "%s\n\nResources gathered: %d (value)\nEnemies defeated: %d (value)\nBattles won: %d\nDays: %d   Play time: %s\n\nRenown earned: %d" % [
 		"The Warlord has fallen." if run.won else "Your hero has fallen.",
-		run.stats["gathered_value"], run.stats["kills_value"], run.stats["battles_won"], run.renown()]
+		run.stats["gathered_value"], run.stats["kills_value"], run.stats["battles_won"],
+		mini(run.day, run.day_limit), RunState.format_time(run.play_seconds), run.renown()]
 	var d := Dialog.open(self, title, text, ["New run"])
 	d.chosen.connect(func(_i): new_run_requested.emit())
 
@@ -538,6 +543,11 @@ func _build_ui() -> void:
 	top_row.add_child(_res_label)
 	_day_label = UiKit.label("", 15)
 	top_row.add_child(_day_label)
+	_time_label = UiKit.label("", 15)
+	_time_label.custom_minimum_size.x = 80
+	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_time_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
+	top_row.add_child(_time_label)
 	top.add_child(top_row)
 	add_child(top)
 

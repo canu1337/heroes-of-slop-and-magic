@@ -166,3 +166,13 @@ func test_day_limit_forces_warlord() -> void:
 	run.quick_combat()
 	check(run.over and run.won, "beat the (tiny) Warlord")
 	check(run.renown() >= 100, "win bonus included: %d" % run.renown())
+
+
+func test_play_time_stops_when_run_ends() -> void:
+	var run := RunState.create(5)
+	run.add_play_time(61.5)
+	check_eq(RunState.format_time(run.play_seconds), "1:01")
+	check_eq(RunState.format_time(3725.0), "1:02:05")
+	run.over = true
+	run.add_play_time(100.0)
+	check_eq(int(run.play_seconds), 61, "frozen after the end")

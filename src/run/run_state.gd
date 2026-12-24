@@ -25,6 +25,8 @@ var over := false
 var won := false
 var stats := {"gathered_value": 0, "kills_value": 0, "battles_won": 0, "retreats": 0}
 var events: Array[Dictionary] = []
+## Wall-clock seconds the player spent in this run (the UI adds to it; stops when the run ends).
+var play_seconds := 0.0
 
 
 static func create(p_seed: int, p_faction := "bastion") -> RunState:
@@ -341,3 +343,14 @@ func renown() -> int:
 	else:
 		r *= 0.5
 	return int(r)
+
+
+## Adds real time spent playing (called by the UI every frame).
+func add_play_time(delta: float) -> void:
+	if not over:
+		play_seconds += delta
+
+
+static func format_time(seconds: float) -> String:
+	var t := int(seconds)
+	return "%d:%02d:%02d" % [t / 3600, (t / 60) % 60, t % 60] if t >= 3600 else "%d:%02d" % [t / 60, t % 60]

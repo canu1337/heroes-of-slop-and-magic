@@ -33,6 +33,11 @@ func _ready() -> void:
 		_run_script.call_deferred()
 
 
+func _process(delta: float) -> void:
+	if run != null:
+		run.add_play_time(delta)
+
+
 func new_run() -> void:
 	var seed_value := int(_args["seed"]) if _args.has("seed") else randi()
 	run = RunState.create(seed_value)
