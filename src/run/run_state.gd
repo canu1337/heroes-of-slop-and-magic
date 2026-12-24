@@ -352,8 +352,24 @@ func _start_encounter(kind: String, o: MapObject) -> void:
 	else:
 		enemy_army = o.data["army"]
 		enemy_hero = o.data["hero"]
-	pending = {"kind": kind, "object_id": o.id, "army": enemy_army, "hero": enemy_hero}
+	var relic := warlord_relic() if o.kind == "fortress" else ""
+	if relic != "" and enemy_hero != null:
+		enemy_hero = Artifacts.apply_to_battle_hero(enemy_hero, relic)
+		if enemy_hero.has("knowledge"):
+			enemy_hero.erase("mana")  # starts full with the extra knowledge
+	pending = {"kind": kind, "object_id": o.id, "army": enemy_army, "hero": enemy_hero, "relic": relic}
 	events.append({"type": "encounter", "kind": kind, "object": o.id})
+
+
+## The relic the Warlord will carry into the final battle: any relic still lying on the map
+## (never picked up, or swapped out and left behind). "" if the hero has taken it.
+func warlord_relic() -> String:
+	var ids := []
+	for o in map.objects_of_kind("artifact"):
+		if Artifacts.get_def(o.data["artifact"])["rarity"] == "relic":
+			ids.append(o.data["artifact"])
+	ids.sort()
+	return ids[0] if not ids.is_empty() else ""
 
 
 ## Neutral monsters split into several stacks spread over the deployment rows.

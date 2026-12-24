@@ -1,6 +1,7 @@
 {
   "slots": 8,
   "placement": {"minor": 3, "major": 2, "relic": 1},
+  "warlord_note": "A relic still on the map when the final battle starts is carried by the Warlord: its mods (or warlord_mods, for relics useless in battle) apply to the Warlord's hero.",
   "mod_keys": "attack, defense, power, knowledge (hero stats); move (per day); sight; income {res: n per day}; recruit_discount (gold, fraction); unit_speed (all your stacks in battle); mana_regen (per battle round); spell_discount (mana, min cost 1); school_power {school: n}; spells [ids, known while carried]; xp_bonus (fraction, battles); weekly_units {unit, count}",
   "artifacts": [
     {"id": "iron_sword", "name": "Iron Sword", "rarity": "minor", "value": 600, "mods": {"attack": 1}},
@@ -30,8 +31,10 @@
 
     {"id": "crown_of_command", "name": "Crown of Command", "rarity": "relic", "value": 5000, "mods": {"attack": 3, "defense": 3}},
     {"id": "archmage_staff", "name": "Archmage's Staff", "rarity": "relic", "value": 5000, "mods": {"power": 3, "knowledge": 2}},
-    {"id": "endless_purse", "name": "Endless Purse", "rarity": "relic", "value": 5000, "mods": {"income": {"gold": 1000}}},
-    {"id": "seven_league_boots", "name": "Seven-League Boots", "rarity": "relic", "value": 4500, "mods": {"move": 600, "sight": 2}},
+    {"id": "endless_purse", "name": "Endless Purse", "rarity": "relic", "value": 5000, "mods": {"income": {"gold": 1000}},
+     "warlord_mods": {"attack": 2, "defense": 2}, "warlord_desc": "pays for the finest arms: +2 attack, +2 defense"},
+    {"id": "seven_league_boots", "name": "Seven-League Boots", "rarity": "relic", "value": 4500, "mods": {"move": 600, "sight": 2},
+     "warlord_mods": {"unit_speed": 1}, "warlord_desc": "his host marches swiftly: +1 speed for all his troops"},
     {"id": "war_drums", "name": "War Drums of the Old King", "rarity": "relic", "value": 5500, "mods": {"unit_speed": 2, "attack": 1}},
     {"id": "orb_of_storms", "name": "Orb of Storms", "rarity": "relic", "value": 5000, "mods": {"spells": ["chain_lightning"], "mana_regen": 3}}
   ]

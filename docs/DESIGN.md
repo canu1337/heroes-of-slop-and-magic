@@ -184,7 +184,11 @@ etc., `daily_move()`, `all_spells()`, `battle_stats()`), effects applied in RunS
   creatures that join each week.
 - Score: an artifact's "value" counts as gathered the first time it is gained (found_artifacts).
 - Meta: Heirloom upgrade starts the run with a random minor artifact per tier (2 tiers).
-- The Warlord carries none yet (idea: give it the relic, so you face it if you skip it).
+- The Warlord claims any relic still lying on the map when the final battle starts (never picked
+  up, or swapped out and left): `RunState.warlord_relic()`, applied in `_start_encounter` via
+  `Artifacts.apply_to_battle_hero`. Relics useless in battle have `warlord_mods` (Endless Purse:
+  +2 attack/defense; Seven-League Boots: +1 troop speed). Warned on day 1, on the fortress tile and
+  in the final encounter dialog. Bot: Bastion 4/20, Mire 7/20 (was 5 and 8).
 
 ## 7. Content (v1)
 Two playable factions with 5 tiers each, plus neutrals and a Warlord army.

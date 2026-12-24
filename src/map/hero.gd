@@ -98,7 +98,8 @@ func battle_stats(faction := "") -> Dictionary:
 	return {"attack": total_attack(), "defense": total_defense(), "power": total_power(),
 		"knowledge": total_knowledge(), "mana": mana, "spells": all_spells(), "faction": faction,
 		"unit_speed": int(art("unit_speed")), "mana_regen": int(art("mana_regen")),
-		"spell_discount": int(art("spell_discount")), "school_power": Artifacts.total_dict(artifacts, "school_power")}
+		"spell_discount": int(art("spell_discount")), "school_power": Artifacts.total_dict(artifacts, "school_power"),
+		"artifacts": artifacts.duplicate()}
 
 
 func army_value() -> int:

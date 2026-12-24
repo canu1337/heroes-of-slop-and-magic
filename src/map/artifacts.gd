@@ -69,6 +69,39 @@ static func granted_spells(ids: Array) -> Array:
 	return out
 
 
+## Battle mods when the Warlord carries it (warlord_mods override mods).
+static func warlord_mods(id: String) -> Dictionary:
+	var a := get_def(id)
+	return a.get("warlord_mods", a["mods"])
+
+
+static func warlord_describe(id: String) -> String:
+	var a := get_def(id)
+	return str(a["warlord_desc"]) if a.has("warlord_desc") else describe(id)
+
+
+## Copy of a battle hero dict (Hero.battle_stats shape) with an artifact's battle mods added.
+static func apply_to_battle_hero(hero: Dictionary, id: String) -> Dictionary:
+	var h := hero.duplicate(true)
+	var m := warlord_mods(id)
+	for k in ["attack", "defense", "power", "knowledge", "unit_speed", "mana_regen", "spell_discount"]:
+		if m.has(k):
+			h[k] = int(h.get(k, 0)) + int(m[k])
+	var spells: Array = h.get("spells", [])
+	for sp in m.get("spells", []):
+		if not spells.has(sp):
+			spells.append(sp)
+	h["spells"] = spells
+	var sp_pow: Dictionary = h.get("school_power", {})
+	for s in m.get("school_power", {}):
+		sp_pow[s] = int(sp_pow.get(s, 0)) + int(m["school_power"][s])
+	h["school_power"] = sp_pow
+	var arts: Array = h.get("artifacts", [])
+	arts.append(id)
+	h["artifacts"] = arts
+	return h
+
+
 ## Human-readable effect list, e.g. "+3 attack, +500 gold per day".
 static func describe(id: String) -> String:
 	var m: Dictionary = get_def(id)["mods"]

@@ -785,6 +785,11 @@ func _refresh_side_panels() -> void:
 					names.append(Spells.get_def(id)["name"])
 				if not names.is_empty():
 					txt += "\n\n" + "\n".join(names)
+			var arts := []
+			for id in h.get("artifacts", []):
+				arts.append(Artifacts.get_def(id)["name"])
+			if not arts.is_empty():
+				txt += "\n\n" + "\n".join(arts)
 		else:
 			txt += "\n\n(no hero)"
 		_hero_labels[side].text = txt
@@ -1069,7 +1074,7 @@ func _dev_request() -> Dictionary:
 		"armies": [player, enemy],
 		"heroes": [{"attack": 2, "defense": 1, "power": 2, "knowledge": 4, "faction": "bastion",
 			"spells": ["firebolt", "fireball", "haste", "bless", "spirit_wolves", "raise_dead", "animate_dead"]},
-			{"attack": 1, "defense": 1, "power": 2, "knowledge": 3, "faction": "mire",
+			{"attack": 1, "defense": 1, "power": 2, "knowledge": 3, "faction": "mire", "artifacts": ["orb_of_storms"],
 			"spells": ["life_drain", "slow", "chain_lightning"]}],
 		"seed": seed_value,
 		"ai_sides": [1],

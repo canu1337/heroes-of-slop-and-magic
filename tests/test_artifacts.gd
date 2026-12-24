@@ -151,3 +151,42 @@ func test_save_round_trip() -> void:
 	var back := RunSave.from_dict(RunSave.to_dict(run))
 	check_eq(back.hero.artifacts, run.hero.artifacts)
 	check_eq(back.found_artifacts, run.found_artifacts)
+
+
+func test_warlord_claims_a_skipped_relic() -> void:
+	var run := _mini_run()
+	var f: MapObject = run.map.objects[run.fortress_id]
+	f.data["hero"] = {"attack": 4, "defense": 4, "power": 2, "knowledge": 2, "spells": ["firebolt"], "faction": "mire"}
+	var relic := run.map.add_object("artifact", Vector2i(8, 1), {"artifact": "crown_of_command"})
+	run.map.add_object("artifact", Vector2i(9, 1), {"artifact": "sword_of_valor"})  # majors don't count
+	check_eq(run.warlord_relic(), "crown_of_command")
+	run._start_encounter("warlord_march", f)
+	check_eq(run.pending["relic"], "crown_of_command")
+	check_eq(run.pending["hero"]["attack"], 7)
+	check_eq(run.pending["hero"]["defense"], 7)
+	check_eq(f.data["hero"]["attack"], 4, "fortress data itself unchanged")
+	check_eq(run.pending_battle_request()["heroes"][1]["attack"], 7)
+	# Taken by the hero: no relic for the Warlord.
+	run.pending = {}
+	run.map.remove_object(relic.id)
+	check_eq(run.warlord_relic(), "")
+	run._start_encounter("fortress", f)
+	check_eq(run.pending["relic"], "")
+	check_eq(run.pending["hero"]["attack"], 4)
+
+
+func test_warlord_relic_battle_effects() -> void:
+	var base := {"attack": 4, "defense": 4, "power": 2, "knowledge": 2, "spells": ["firebolt"], "faction": "mire"}
+	var orb := Artifacts.apply_to_battle_hero(base, "orb_of_storms")
+	check(orb["spells"].has("chain_lightning") and orb["mana_regen"] == 3)
+	check_eq(base["spells"], ["firebolt"], "original untouched")
+	var purse := Artifacts.apply_to_battle_hero(base, "endless_purse")
+	check_eq(purse["attack"], 6, "useless-in-battle relics use warlord_mods")
+	var boots := Artifacts.apply_to_battle_hero(base, "seven_league_boots")
+	check_eq(boots["unit_speed"], 1)
+	for id in Artifacts.pool("relic"):
+		check(Artifacts.warlord_describe(id) != "", id)
+	var b := Battle.new()
+	b.setup([[{"unit": "levy", "count": 5}], [{"unit": "goblin", "count": 5}]], [null, Artifacts.apply_to_battle_hero(base, "war_drums")], 1)
+	var gob: BattleStack = b.living(1)[0]
+	check_eq(gob.get_speed(), gob.type.speed + 2)

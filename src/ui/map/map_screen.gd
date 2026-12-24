@@ -64,7 +64,7 @@ func start(p_run: RunState, resumed := false) -> void:
 	if resumed:
 		_say("Run resumed: week %d, day %d. %d days remain." % [run.week(), run.day_of_week(), maxi(0, run.days_left())])
 	else:
-		_say("Week 1, day 1. The Warlord waits in his fortress to the north-east. %d days remain." % run.days_left())
+		_say("Week 1, day 1. The Warlord waits in his fortress to the north-east. %d days remain. A relic lies near him: if you don't take it, he will." % run.days_left())
 	_center_on(run.hero.pos)
 	_refresh()
 	if not run.pending.is_empty():
@@ -468,11 +468,20 @@ func _show_encounter() -> void:
 	elif p["kind"] == "fortress":
 		title = "The Warlord's fortress"
 		text = "You storm the Warlord's fortress. Win, and the run is yours."
+		text += _relic_line(p.get("relic", ""))
 	else:
 		title = "The Warlord marches!"
 		text = "Time is up. The Warlord's host has come for you. This is the final battle."
+		text += _relic_line(p.get("relic", ""))
 	var d := Dialog.open(self, title, text, ["Fight", "Quick combat"])
 	d.chosen.connect(_on_encounter_choice)
+
+
+static func _relic_line(relic: String) -> String:
+	if relic == "":
+		return ""
+	return "\n\nYou left the %s behind, and the Warlord has claimed it: %s." % [
+		Artifacts.get_def(relic)["name"], Artifacts.warlord_describe(relic)]
 
 
 func _on_encounter_choice(i: int) -> void:
@@ -565,7 +574,10 @@ func _describe_tile(p: Vector2i) -> String:
 			"town":
 				return "Your town"
 			"fortress":
-				return "The Warlord's fortress"
+				var relic := run.warlord_relic()
+				if relic == "":
+					return "The Warlord's fortress"
+				return "The Warlord's fortress. A relic lies somewhere on the map: leave it and he will carry it into battle."
 	var g := m.guard_of(p)
 	var terrain: String = AdventureMap.Terrain.keys()[m.terrain_at(p)].capitalize()
 	var deco: String = ["", " (forest)", " (mountains)", " (rocks)"][m.deco[m.idx(p)]]
