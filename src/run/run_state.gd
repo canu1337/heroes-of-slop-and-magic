@@ -21,6 +21,10 @@ var fortress_id := -1
 ## Encounter waiting for a battle:
 ## {kind: "monster"|"fortress"|"warlord_march", object_id, army: [...], hero: {...} or null}
 var pending: Dictionary = {}
+## Decisions waiting for the player, oldest first (block other actions):
+##   {kind: "level_up", level, options: ["attack", "defense", perk?]}
+##   {kind: "chest", gold, xp}
+var choices: Array = []
 var over := false
 var won := false
 var stats := {"gathered_value": 0, "kills_value": 0, "battles_won": 0, "retreats": 0}
@@ -57,7 +61,8 @@ static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunStat
 
 
 func sight() -> int:
-	return int(Economy.get_value("hero_sight")) + int(mods["sight"])
+	return int(Economy.get_value("hero_sight")) + int(mods["sight"]) \
+		+ hero.perk_level("eagle_eye") * int(Hero.data()["eagle_eye_sight"])
 
 
 func mine_income(res: String) -> int:
@@ -77,7 +82,7 @@ func days_left() -> int:
 
 
 func can_act() -> bool:
-	return not over and pending.is_empty()
+	return not over and pending.is_empty() and choices.is_empty()
 
 
 # --- Movement --------------------------------------------------------------------
@@ -124,9 +129,12 @@ func _visit(o: MapObject) -> bool:
 			events.append({"type": "pickup", "res": o.data["res"], "amount": o.data["amount"]})
 			map.remove_object(o.id)
 		"chest":
-			_gain("gold", o.data["gold"], true)
-			events.append({"type": "pickup", "res": "gold", "amount": o.data["gold"], "chest": true})
+			# Either way it counts as gathered (the choice shouldn't cost score).
+			stats["gathered_value"] += int(o.data["gold"])
+			var xp := int(o.data["gold"] * float(Hero.data()["chest_xp_ratio"]))
+			_add_choice({"kind": "chest", "gold": int(o.data["gold"]), "xp": xp})
 			map.remove_object(o.id)
+			return true
 		"mine":
 			if o.data["owner"] != 0:
 				o.data["owner"] = 0
@@ -155,6 +163,86 @@ func _gain(res: String, amount: int, counts_for_score: bool) -> void:
 	resources[res] = resources.get(res, 0) + amount
 	if counts_for_score:
 		stats["gathered_value"] += Economy.resource_value(res, amount)
+
+
+# --- Choices (level-ups, chests) ----------------------------------------------------
+
+func _add_choice(c: Dictionary) -> void:
+	choices.append(c)
+	events.append({"type": "choice", "kind": c["kind"]})
+
+
+func _gain_xp(amount: int) -> void:
+	var before := hero.level
+	var gained := hero.gain_xp(amount)
+	for i in gained:
+		var lvl := before + i + 1
+		events.append({"type": "level_up", "level": lvl})
+		_add_choice({"kind": "level_up", "level": lvl, "options": level_up_options(lvl)})
+
+
+## +1 attack, +1 defense and one perk that isn't maxed (seeded per run and level).
+func level_up_options(lvl: int) -> Array:
+	var opts := ["attack", "defense"]
+	var perks := []
+	for p in Hero.data()["perks"]:
+		if hero.perk_level(p["id"]) < int(p["max"]):
+			perks.append(p["id"])
+	if not perks.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([seed_value, lvl, "level_up"])
+		opts.append(perks[r.randi() % perks.size()])
+	return opts
+
+
+## Resolves the oldest choice: for a level-up, the index into its options;
+## for a chest, 0 = gold, 1 = XP. Returns false if there is nothing to choose.
+func choose(index: int) -> bool:
+	if choices.is_empty() or over:
+		return false
+	var c: Dictionary = choices[0]
+	if c["kind"] == "level_up":
+		if index < 0 or index >= c["options"].size():
+			return false
+		choices.pop_front()
+		hero.apply_level_reward(c["options"][index])
+		events.append({"type": "level_reward", "reward": c["options"][index]})
+	else:
+		if index != 0 and index != 1:
+			return false
+		choices.pop_front()
+		if index == 0:
+			resources["gold"] += c["gold"]
+			events.append({"type": "pickup", "res": "gold", "amount": c["gold"], "chest": true})
+		else:
+			events.append({"type": "chest_xp", "amount": c["xp"]})
+			_gain_xp(c["xp"])
+	return true
+
+
+# --- Army management (Army screen) --------------------------------------------------
+# Thin wrappers over Hero so that changes produce an event (autosave) and respect can_act().
+
+func army_move(a: int, b: int) -> bool:
+	return can_act() and _army_event(hero.move_slot(a, b))
+
+
+func army_split(a: int, n: int) -> int:
+	if not can_act():
+		return -1
+	var at := hero.split_slot(a, n)
+	_army_event(at >= 0)
+	return at
+
+
+func army_dismiss(a: int) -> bool:
+	return can_act() and _army_event(hero.dismiss_slot(a))
+
+
+func _army_event(ok: bool) -> bool:
+	if ok:
+		events.append({"type": "army"})
+	return ok
 
 
 # --- Encounters -----------------------------------------------------------------
@@ -223,9 +311,7 @@ func resolve_battle(result: Dictionary) -> void:
 	pending = {}
 	var kills: int = result["losses_value"][1]
 	stats["kills_value"] += kills
-	var levels := hero.gain_xp(int(kills * float(Economy.get_value("xp_per_kill_value"))))
-	if levels > 0:
-		events.append({"type": "level_up", "level": hero.level})
+	_gain_xp(int(kills * float(Economy.get_value("xp_per_kill_value"))))
 	var o: MapObject = map.objects.get(enc["object_id"])
 	if result["winner"] == 0:
 		hero.set_army(result["survivors"][0])
@@ -284,11 +370,12 @@ func _finish(p_won: bool) -> void:
 # --- Days -------------------------------------------------------------------------
 
 func end_day() -> void:
-	if over or not pending.is_empty():
+	if not can_act():
 		return
 	day += 1
 	hero.move_points = hero.max_move_points
 	var income := town_income()
+	income["gold"] += hero.perk_level("estates") * int(Hero.data()["estates_gold"])
 	for o in map.objects_of_kind("mine"):
 		if o.data["owner"] == 0:
 			income[o.data["res"]] = income.get(o.data["res"], 0) + mine_income(o.data["res"])

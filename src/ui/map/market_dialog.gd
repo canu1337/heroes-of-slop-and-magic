@@ -77,7 +77,7 @@ func _refresh() -> void:
 				focus = b
 		_rows.add_child(row)
 	if focus != null and not focus.disabled:
-		focus.grab_focus.call_deferred()
+		UiKit.focus_later(focus)
 
 
 func _trade(res: String, n: int) -> void:

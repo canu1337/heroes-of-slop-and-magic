@@ -1,0 +1,15 @@
+{
+  "level_up_stats": {
+    "attack": {"name": "+1 Attack", "desc": "Your troops hit harder."},
+    "defense": {"name": "+1 Defense", "desc": "Your troops take less damage."}
+  },
+  "perks": [
+    {"id": "logistics", "name": "Logistics", "desc": "+150 movement per day.", "max": 3},
+    {"id": "eagle_eye", "name": "Eagle Eye", "desc": "+2 sight.", "max": 2},
+    {"id": "estates", "name": "Estates", "desc": "+200 gold per day.", "max": 3}
+  ],
+  "logistics_move": 150,
+  "eagle_eye_sight": 2,
+  "estates_gold": 200,
+  "chest_xp_ratio": 1.0
+}

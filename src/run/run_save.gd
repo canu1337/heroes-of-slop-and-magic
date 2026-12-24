@@ -22,13 +22,13 @@ static func to_dict(run: RunState) -> Dictionary:
 		"seed": run.seed_value, "run_id": run.run_id, "rng_seed": run.rng.seed, "rng_state": run.rng.state,
 		"faction": run.faction, "day": run.day, "day_limit": run.day_limit,
 		"resources": run.resources, "town_id": run.town_id, "fortress_id": run.fortress_id,
-		"pending": run.pending, "over": run.over, "won": run.won, "stats": run.stats,
+		"pending": run.pending, "choices": run.choices, "over": run.over, "won": run.won, "stats": run.stats,
 		"mods": run.mods, "recorded": run.recorded, "play_seconds": run.play_seconds,
 		"map": {"w": m.width, "h": m.height, "terrain": m.terrain, "road": m.road, "deco": m.deco,
 			"explored": m.explored, "next_id": m._next_id, "objects": objs},
 		"hero": {"name": h.name, "pos": h.pos, "move_points": h.move_points, "max_move_points": h.max_move_points,
 			"attack": h.attack, "defense": h.defense, "xp": h.xp, "level": h.level, "army": h.army,
-			"visited": h.visited},
+			"visited": h.visited, "perks": h.perks},
 	}
 
 
@@ -47,6 +47,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.town_id = d["town_id"]
 	run.fortress_id = d["fortress_id"]
 	run.pending = d["pending"]
+	run.choices = d.get("choices", [])
 	run.over = d["over"]
 	run.won = d["won"]
 	run.stats = d["stats"]
@@ -80,6 +81,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	h.level = hd["level"]
 	h.army = hd["army"]
 	h.visited = hd["visited"]
+	h.perks = hd.get("perks", {})
 	run.hero = h
 	return run
 

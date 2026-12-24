@@ -79,3 +79,13 @@ static func plural(n: String) -> String:
 	if n.ends_with("f"):
 		return n.substr(0, n.length() - 1) + "ves"
 	return n + "s"
+
+
+## grab_focus at the end of the frame, if the control still exists and is in the tree.
+static func focus_later(c: Control) -> void:
+	var ref: WeakRef = weakref(c)  # a captured Control that gets freed would log an error
+	var cb := func() -> void:
+		var ctl := ref.get_ref() as Control
+		if ctl != null and ctl.is_inside_tree() and ctl.is_visible_in_tree():
+			ctl.grab_focus()
+	cb.call_deferred()

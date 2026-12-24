@@ -12,7 +12,7 @@ static func open(parent: Node, title: String, text: String, options: Array) -> D
 	var d := Dialog.new()
 	d._build(title, text, options)
 	parent.add_child(d)
-	d._first.grab_focus.call_deferred()
+	UiKit.focus_later(d._first)
 	return d
 
 

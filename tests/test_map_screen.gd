@@ -140,3 +140,71 @@ func test_market_and_recruit_from_town() -> void:
 	var rec := town.get_children().filter(func(c): return c is RecruitDialog)
 	check_eq(rec.size(), 1, "recruit opens (hero starts next to the town)")
 	scr.free()
+
+
+func test_level_up_dialog_and_army_screen() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var tree := Engine.get_main_loop() as SceneTree
+	run._gain_xp(1000)
+	scr._process_events()
+	var dlg: Dialog = null
+	for c in scr.get_children():
+		if c is Dialog:
+			dlg = c
+	check(dlg != null, "level-up dialog shown")
+	if dlg != null:
+		await tree.process_frame
+		await tree.process_frame
+		_click_control(_find_button(dlg, "+1 Defense"))
+		check_eq(run.hero.defense, 2, "clicked +1 Defense")
+		check(run.choices.is_empty())
+		await tree.process_frame
+	_key(scr, KEY_H)
+	var army: ArmyDialog = null
+	for c in scr.get_children():
+		if c is ArmyDialog:
+			army = c
+	check(army != null, "H opens the army screen")
+	if army != null:
+		await tree.process_frame
+		await tree.process_frame
+		var first = run.hero.army[0]
+		_click_control(army.slot_button(0))
+		_click_control(army.slot_button(4))
+		check(run.hero.army[0] == null and run.hero.army[4] == first, "moved slot 1 to slot 5 by clicking")
+		check(run.events[-1]["type"] == "army", "army change emits an event (autosave)")
+	scr.free()
+
+
+func _pad(scr: Control, button: JoyButton) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = button
+		ev.pressed = pressed
+		scr.get_viewport().push_input(ev, true)
+
+
+func test_gamepad_a_presses_dialog_buttons() -> void:
+	InputSetup.ensure()
+	var scr := _screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	var got := []
+	var d := Dialog.open(scr, "Test", "Pick", ["First", "Second"])
+	d.chosen.connect(func(i: int) -> void: got.append(i))
+	await tree.process_frame
+	await tree.process_frame
+	_pad(scr, JOY_BUTTON_A)
+	check_eq(got, [0], "A presses the focused (first) button")
+	# Army screen: A selects a stack, B deselects, B again closes.
+	var army := ArmyDialog.open(scr, scr.run)
+	await tree.process_frame
+	await tree.process_frame
+	_pad(scr, JOY_BUTTON_A)
+	check_eq(army.selected, 0, "A selects slot 1")
+	await tree.process_frame
+	_pad(scr, JOY_BUTTON_B)
+	check_eq(army.selected, -1, "B deselects")
+	_pad(scr, JOY_BUTTON_B)
+	check(army.is_queued_for_deletion(), "B closes")
+	scr.free()

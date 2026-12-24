@@ -93,6 +93,10 @@ func _play(run: RunState, verbose: bool) -> void:
 	var guard := 0
 	while not run.over and guard < 5000:
 		guard += 1
+		if not run.choices.is_empty():
+			var c: Dictionary = run.choices[0]
+			run.choose(0 if c["kind"] == "chest" else c["level"] % 2)  # gold; alternate attack/defense
+			continue
 		if not run.pending.is_empty():
 			var req := run.pending_battle_request()
 			var b := Battle.new()

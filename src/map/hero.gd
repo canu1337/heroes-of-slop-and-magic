@@ -16,6 +16,24 @@ var level := 1
 var army: Array = []
 ## Object ids of one-time sites already visited (shrines).
 var visited: Dictionary = {}
+## Level-up perks taken: id -> count (see data/hero.json).
+var perks: Dictionary = {}
+
+const DATA_PATH := "res://data/hero.json"
+static var _data: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	return _data
+
+
+static func perk_def(id: String) -> Dictionary:
+	for p in data()["perks"]:
+		if p["id"] == id:
+			return p
+	return {}
 
 
 func _init() -> void:
@@ -78,20 +96,72 @@ func swap_slots(a: int, b: int) -> void:
 	army[b] = tmp
 
 
+func stack_count() -> int:
+	return army.filter(func(e): return e != null).size()
+
+
+## Army screen: moves slot `a` onto slot `b`: into an empty slot, merging with the same unit,
+## or swapping with a different one. Returns false if nothing happened.
+func move_slot(a: int, b: int) -> bool:
+	if a == b or a < 0 or b < 0 or a >= ARMY_SLOTS or b >= ARMY_SLOTS or army[a] == null:
+		return false
+	if army[b] != null and army[b]["unit"] == army[a]["unit"]:
+		army[b]["count"] += army[a]["count"]
+		army[a] = null
+	else:
+		swap_slots(a, b)
+	return true
+
+
+## Splits `n` creatures off slot `a` into the first empty slot. Returns the new slot or -1.
+func split_slot(a: int, n: int) -> int:
+	if army[a] == null or n <= 0 or n >= army[a]["count"]:
+		return -1
+	for i in ARMY_SLOTS:
+		if army[i] == null:
+			army[i] = {"unit": army[a]["unit"], "count": n}
+			army[a]["count"] -= n
+			return i
+	return -1
+
+
+## Dismisses a stack for good. The last stack can't be dismissed.
+func dismiss_slot(a: int) -> bool:
+	if army[a] == null or stack_count() <= 1:
+		return false
+	army[a] = null
+	return true
+
+
+func perk_level(id: String) -> int:
+	return int(perks.get(id, 0))
+
+
+## Applies a level-up reward: "attack", "defense" or a perk id.
+func apply_level_reward(id: String) -> void:
+	match id:
+		"attack":
+			attack += 1
+		"defense":
+			defense += 1
+		_:
+			perks[id] = perk_level(id) + 1
+			if id == "logistics":
+				var extra := int(data()["logistics_move"])
+				max_move_points += extra
+				move_points += extra
+
+
 ## XP needed to reach the next level: 1000, 3000, 6000, 10000, ...
 func xp_for_next_level() -> int:
 	return 1000 * level * (level + 1) / 2
 
 
-## Adds XP; returns the number of levels gained. Each level: +1 attack or defense (alternating).
+## Adds XP; returns the number of levels gained (RunState offers a reward choice for each).
 func gain_xp(amount: int) -> int:
 	xp += amount
 	var gained := 0
 	while xp >= xp_for_next_level():
 		level += 1
 		gained += 1
-		if level % 2 == 0:
-			attack += 1
-		else:
-			defense += 1
 	return gained

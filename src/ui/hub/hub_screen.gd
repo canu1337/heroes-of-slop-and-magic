@@ -136,7 +136,7 @@ func _refresh() -> void:
 	_heat_label.text = str(heat)
 	_heat_desc.text = _heat_text()
 	if _focus_key == "":
-		_btn_begin.grab_focus.call_deferred()
+		UiKit.focus_later(_btn_begin)
 
 
 func _refresh_last_run() -> void:
@@ -196,9 +196,9 @@ func _refresh_upgrades() -> void:
 			focus = b
 	if focus != null:
 		if focus.disabled:
-			_btn_begin.grab_focus.call_deferred()
+			UiKit.focus_later(_btn_begin)
 		else:
-			focus.grab_focus.call_deferred()
+			UiKit.focus_later(focus)
 
 
 func _row(name: String, tiers: String, desc: String, btn_text: String, enabled: bool, cb: Callable) -> Button:

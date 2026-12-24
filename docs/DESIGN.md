@@ -121,9 +121,13 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   Tuned with `tools/run_bot.gd` (which builds too): the bot wins 7/20 at 0.9 with town income 1000
   and 2500 starting gold. With income 500 / 1500 gold the bot won only 1/20 even at 0.6: buildings
   are a big gold sink, so the economy was raised (closer to HoMM2: castle 1000/day).
-- Hero XP = half the value of enemies killed; levels at 1000, 3000, 6000...; +1 attack/defense alternating.
+- Hero XP = half the value of enemies killed; levels at 1000, 3000, 6000...; each level offers a choice
+  (see Heroes). Treasure chests stop the hero and offer gold or the same amount as XP (`data/hero.json`).
 - Map screen: click a tile to preview the path (green = today, red = later), click again to go.
-  Gamepad: stick/d-pad cursor, A preview/go, B clear, right stick scroll, Y end day, X town.
+  Gamepad: stick/d-pad cursor, A preview/go, B clear, right stick scroll, Y end day, X town, LB army,
+  Start pause menu. Keyboard: E end day, T town, H army, C centre, Esc pause. Dialog buttons: d-pad + A, B back.
+- Army screen: pick a slot, then another to move / swap / merge; split in half; dismiss (not the last stack).
+  Slot order = deployment order in battle.
   Encounters offer Fight (battle screen) or Quick combat (AI vs AI).
 
 ## 5. Town & Economy
@@ -138,9 +142,11 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
 - Pace (bot estimate, all battles manual): ~20 min of clicks; a person probably 35–45 min.
   The map HUD shows real play time; the run-over screen reports it.
 
-## 6. Heroes (planned)
-- Stats: attack, defense, (spell power, knowledge later).
-- Level up from XP earned in battles: pick one of two stat/skill choices.
+## 6. Heroes
+- Stats: attack, defense (spell power, knowledge later, with spells).
+- Level-up: choose +1 Attack, +1 Defense, or one random perk that isn't maxed (seeded per run and level):
+  Logistics (+150 movement, max 3), Eagle Eye (+2 sight, max 2), Estates (+200 gold/day, max 3).
+- Hero classes: deferred until spells/skills exist (user decision).
 
 ## 7. Content (v1)
 Two playable factions with 5 tiers each, plus neutrals and a Warlord army.

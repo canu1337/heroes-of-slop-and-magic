@@ -20,6 +20,7 @@ static func ensure() -> void:
 	_add("map_center", [KEY_C], [JOY_BUTTON_BACK])
 	_add("map_go", [KEY_SPACE], [])
 	_add("map_menu", [KEY_ESCAPE], [JOY_BUTTON_START])
+	_add("map_army", [KEY_H], [JOY_BUTTON_LEFT_SHOULDER])
 	_add("pad_confirm", [], [JOY_BUTTON_A])
 	_add("pad_cancel", [], [JOY_BUTTON_B])
 	_add("pad_next_target", [], [JOY_BUTTON_RIGHT_SHOULDER])
@@ -28,6 +29,10 @@ static func ensure() -> void:
 	_add("pad_down", [], [JOY_BUTTON_DPAD_DOWN])
 	_add("pad_left", [], [JOY_BUTTON_DPAD_LEFT])
 	_add("pad_right", [], [JOY_BUTTON_DPAD_RIGHT])
+	# Godot's default ui_accept / ui_cancel have no gamepad buttons: without these, A did
+	# nothing on focused dialog buttons.
+	_add("ui_accept", [], [JOY_BUTTON_A])
+	_add("ui_cancel", [], [JOY_BUTTON_B])
 
 
 static func _add(action: String, keys: Array, buttons: Array) -> void:

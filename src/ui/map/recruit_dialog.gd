@@ -93,7 +93,7 @@ func _refresh() -> void:
 	if units.is_empty():
 		_rows.add_child(UiKit.label("Nothing to recruit here.", 15, Palette.TEXT_DIM))
 	if first_focus != null:
-		first_focus.grab_focus.call_deferred()
+		UiKit.focus_later(first_focus)
 
 
 func _change(u: String, delta: int) -> void:

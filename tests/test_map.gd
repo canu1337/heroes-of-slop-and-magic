@@ -75,6 +75,8 @@ func test_hero_army_and_levels() -> void:
 	check_eq(h.gain_xp(999), 0)
 	check_eq(h.gain_xp(1), 1)
 	check_eq(h.level, 2)
+	check_eq(h.attack, 1, "stats come from the level-up choice (RunState), not gain_xp")
+	h.apply_level_reward("attack")
 	check_eq(h.attack, 2)
 
 

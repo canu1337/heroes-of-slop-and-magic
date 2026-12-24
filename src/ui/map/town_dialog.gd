@@ -96,7 +96,7 @@ func _refresh() -> void:
 	if focus == null:
 		focus = _btn_recruit if not _btn_recruit.disabled else null
 	if focus != null:
-		focus.grab_focus.call_deferred()
+		UiKit.focus_later(focus)
 
 
 func _card(id: String) -> Control:

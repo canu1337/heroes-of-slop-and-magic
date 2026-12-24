@@ -36,7 +36,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/meta/` — `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
-- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `RecruitDialog`,
+- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `ArmyDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
@@ -53,6 +53,10 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   before clicking controls, and a `queue_free`d dialog still eats clicks until the frame ends.
 - New RunState fields must be added to `RunSave.to_dict/from_dict` (test_run_save checks a
   restored run plays on identically).
+- `RunState.choices` queues player decisions (level-up rewards, chests); `can_act()` is false until
+  `choose(i)` resolves them. The bot and tests must resolve them too.
+- Gamepad A / B are added to `ui_accept` / `ui_cancel` in InputSetup (Godot's defaults have no pad
+  buttons). Use `UiKit.focus_later(control)` instead of `grab_focus.call_deferred()`.
 - Dialogs add themselves to the `modal` group so MapScreen ignores map input while they are open.
 - `tests/test_scripts_compile.gd` loads every script/scene, so parse errors fail the suite.
 - Every new logic feature gets tests. Balance changes get checked with the sim tools.

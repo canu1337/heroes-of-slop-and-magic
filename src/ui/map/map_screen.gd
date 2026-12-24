@@ -69,6 +69,8 @@ func start(p_run: RunState, resumed := false) -> void:
 	_refresh()
 	if not run.pending.is_empty():
 		_show_encounter.call_deferred()
+	elif not run.choices.is_empty():
+		_show_choice.call_deferred()
 
 
 func _modal_open() -> bool:
@@ -110,6 +112,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map_menu"):
 		get_viewport().set_input_as_handled()
 		_open_menu()
+	elif event.is_action_pressed("map_army"):
+		_open_army()
 	elif event.is_action_pressed("map_end_day"):
 		_end_day()
 	elif event.is_action_pressed("map_town"):
@@ -307,6 +311,13 @@ func _confirm_abandon() -> void:
 			_process_events())
 
 
+func _open_army() -> void:
+	if not _can_input() or not run.can_act():
+		return
+	var d := ArmyDialog.open(self, run)
+	d.closed.connect(_refresh)
+
+
 func _open_town() -> void:
 	if not _can_input() or not run.can_act():
 		return
@@ -329,6 +340,7 @@ func _process_events() -> void:
 	var encounter := false
 	var visit := -1
 	var finished := false
+	var choice := false
 	while _event_idx < run.events.size():
 		var e: Dictionary = run.events[_event_idx]
 		_event_idx += 1
@@ -351,6 +363,12 @@ func _process_events() -> void:
 				visit = e["object"]
 			"level_up":
 				_say("Your hero reaches level %d!" % e["level"])
+			"choice":
+				choice = true
+			"chest_xp":
+				_say("Your hero studies the chest's contents: +%d XP." % e["amount"])
+			"level_reward":
+				_say("Your hero gains %s." % reward_name(e["reward"]))
 			"retreated":
 				_say("You flee back to town. Your army is lost, and two days pass.")
 				view.hero_draw_pos = MapView.tile_center(run.hero.pos)
@@ -362,8 +380,49 @@ func _process_events() -> void:
 		_show_run_over()
 	elif encounter:
 		_show_encounter()
+	elif choice or not run.choices.is_empty():
+		_show_choice()
 	elif visit >= 0:
 		_open_recruit(run.map.objects[visit])
+
+
+static func reward_name(id: String) -> String:
+	var stats: Dictionary = Hero.data()["level_up_stats"]
+	if stats.has(id):
+		return stats[id]["name"]
+	return Hero.perk_def(id)["name"]
+
+
+static func reward_desc(id: String) -> String:
+	var stats: Dictionary = Hero.data()["level_up_stats"]
+	if stats.has(id):
+		return stats[id]["desc"]
+	return Hero.perk_def(id)["desc"]
+
+
+func _show_choice() -> void:
+	if run.choices.is_empty() or run.over or _modal_open():
+		return
+	var c: Dictionary = run.choices[0]
+	var d: Dialog
+	if c["kind"] == "chest":
+		d = Dialog.open(self, "Treasure chest",
+			"The chest holds %d gold. You could keep it, or share it among the villagers\nfor stories and training: %d experience." % [c["gold"], c["xp"]],
+			["Take %d gold" % c["gold"], "Gain %d XP" % c["xp"]])
+	else:
+		var lines := []
+		var names := []
+		for id in c["options"]:
+			var n := reward_name(id)
+			var lvl := run.hero.perk_level(id)
+			if lvl > 0:
+				n += " (%d)" % (lvl + 1)
+			names.append(n)
+			lines.append("%s: %s" % [n, reward_desc(id)])
+		d = Dialog.open(self, "Level %d!" % c["level"], "Choose a reward:\n\n" + "\n".join(lines), names)
+	d.chosen.connect(func(i: int) -> void:
+		run.choose(i)
+		_process_events())
 
 
 func _show_encounter() -> void:
@@ -493,14 +552,17 @@ func _refresh() -> void:
 	var h := run.hero
 	_hero_label.text = "Hero — level %d (%d / %d XP)\nAttack %d   Defense %d\nMovement %d / %d" % [
 		h.level, h.xp, h.xp_for_next_level(), h.attack, h.defense, h.move_points, h.max_move_points]
+	var perk_names := []
+	for id in h.perks:
+		perk_names.append("%s %d" % [Hero.perk_def(id)["name"], h.perks[id]])
+	if not perk_names.is_empty():
+		_hero_label.text += "\n" + ", ".join(perk_names)
 	for c in _army_box.get_children():
 		c.queue_free()
 	for e in h.army:
 		var l := UiKit.label("—" if e == null else "%s ×%d" % [UnitDB.get_type(e["unit"]).name, e["count"]], 14,
 			Palette.TEXT_DIM if e == null else Palette.TEXT)
 		_army_box.add_child(l)
-	var town: MapObject = run.map.objects[run.town_id]
-	_btn_town.disabled = maxi(absi(town.pos.x - h.pos.x), absi(town.pos.y - h.pos.y)) > 1
 	_update_minimap()
 	if run.map.in_bounds(view.cursor):
 		_hover_label.text = _describe_tile(view.cursor)
@@ -592,7 +654,8 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 10)
 	_hero_label = UiKit.label("", 14)
 	col.add_child(_hero_label)
-	col.add_child(UiKit.label("Army", 15, Palette.ATTACK_FROM))
+	var army_btn := UiKit.button("Army [H / LB]", _open_army, 200, false)
+	col.add_child(army_btn)
 	_army_box = VBoxContainer.new()
 	col.add_child(_army_box)
 	_minimap = TextureRect.new()
