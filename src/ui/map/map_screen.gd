@@ -64,7 +64,7 @@ func start(p_run: RunState, resumed := false) -> void:
 	if resumed:
 		_say("Run resumed: week %d, day %d. %d days remain." % [run.week(), run.day_of_week(), maxi(0, run.days_left())])
 	else:
-		_say("Week 1, day 1. The Warlord waits in his fortress to the north-east. %d days remain. A relic lies near him: if you don't take it, he will." % run.days_left())
+		_say("Week 1, day 1. The Warlord waits to the north-east; %d days remain. Take the relic near him, or he will." % run.days_left())
 	_center_on(run.hero.pos)
 	_refresh()
 	if not run.pending.is_empty():
