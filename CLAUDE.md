@@ -43,7 +43,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/meta/` — `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
-- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `ArmyDialog`, `RecruitDialog`,
+- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.

@@ -161,9 +161,9 @@ func test_level_up_dialog_and_army_screen() -> void:
 		check(run.choices.is_empty())
 		await tree.process_frame
 	_key(scr, KEY_H)
-	var army: ArmyDialog = null
+	var army: HeroDialog = null
 	for c in scr.get_children():
-		if c is ArmyDialog:
+		if c is HeroDialog:
 			army = c
 	check(army != null, "H opens the army screen")
 	if army != null:
@@ -197,7 +197,7 @@ func test_gamepad_a_presses_dialog_buttons() -> void:
 	_pad(scr, JOY_BUTTON_A)
 	check_eq(got, [0], "A presses the focused (first) button")
 	# Army screen: A selects a stack, B deselects, B again closes.
-	var army := ArmyDialog.open(scr, scr.run)
+	var army := HeroDialog.open(scr, scr.run)
 	await tree.process_frame
 	await tree.process_frame
 	_pad(scr, JOY_BUTTON_A)
@@ -236,4 +236,40 @@ func test_artifact_swap_dialog() -> void:
 		check(run.hero.artifacts.has("crown_of_command"), "swapped by clicking")
 		check(run.can_act())
 		await tree.process_frame
+	scr.free()
+
+
+func _level_up_dialog(scr: MapScreen) -> Dialog:
+	for c in scr.get_children():
+		if c is Dialog and not c.is_queued_for_deletion() and (c as Dialog).find_children("*", "Button", true, false).size() == 3:
+			return c
+	return null
+
+
+## Regression: closing the quick-combat result dialog must show a level-up it caused
+## (the closing dialog used to count as "still open", leaving the game stuck).
+func test_level_up_after_quick_combat_dialog() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var tree := Engine.get_main_loop() as SceneTree
+	var d := Dialog.open(scr, "Quick combat", "Victory!", ["OK"])
+	d.chosen.connect(func(_i):
+		run._gain_xp(1000)
+		scr._process_events())
+	await tree.process_frame
+	await tree.process_frame
+	_click_control(_find_button(d, "OK"))
+	await tree.process_frame
+	check(_level_up_dialog(scr) != null, "level-up dialog shown")
+	scr.free()
+
+
+func test_unresolved_choice_reopens() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var tree := Engine.get_main_loop() as SceneTree
+	run._gain_xp(1000)  # no _process_events: the dialog was never opened
+	await tree.process_frame
+	await tree.process_frame
+	check(_level_up_dialog(scr) != null, "safety net opens it")
 	scr.free()

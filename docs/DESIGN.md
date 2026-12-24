@@ -142,12 +142,20 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
 - Pace (bot estimate, all battles manual): ~20 min of clicks; a person probably 35–45 min.
   The map HUD shows real play time; the run-over screen reports it.
 
+## 5b. Battle rules added after playtesting
+- Free strikes: a stack that moves away from an adjacent enemy (ends its move not adjacent to it)
+  takes one hit from each such enemy first (no retaliation, doesn't use the enemy's retaliation).
+  Sidestepping while staying adjacent is free. `Battle.free_strikers(s, dest)`; the AI prices it in;
+  the move / attack preview warns ("Leaving: free hit from ...").
+
 ## 6. Heroes
 - Stats: attack, defense, power (spell strength), knowledge (10 mana each).
 - Level-up: two different primaries (attack / defense / power / knowledge) plus a perk that isn't
   maxed or, 35% of the time, a new spell (seeded per run and level). Perks: Logistics (+150 move, max 3),
   Eagle Eye (+2 sight, max 2), Estates (+200 gold/day, max 3).
 - Hero classes: deferred (user decision).
+- Hero screen (H / LB, was "Army"): stats and mana with regen, army slots, spellbook (known spells
+  with the hero's current numbers; right stick scrolls), artifacts.
 
 ## 6b. Magic (battle only for now)
 Decided with the user: start with a few spells and learn more; one mana pool for the whole run;

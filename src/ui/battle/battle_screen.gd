@@ -215,7 +215,8 @@ func _play_event(e: Dictionary) -> void:
 			var dt: StackToken = field.tokens[d.id]
 			var one := at.shown_count == 1
 			var verb := ("shoots" if one else "shoot") if e["ranged"] else \
-				(("strikes back at" if one else "strike back at") if e["retaliation"] else ("attacks" if one else "attack"))
+				(("strikes back at" if one else "strike back at") if e["retaliation"] else
+				(("strikes at the fleeing" if one else "strike at the fleeing") if e.get("free", false) else ("attacks" if one else "attack")))
 			var dname := d.type.name if dt.shown_count == 1 else _plural(d.type.name)
 			_log("%s %s %s: %d damage%s" % [_stack_name(a, at.shown_count), verb, dname,
 				e["damage"], (", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
@@ -594,7 +595,7 @@ func _describe(a: Dictionary) -> String:
 		return _describe_spell(a)
 	match a["type"]:
 		Battle.Act.MOVE:
-			return "Move here (%d hexes)" % (battle.path_to(s, a["dest"], _reach).size() - 1)
+			return "Move here (%d hexes)" % (battle.path_to(s, a["dest"], _reach).size() - 1) + _free_strike_text(s, a["dest"])
 		Battle.Act.MELEE, Battle.Act.SHOOT:
 			var t: BattleStack = battle.stacks[a["target"]]
 			var ranged: bool = a["type"] == Battle.Act.SHOOT
@@ -609,8 +610,21 @@ func _describe(a: Dictionary) -> String:
 				txt += "\nNo retaliation"
 			if not ranged and s.type.is_ranged():
 				txt += "  (half damage in melee)"
+			if not ranged:
+				txt += _free_strike_text(s, a["dest"])
 			return txt
 	return ""
+
+
+## Warning line for the free hits enemies get when `s` leaves their side.
+func _free_strike_text(s: BattleStack, dest: Vector2i) -> String:
+	var parts := []
+	for e in battle.free_strikers(s, dest):
+		var r := battle.damage_range(e, s, false)
+		parts.append("%s %s" % [e.type.name, _range_text(r)])
+	if parts.is_empty():
+		return ""
+	return "\nLeaving: free hit from " + ", ".join(parts) + " damage"
 
 
 static func _range_text(v: Vector2i) -> String:

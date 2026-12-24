@@ -22,7 +22,7 @@ static func ensure() -> void:
 	_add("map_center", [KEY_C], [JOY_BUTTON_BACK])
 	_add("map_go", [KEY_SPACE], [])
 	_add("map_menu", [KEY_ESCAPE], [JOY_BUTTON_START])
-	_add("map_army", [KEY_H], [JOY_BUTTON_LEFT_SHOULDER])
+	_add("map_hero", [KEY_H], [JOY_BUTTON_LEFT_SHOULDER])
 	_add("pad_confirm", [], [JOY_BUTTON_A])
 	_add("pad_cancel", [], [JOY_BUTTON_B])
 	_add("pad_next_target", [], [JOY_BUTTON_RIGHT_SHOULDER])

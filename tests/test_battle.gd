@@ -327,3 +327,40 @@ func test_turn_order_preview() -> void:
 	order = b.turn_order_preview(3)
 	check_eq(order[0].type.id, "bog_imp")
 	check_eq(order[2].type.id, "outrider", "waiting stack at the end of the round")
+
+
+func test_moving_away_from_an_enemy_gives_it_a_free_hit() -> void:
+	var b := _battle([["halberdier", 10]], [["goblin", 10], ["wolf", 3]])
+	var me: BattleStack = b.living(0)[0]
+	var gob: BattleStack = b.living(1)[0]
+	var wolf: BattleStack = b.living(1)[1]
+	me.pos = Vector2i(5, 5)
+	gob.pos = Vector2i(6, 5)
+	wolf.pos = Vector2i(10, 1)
+	_skip_to(b, me)
+	var hp := me.total_hp()
+	var away := Vector2i(3, 5)
+	check_eq(b.free_strikers(me, away).size(), 1)
+	var n := b.events.size()
+	check(b.perform({"type": Battle.Act.MOVE, "dest": away}))
+	var hits := b.events.slice(n).filter(func(e): return e["type"] == "attack" and e.get("free", false))
+	check_eq(hits.size(), 1, "one free hit")
+	check(me.total_hp() < hp, "took damage")
+	check(not gob.retaliated, "not its retaliation")
+	check_eq(me.pos, away)
+	var types := b.events.slice(n).map(func(e): return e["type"])
+	check(types.find("attack") < types.find("move"), "hit lands before the move")
+
+
+func test_no_free_hit_when_staying_adjacent_or_not_adjacent() -> void:
+	var b := _battle([["halberdier", 10]], [["goblin", 10]])
+	var me: BattleStack = b.living(0)[0]
+	var gob: BattleStack = b.living(1)[0]
+	me.pos = Vector2i(2, 2)
+	gob.pos = Vector2i(9, 8)
+	check(b.free_strikers(me, Vector2i(4, 2)).is_empty())
+	me.pos = Vector2i(5, 5)
+	gob.pos = Vector2i(6, 5)
+	for d in Hex.neighbors(me.pos):
+		if Hex.is_adjacent(d, gob.pos) and d != gob.pos:
+			check(b.free_strikers(me, d).is_empty(), "sidestep around it is free")

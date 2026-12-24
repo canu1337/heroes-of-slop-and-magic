@@ -55,5 +55,7 @@ func _build(title: String, text: String, options: Array, vertical := false) -> v
 
 
 func _choose(i: int) -> void:
+	if is_queued_for_deletion():
+		return
+	queue_free()  # first, so handlers of `chosen` don't see this dialog as still open
 	chosen.emit(i)
-	queue_free()

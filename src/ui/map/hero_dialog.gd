@@ -1,7 +1,8 @@
-class_name ArmyDialog
+class_name HeroDialog
 extends Control
-## Army management: pick a slot, then another to move / swap / merge; split or dismiss.
-## Slot order is battle deployment order (top to bottom). Emits `closed`.
+## Hero screen: stats and mana, army management (pick a slot, then another to move / swap /
+## merge; split or dismiss; slot order is battle deployment order), spellbook and artifacts.
+## Emits `closed`.
 
 signal closed
 
@@ -13,10 +14,11 @@ var _btn_split: Button
 var _btn_dismiss: Button
 var _dismiss_armed := false
 var _artifacts: Label
+var _scrolls: Array[ScrollContainer] = []
 
 
-static func open(parent: Node, p_run: RunState) -> ArmyDialog:
-	var d := ArmyDialog.new()
+static func open(parent: Node, p_run: RunState) -> HeroDialog:
+	var d := HeroDialog.new()
 	d.run = p_run
 	d.add_to_group("modal")
 	d._build()
@@ -39,9 +41,15 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	p.add_child(box)
-	var t := UiKit.label("Army", 22, Palette.ATTACK_FROM)
+	var t := UiKit.label("Hero", 22, Palette.ATTACK_FROM)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
+	var h := run.hero
+	var st := UiKit.label("Level %d   Attack %d   Defense %d   Power %d   Knowledge %d   Mana %d / %d (+%d per day, +%d per battle round)" % [
+		h.level, h.total_attack(), h.total_defense(), h.total_power(), h.total_knowledge(), h.mana, h.max_mana(),
+		Spells.day_regen(h.total_knowledge()), Spells.round_regen(h.total_knowledge()) + int(h.art("mana_regen"))], 15)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(st)
 	var sub := UiKit.label("Slots deploy top to bottom on the battlefield. Pick a stack, then a slot "
 		+ "to move it there (same creatures merge).", 13, Palette.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -62,10 +70,51 @@ func _build() -> void:
 	row.add_child(_btn_dismiss)
 	row.add_child(UiKit.button("Done", _close, 140))
 	box.add_child(row)
-	box.add_child(UiKit.label("Artifacts (%d / %d)" % [run.hero.artifacts.size(), Artifacts.slots()], 18, Palette.ATTACK_FROM))
-	_artifacts = UiKit.label(artifacts_text(run.hero), 14)
-	box.add_child(_artifacts)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 20)
+	box.add_child(cols)
+	var spells_col := VBoxContainer.new()
+	spells_col.add_child(UiKit.label("Spellbook (%d)   [right stick / wheel scrolls]" % h.all_spells().size(), 18, Palette.ATTACK_FROM))
+	spells_col.add_child(_scroll(spellbook_rows(run), 330))
+	cols.add_child(spells_col)
+	var arts_col := VBoxContainer.new()
+	arts_col.add_child(UiKit.label("Artifacts (%d / %d)" % [h.artifacts.size(), Artifacts.slots()], 18, Palette.ATTACK_FROM))
+	_artifacts = UiKit.label(artifacts_text(h), 13)
+	_artifacts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_artifacts.custom_minimum_size = Vector2(380, 0)
+	arts_col.add_child(_scroll(_artifacts, 330))
+	cols.add_child(arts_col)
 	_refresh()
+
+
+func _scroll(content: Control, height: float) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	_scrolls.append(sc)
+	sc.custom_minimum_size = Vector2(0, height)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.add_child(content)
+	return sc
+
+
+## One label per known spell (learned and granted by artifacts), with the hero's numbers.
+static func spellbook_rows(r: RunState) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	var h := r.hero
+	var ids := h.all_spells()
+	ids.sort_custom(func(a, b): return [Spells.get_def(a)["school"], Spells.get_def(a)["level"]] < [Spells.get_def(b)["school"], Spells.get_def(b)["level"]])
+	if ids.is_empty():
+		col.add_child(UiKit.label("No spells yet. Mage Towers and level-ups teach them.", 13, Palette.TEXT_DIM))
+	for id in ids:
+		var sp := Spells.get_def(id)
+		var granted := not h.spells.has(id)
+		var l := UiKit.label("%s — %s %d, %d mana%s\n%s" % [sp["name"], Spells.school_name(sp["school"]), int(sp["level"]),
+			h.spell_cost(id), " (from an artifact)" if granted else "", Spells.describe(id, h.spell_power(id, r.faction))], 13)
+		l.add_theme_color_override("font_color", Palette.SCHOOL.get(sp["school"], Palette.TEXT))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(400, 0)
+		col.add_child(l)
+	return col
 
 
 static func artifacts_text(h: Hero) -> String:
@@ -146,6 +195,13 @@ func _dismiss() -> void:
 	run.army_dismiss(selected)
 	selected = -1
 	_refresh()
+
+
+func _process(delta: float) -> void:
+	var y := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	if absf(y) > 0.25:
+		for sc in _scrolls:
+			sc.scroll_vertical += int(y * 600.0 * delta)
 
 
 func _close() -> void:

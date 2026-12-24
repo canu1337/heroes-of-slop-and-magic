@@ -81,6 +81,16 @@ func all_spells() -> Array:
 	return out
 
 
+## Effective power for one spell: hero power + faction affinity + artifact school bonuses.
+func spell_power(id: String, faction := "") -> int:
+	return Spells.power_for(id, total_power(), faction) \
+		+ int(Artifacts.total_dict(artifacts, "school_power").get(Spells.get_def(id)["school"], 0))
+
+
+func spell_cost(id: String) -> int:
+	return maxi(1, int(Spells.get_def(id)["cost"]) - int(art("spell_discount")))
+
+
 func max_mana() -> int:
 	return Spells.max_mana(total_knowledge())
 

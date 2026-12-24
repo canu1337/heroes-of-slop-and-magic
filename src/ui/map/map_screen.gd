@@ -75,6 +75,8 @@ func start(p_run: RunState, resumed := false) -> void:
 
 func _modal_open() -> bool:
 	for c in get_children():
+		if c.is_queued_for_deletion():
+			continue
 		if c is Dialog or c is RecruitDialog or c.is_in_group("modal"):
 			return true
 	return false
@@ -112,8 +114,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map_menu"):
 		get_viewport().set_input_as_handled()
 		_open_menu()
-	elif event.is_action_pressed("map_army"):
-		_open_army()
+	elif event.is_action_pressed("map_hero"):
+		_open_hero()
 	elif event.is_action_pressed("map_end_day"):
 		_end_day()
 	elif event.is_action_pressed("map_town"):
@@ -145,6 +147,13 @@ func _process(delta: float) -> void:
 	var clock := RunState.format_time(run.play_seconds)
 	if _time_label.text != clock:
 		_time_label.text = clock
+	# Safety net: a decision the run is waiting on must always have its dialog open,
+	# otherwise every action is blocked (can_act() is false) with nothing to click.
+	if not _busy and not run.over and not _modal_open():
+		if not run.pending.is_empty():
+			_show_encounter()
+		elif not run.choices.is_empty():
+			_show_choice()
 	if not _modal_open():
 		var scroll := Vector2.ZERO
 		if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
@@ -311,10 +320,10 @@ func _confirm_abandon() -> void:
 			_process_events())
 
 
-func _open_army() -> void:
+func _open_hero() -> void:
 	if not _can_input() or not run.can_act():
 		return
-	var d := ArmyDialog.open(self, run)
+	var d := HeroDialog.open(self, run)
 	d.closed.connect(_refresh)
 
 
@@ -352,6 +361,7 @@ func _process_events() -> void:
 			"shrine":
 				_say("The shrine grants +%d %s." % [e["amount"], e["stat"]])
 			"new_day":
+				_day_transition(run.day > 1 and run.day_of_week() == 1)
 				_say("Day %d (week %d). Income: %s. %d day(s) left." % [run.day_of_week(), run.week(), UiKit.cost_text(e["income"]), maxi(0, run.days_left())])
 			"new_week":
 				_say("A new week begins: creatures multiply.")
@@ -673,6 +683,42 @@ func _apply_camera() -> void:
 
 # --- UI construction -------------------------------------------------------------------
 
+## Quick dusk-and-dawn flash with a "Day N" banner when a day ends (~0.8 s, never blocks input).
+var _night: ColorRect
+var _day_banner: Label
+var _night_tween: Tween
+
+
+func _day_transition(new_week: bool) -> void:
+	if _night == null:
+		_night = ColorRect.new()
+		_night.color = Color("#0a0f2a")
+		_night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_night.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_day_banner = UiKit.label("", 40, Color("#ffe6a0"))
+		_day_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_day_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_day_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_day_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_night.z_index = 50
+		_day_banner.z_index = 51
+		_area.add_child(_night)
+		_area.add_child(_day_banner)
+	if _night_tween != null:
+		_night_tween.kill()
+	_day_banner.text = ("Week %d\n" % run.week() if new_week else "") + "Day %d" % run.day_of_week()
+	_night.modulate.a = 0.0
+	_day_banner.modulate.a = 0.0
+	_night.visible = true
+	_night_tween = create_tween()
+	_night_tween.tween_property(_night, "modulate:a", 0.65, 0.18)
+	_night_tween.parallel().tween_property(_day_banner, "modulate:a", 1.0, 0.18)
+	_night_tween.tween_interval(0.35)
+	_night_tween.tween_property(_night, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	_night_tween.parallel().tween_property(_day_banner, "modulate:a", 0.0, 0.4)
+	_night_tween.tween_callback(func() -> void: _night.visible = false)
+
+
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color("#0b0d0a")
@@ -708,7 +754,7 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 10)
 	_hero_label = UiKit.label("", 14)
 	col.add_child(_hero_label)
-	var army_btn := UiKit.button("Army [H / LB]", _open_army, 200, false)
+	var army_btn := UiKit.button("Hero [H / LB]", _open_hero, 200, false)
 	col.add_child(army_btn)
 	_army_box = VBoxContainer.new()
 	col.add_child(_army_box)

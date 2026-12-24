@@ -43,15 +43,24 @@ static func _score(b: Battle, s: BattleStack, a: Dictionary) -> float:
 				v *= 0.5
 			# Small preference for not moving away from where we stand.
 			v -= 0.01 * Hex.distance(s.pos, a["dest"])
+			v -= _free_strike_value(b, s, a["dest"])
 			return maxf(v, 0.1)
 		Battle.Act.MOVE:
-			return _position_score(b, s, a["dest"], 1.0)
+			return _position_score(b, s, a["dest"], 1.0) - _free_strike_value(b, s, a["dest"])
 		Battle.Act.WAIT:
 			# Waiting lets the enemy come to us, so we strike first next.
 			return _position_score(b, s, s.pos, 1.0) + 0.005
 		Battle.Act.DEFEND:
 			return _position_score(b, s, s.pos, 0.85)
 	return -INF
+
+
+## Expected value we'd lose to free strikes from enemies we move away from.
+static func _free_strike_value(b: Battle, s: BattleStack, dest: Vector2i) -> float:
+	var hp := 0.0
+	for e in b.free_strikers(s, dest):
+		hp += b.expected_damage(e, s, false)
+	return minf(hp, s.total_hp()) / s.type.hp * s.type.value
 
 
 ## Value (in gold) of the creatures we'd expect to kill, capped by the target's HP.

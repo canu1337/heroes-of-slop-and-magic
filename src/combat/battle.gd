@@ -344,7 +344,8 @@ func perform(action: Dictionary) -> bool:
 			_move(s, action["dest"])
 		Act.MELEE:
 			_move(s, action["dest"])
-			_melee(s, stacks[action["target"]])
+			if s.is_alive():
+				_melee(s, stacks[action["target"]])
 		Act.SHOOT:
 			_shoot(s, stacks[action["target"]])
 		Act.WAIT:
@@ -360,10 +361,28 @@ func perform(action: Dictionary) -> bool:
 	return true
 
 
+## Enemies next to `s` that `dest` is not next to: moving there lets each strike once
+## (a free hit, no retaliation) before the stack leaves.
+func free_strikers(s: BattleStack, dest: Vector2i) -> Array[BattleStack]:
+	var out: Array[BattleStack] = []
+	if dest == s.pos:
+		return out
+	for e in enemies_of(s):
+		if Hex.is_adjacent(s.pos, e.pos) and not Hex.is_adjacent(dest, e.pos):
+			out.append(e)
+	return out
+
+
 func _move(s: BattleStack, dest: Vector2i) -> void:
 	if dest == s.pos:
 		return
 	var path := path_to(s, dest, reachable(s))
+	for e in free_strikers(s, dest):
+		if not s.is_alive():
+			return
+		_strike(e, s, false, false, true)
+	if not s.is_alive():
+		return
 	s.pos = dest
 	events.append({"type": "move", "stack": s.id, "path": path, "flying": s.type.is_flying()})
 
@@ -385,12 +404,12 @@ func _shoot(s: BattleStack, target: BattleStack) -> void:
 		s.shots_left -= 1
 
 
-func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retaliation: bool) -> void:
+func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retaliation: bool, free := false) -> void:
 	var dmg := roll_damage(attacker, defender, ranged)
 	var kills := defender.take_damage(dmg)
 	events.append({
 		"type": "attack", "attacker": attacker.id, "defender": defender.id,
-		"damage": dmg, "kills": kills, "ranged": ranged, "retaliation": retaliation,
+		"damage": dmg, "kills": kills, "ranged": ranged, "retaliation": retaliation, "free": free,
 	})
 	if not defender.is_alive():
 		events.append({"type": "death", "stack": defender.id})
