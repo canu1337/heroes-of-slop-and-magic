@@ -1,6 +1,7 @@
 extends SceneTree
 ## Greedy bot that plays whole runs (logic only) to sanity-check difficulty.
-## godot --headless --path . --script res://tools/run_bot.gd -- [seeds=10] [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [verbose]
+## Prefer tools/bot.sh (same args): it splits the runs over all CPU cores.
+## godot --headless --path . --script res://tools/run_bot.gd -- [seeds=10] [start=0] [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [verbose]
 
 const FIGHT_RATIO := 0.55      # fights monsters worth less than this share of its army
 const ASSAULT_RATIO := 1.1     # storms the fortress when army value >= this x warlord value
@@ -22,6 +23,10 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var seeds := int(args[0]) if args.size() > 0 else 10
 	var verbose := args.has("verbose")
+	var start := 0  # first seed index (tools/bot.sh gives each process its own slice)
+	for a in args:
+		if a.begins_with("start="):
+			start = int(a.substr(6))
 	for a in args:
 		if a.begins_with("warlord="):
 			MapGenerator.warlord_strength = float(a.substr(8))
@@ -51,7 +56,7 @@ func _initialize() -> void:
 	var renown := 0
 	var minutes := 0.0
 	for s in seeds:
-		var run := RunState.create(1000 + s, faction, mods)
+		var run := RunState.create(1000 + start + s, faction, mods)
 		pace = {"orders": 0, "tiles": 0, "events": 0, "visits": 0, "battles": 0, "actions": 0, "builds": 0}
 		_play(run, verbose)
 		var secs: float = run.day * T_DAY + pace["orders"] * T_ORDER + pace["tiles"] * T_TILE \
@@ -65,11 +70,12 @@ func _initialize() -> void:
 		print("  pace: ~%d min  %s  left %s  seen %d%%" % [roundi(secs / 60.0), pace, left, roundi(100.0 * _seen(run))])
 		var wl := _army_value(run.map.objects[run.fortress_id].data["army"]) if run.map.objects.has(run.fortress_id) else 0
 		print("seed %d: %s day %d  renown %d  army %d  warlord %d  battles %d  gathered %d  kills %d" % [
-			1000 + s, "WIN " if run.won else "lose", run.day, run.renown(), run.hero.army_value(), wl,
+			1000 + start + s, "WIN " if run.won else "lose", run.day, run.renown(), run.hero.army_value(), wl,
 			run.stats["battles_won"], run.stats["gathered_value"], run.stats["kills_value"]])
 		wins += int(run.won)
 		renown += run.renown()
-	print("wins %d / %d, avg renown %d, est. %d min/run (all battles manual)" % [wins, seeds, renown / seeds, roundi(minutes / seeds)])
+	print("wins %d / %d, avg renown %d, est. %d min/run (all battles manual)" % [wins, seeds, renown / maxi(1, seeds), roundi(minutes / maxi(1, seeds))])
+	print("TOTAL %d %d %d %.3f" % [wins, seeds, renown, minutes])  # parsed by tools/bot.sh
 	quit()
 
 

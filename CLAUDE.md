@@ -12,6 +12,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
 - `godot --headless --path . --script res://tools/map_preview.gd -- /abs/out.png SEED` renders a generated map.
+- `tools/bot.sh N [same args]` runs the bot on all cores (16) and sums; ~50 s for 40 runs. Use it, not run_bot directly.
 - `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [wl_power=N] [wl_knowledge=N] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
 - Steam Deck (steamdeck.local, user deck, SSH key set up, SteamOS Desktop Mode / Wayland):
   `tools/deploy_deck.sh [run <game args>]` exports a debug build (export_presets.cfg) to `~/Games/heroes-of-slop`
