@@ -1,0 +1,343 @@
+class_name RunState
+extends RefCounted
+## One roguelite run: map, hero, clock, resources, encounters, score.
+## Pure logic; UI calls the public methods and reads `events` (appended, never cleared here).
+##
+## Encounter flow: moving into a monster's zone (or the fortress, or the day limit expiring)
+## sets `pending`. The UI runs the battle (BattleScreen or quick_combat) and calls resolve_battle().
+
+const MONSTER_GROWTH := 0.1
+
+var seed_value := 0
+var rng := RandomNumberGenerator.new()
+var map: AdventureMap
+var hero: Hero
+var faction := "bastion"
+var day := 1
+var day_limit := 21
+var resources: Dictionary = {}
+var town_id := -1
+var fortress_id := -1
+## Encounter waiting for a battle:
+## {kind: "monster"|"fortress"|"warlord_march", object_id, army: [...], hero: {...} or null}
+var pending: Dictionary = {}
+var over := false
+var won := false
+var stats := {"gathered_value": 0, "kills_value": 0, "battles_won": 0, "retreats": 0}
+var events: Array[Dictionary] = []
+
+
+static func create(p_seed: int, p_faction := "bastion") -> RunState:
+	var run := RunState.new()
+	run.seed_value = p_seed
+	run.rng.seed = p_seed
+	run.faction = p_faction
+	run.day_limit = int(Economy.get_value("day_limit"))
+	for r in Economy.resources():
+		run.resources[r] = int(Economy.get_value("start_resources").get(r, 0))
+	run.hero = Hero.new()
+	run.hero.max_move_points = int(Economy.get_value("hero_move_points"))
+	run.hero.move_points = run.hero.max_move_points
+	MapGenerator.generate(run)
+	run.map.reveal(run.hero.pos, sight())
+	return run
+
+
+static func sight() -> int:
+	return int(Economy.get_value("hero_sight"))
+
+
+func week() -> int:
+	return (day - 1) / 7 + 1
+
+
+func day_of_week() -> int:
+	return (day - 1) % 7 + 1
+
+
+func days_left() -> int:
+	return day_limit - day + 1
+
+
+func can_act() -> bool:
+	return not over and pending.is_empty()
+
+
+# --- Movement --------------------------------------------------------------------
+
+func path_to(dest: Vector2i) -> Dictionary:
+	return map.find_path(hero.pos, dest)
+
+
+## Moves the hero along the cheapest path toward `dest` as far as move points allow.
+## Stops on encounters and on blocking objects (town, dwelling). Returns the number of steps taken.
+func move_hero(dest: Vector2i) -> int:
+	if not can_act():
+		return 0
+	var res := path_to(dest)
+	if res.is_empty():
+		return 0
+	var path: Array[Vector2i] = res["path"]
+	var steps := 0
+	for i in range(1, path.size()):
+		var cost := map.step_cost(path[i - 1], path[i])
+		if hero.move_points < cost:
+			events.append({"type": "no_move_points"})
+			break
+		hero.move_points -= cost
+		hero.pos = path[i]
+		steps += 1
+		map.reveal(hero.pos, sight())
+		events.append({"type": "step", "pos": hero.pos})
+		var o := map.object_at(hero.pos)
+		if o != null and o.kind != "monster" and _visit(o):
+			break
+		var guard := map.guard_of(hero.pos)
+		if guard >= 0:
+			_start_encounter("monster", map.objects[guard])
+			break
+	return steps
+
+
+## Visits an object the hero stepped on. Returns true if movement should stop.
+func _visit(o: MapObject) -> bool:
+	match o.kind:
+		"resource":
+			_gain(o.data["res"], o.data["amount"], true)
+			events.append({"type": "pickup", "res": o.data["res"], "amount": o.data["amount"]})
+			map.remove_object(o.id)
+		"chest":
+			_gain("gold", o.data["gold"], true)
+			events.append({"type": "pickup", "res": "gold", "amount": o.data["gold"], "chest": true})
+			map.remove_object(o.id)
+		"mine":
+			if o.data["owner"] != 0:
+				o.data["owner"] = 0
+				events.append({"type": "flag_mine", "res": o.data["res"], "object": o.id})
+		"shrine":
+			if not hero.visited.has(o.id):
+				hero.visited[o.id] = true
+				if o.data["stat"] == "attack":
+					hero.attack += o.data["amount"]
+				else:
+					hero.defense += o.data["amount"]
+				events.append({"type": "shrine", "stat": o.data["stat"], "amount": o.data["amount"]})
+		"dwelling":
+			events.append({"type": "visit_dwelling", "object": o.id})
+			return true
+		"town":
+			events.append({"type": "visit_town", "object": o.id})
+			return true
+		"fortress":
+			_start_encounter("fortress", o)
+			return true
+	return false
+
+
+func _gain(res: String, amount: int, counts_for_score: bool) -> void:
+	resources[res] = resources.get(res, 0) + amount
+	if counts_for_score:
+		stats["gathered_value"] += Economy.resource_value(res, amount)
+
+
+# --- Encounters -----------------------------------------------------------------
+
+func _start_encounter(kind: String, o: MapObject) -> void:
+	var enemy_army: Array
+	var enemy_hero = null
+	if o.kind == "monster":
+		enemy_army = split_monster(o.data["unit"], o.data["count"])
+	else:
+		enemy_army = o.data["army"]
+		enemy_hero = o.data["hero"]
+	pending = {"kind": kind, "object_id": o.id, "army": enemy_army, "hero": enemy_hero}
+	events.append({"type": "encounter", "kind": kind, "object": o.id})
+
+
+## Neutral monsters split into several stacks spread over the deployment rows.
+static func split_monster(unit: String, count: int) -> Array:
+	var k := clampi(count / 6 + 1, 1, 4) if count >= 2 else 1
+	k = mini(k, count)
+	var slots: Array = {1: [2], 2: [1, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4]}[k]
+	var army := []
+	army.resize(Battle.ARMY_SLOTS)
+	for i in k:
+		var n := count / k + (1 if i < count % k else 0)
+		army[slots[i]] = {"unit": unit, "count": n}
+	return army
+
+
+## Battle setup for the pending encounter: {armies, heroes, seed}.
+func pending_battle_request() -> Dictionary:
+	return {
+		"armies": [hero.army, pending["army"]],
+		"heroes": [hero.battle_stats(), pending["hero"]],
+		"seed": rng.randi(),
+	}
+
+
+## Resolves the pending encounter with AI on both sides. Returns the battle result.
+func quick_combat() -> Dictionary:
+	var req := pending_battle_request()
+	var b := Battle.new()
+	b.setup(req["armies"], req["heroes"], req["seed"])
+	while not b.is_over():
+		b.perform(BattleAI.choose_action(b))
+	var result := battle_result(b)
+	resolve_battle(result)
+	return result
+
+
+static func battle_result(b: Battle) -> Dictionary:
+	return {
+		"winner": b.winner,
+		"retreated": b.retreated,
+		"survivors": [b.surviving_army(0), b.surviving_army(1)],
+		"losses_value": [b.losses_value(0), b.losses_value(1)],
+		"rounds": b.round_num,
+	}
+
+
+## Applies a finished battle (result as from battle_result / BattleScreen.finished).
+func resolve_battle(result: Dictionary) -> void:
+	if pending.is_empty():
+		return
+	var enc := pending
+	pending = {}
+	var kills: int = result["losses_value"][1]
+	stats["kills_value"] += kills
+	var levels := hero.gain_xp(int(kills * float(Economy.get_value("xp_per_kill_value"))))
+	if levels > 0:
+		events.append({"type": "level_up", "level": hero.level})
+	var o: MapObject = map.objects.get(enc["object_id"])
+	if result["winner"] == 0:
+		hero.set_army(result["survivors"][0])
+		stats["battles_won"] += 1
+		events.append({"type": "battle_won", "kind": enc["kind"]})
+		if enc["kind"] == "monster":
+			map.remove_object(enc["object_id"])
+		else:
+			_finish(true)
+		return
+	# Lost or retreated: the enemy keeps its survivors.
+	if o != null:
+		if o.kind == "monster":
+			var left := 0
+			for e in result["survivors"][1]:
+				if e != null:
+					left += e["count"]
+			o.data["count"] = left
+		else:
+			o.data["army"] = result["survivors"][1]
+	if result["retreated"] == 0 and enc["kind"] != "warlord_march":
+		stats["retreats"] += 1
+		hero.set_army([])
+		var town: MapObject = map.objects[town_id]
+		hero.pos = _free_tile_near(town.pos)
+		events.append({"type": "retreated", "pos": hero.pos})
+		for i in int(Economy.get_value("retreat_days_lost")):
+			if over:
+				break
+			end_day()
+	else:
+		events.append({"type": "battle_lost", "kind": enc["kind"]})
+		_finish(false)
+
+
+func _free_tile_near(p: Vector2i) -> Vector2i:
+	for d in AdventureMap.DIRS:
+		var n := p + d
+		if map.is_passable(n) and map.object_at(n) == null and map.guard_of(n) < 0:
+			return n
+	return p
+
+
+func _finish(p_won: bool) -> void:
+	over = true
+	won = p_won
+	events.append({"type": "run_over", "won": p_won, "renown": renown()})
+
+
+# --- Days -------------------------------------------------------------------------
+
+func end_day() -> void:
+	if over or not pending.is_empty():
+		return
+	day += 1
+	hero.move_points = hero.max_move_points
+	var income := {"gold": int(Economy.get_value("town_income"))}
+	var mine_income: Dictionary = Economy.get_value("mine_income")
+	for o in map.objects_of_kind("mine"):
+		if o.data["owner"] == 0:
+			income[o.data["res"]] = income.get(o.data["res"], 0) + int(mine_income[o.data["res"]])
+	for r in income:
+		_gain(r, income[r], false)
+	events.append({"type": "new_day", "day": day, "income": income})
+	if day_of_week() == 1:
+		_new_week()
+	if day > day_limit:
+		var f: MapObject = map.objects[fortress_id]
+		_start_encounter("warlord_march", f)
+
+
+func _new_week() -> void:
+	var town: MapObject = map.objects[town_id]
+	for u in town.data["pool"]:
+		town.data["pool"][u] += UnitDB.get_type(u).growth
+	for o in map.objects_of_kind("dwelling"):
+		o.data["available"] += UnitDB.get_type(o.data["unit"]).growth
+	for o in map.objects_of_kind("monster"):
+		o.data["count"] += maxi(1, int(ceil(o.data["count"] * MONSTER_GROWTH)))
+	events.append({"type": "new_week", "week": week()})
+
+
+# --- Recruiting -------------------------------------------------------------------
+
+## Units available to recruit at a town or dwelling: {unit: count}.
+func recruit_pool(object_id: int) -> Dictionary:
+	var o: MapObject = map.objects.get(object_id)
+	if o == null:
+		return {}
+	if o.kind == "town":
+		return o.data["pool"]
+	if o.kind == "dwelling":
+		return {o.data["unit"]: o.data["available"]}
+	return {}
+
+
+func max_recruitable(object_id: int, unit: String) -> int:
+	var avail: int = recruit_pool(object_id).get(unit, 0)
+	if not hero.can_add(unit):
+		return 0
+	return mini(avail, Economy.max_affordable(resources, UnitDB.get_type(unit).cost))
+
+
+## The hero must be standing on (or next to) the object. Returns true on success.
+func recruit(object_id: int, unit: String, count: int) -> bool:
+	var o: MapObject = map.objects.get(object_id)
+	if o == null or count <= 0 or count > max_recruitable(object_id, unit):
+		return false
+	if maxi(absi(o.pos.x - hero.pos.x), absi(o.pos.y - hero.pos.y)) > 1:
+		return false
+	var cost := UnitDB.get_type(unit).cost
+	for r in cost:
+		resources[r] -= cost[r] * count
+	if o.kind == "town":
+		o.data["pool"][unit] -= count
+	else:
+		o.data["available"] -= count
+	hero.add_units(unit, count)
+	events.append({"type": "recruit", "unit": unit, "count": count})
+	return true
+
+
+# --- Score --------------------------------------------------------------------------
+
+## Meta currency earned by this run (so far).
+func renown() -> int:
+	var r: float = stats["gathered_value"] / 100.0 + stats["kills_value"] / 100.0
+	if won:
+		r += 100 + 5 * maxi(0, days_left())
+	else:
+		r *= 0.5
+	return int(r)

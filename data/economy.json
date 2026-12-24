@@ -1,0 +1,11 @@
+{
+  "resources": ["gold", "wood", "ore", "crystal", "ichor"],
+  "start_resources": {"gold": 1500, "wood": 5, "ore": 5, "crystal": 0, "ichor": 0},
+  "town_income": 500,
+  "mine_income": {"gold": 500, "wood": 2, "ore": 2, "crystal": 1, "ichor": 1},
+  "hero_move_points": 1500,
+  "hero_sight": 6,
+  "day_limit": 21,
+  "xp_per_kill_value": 0.5,
+  "retreat_days_lost": 2
+}

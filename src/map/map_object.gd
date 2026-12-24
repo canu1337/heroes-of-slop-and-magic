@@ -1,0 +1,26 @@
+class_name MapObject
+extends RefCounted
+## Something on the adventure map. `data` holds kind-specific fields:
+##   resource: {res, amount}            chest: {gold}
+##   mine:     {res, owner (-1 / 0)}     shrine: {stat, amount}
+##   dwelling: {unit, available}        town: {faction, pool: {unit: count}}
+##   monster:  {unit, count}            fortress: {army: [...], hero: {attack, defense}}
+
+## Kinds the hero can walk through (visited on the way). Others stop movement / are path endpoints.
+const PASS_THROUGH := ["resource", "chest", "mine", "shrine"]
+
+var id: int
+var kind: String
+var pos: Vector2i
+var data: Dictionary
+
+
+func _init(p_id: int, p_kind: String, p_pos: Vector2i, p_data: Dictionary) -> void:
+	id = p_id
+	kind = p_kind
+	pos = p_pos
+	data = p_data
+
+
+func pass_through() -> bool:
+	return PASS_THROUGH.has(kind)

@@ -13,5 +13,8 @@
 
   "wolf":        {"name": "Wolf",        "faction": "neutral", "tier": 2, "attack": 4, "defense": 2, "dmg": [2, 4],  "hp": 9,  "speed": 8, "shots": 0, "growth": 8, "cost": {"gold": 55},  "abilities": []},
   "bandit":      {"name": "Bandit",      "faction": "neutral", "tier": 2, "attack": 3, "defense": 3, "dmg": [2, 4],  "hp": 10, "speed": 5, "shots": 0, "growth": 8, "cost": {"gold": 45},  "abilities": []},
+  "goblin":      {"name": "Goblin",      "faction": "neutral", "tier": 1, "attack": 2, "defense": 1, "dmg": [1, 2],  "hp": 5,  "speed": 5, "shots": 0, "growth": 12, "cost": {"gold": 20},  "abilities": []},
+  "harpy":       {"name": "Harpy",       "faction": "neutral", "tier": 3, "attack": 6, "defense": 5, "dmg": [2, 5],  "hp": 18, "speed": 8, "shots": 0, "growth": 5, "cost": {"gold": 140}, "abilities": ["flying", "no_retaliation"]},
+  "troll":       {"name": "Troll",       "faction": "neutral", "tier": 5, "attack": 13, "defense": 10, "dmg": [12, 18], "hp": 90, "speed": 5, "shots": 0, "growth": 1, "cost": {"gold": 1000, "ore": 1}, "abilities": ["unlimited_retaliation"]},
   "ogre":        {"name": "Ogre",        "faction": "neutral", "tier": 4, "attack": 8, "defense": 6, "dmg": [8, 12], "hp": 50, "speed": 4, "shots": 0, "growth": 3, "cost": {"gold": 350}, "abilities": []}
 }
