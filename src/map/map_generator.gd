@@ -53,7 +53,7 @@ static func generate(run: RunState, size := SIZE) -> void:
 	run.fortress_id = fortress.id
 
 	var ctx := {"m": m, "rng": rng, "dist": dist, "max_d": float(max_d), "start": start, "fort": fort,
-		"main_road": main_road, "faction": run.faction, "monster_mult": float(run.mods["monster_mult"])}
+		"main_road": main_road, "faction": run.faction, "run": run, "monster_mult": float(run.mods["monster_mult"])}
 	_place_road_guards(ctx)
 	# Mines: the first wood and ore mines are close and unguarded.
 	_place(ctx, "mine", {"res": "wood", "owner": -1}, 0.08, 0.25, false)
@@ -95,6 +95,7 @@ static func generate(run: RunState, size := SIZE) -> void:
 		var spot := _free_spot(ctx, d - 0.1, d + 0.1, false)
 		if spot.x >= 0:
 			_add_monster(ctx, spot)
+	_place_artifacts(ctx)
 
 
 # --- Terrain ----------------------------------------------------------------------
@@ -314,6 +315,24 @@ static func _crowded(m: AdventureMap, p: Vector2i) -> bool:
 		if m.object_at(p + d) != null:
 			return true
 	return false
+
+
+## Minor artifacts near the start (unguarded), majors mid-map, the relic near the Warlord.
+## Seeded on their own RNG so adding artifacts doesn't reshuffle which ones appear.
+static func _place_artifacts(ctx: Dictionary) -> void:
+	var run: RunState = ctx["run"]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([run.seed_value, "map_artifacts"])
+	var counts: Dictionary = Artifacts.data()["placement"]
+	var ranges := {"minor": [0.08, 0.4, false], "major": [0.35, 0.7, true], "relic": [0.65, 0.92, true]}
+	for rarity in Artifacts.RARITIES:
+		var pool := Artifacts.pool(rarity)
+		for i in int(counts.get(rarity, 0)):
+			if pool.is_empty():
+				break
+			var id: String = pool.pop_at(r.randi() % pool.size())
+			var rg: Array = ranges[rarity]
+			_place(ctx, "artifact", {"artifact": id}, rg[0], rg[1], rg[2])
 
 
 static func _place(ctx: Dictionary, kind: String, data: Dictionary, dmin: float, dmax: float, guarded: bool) -> MapObject:

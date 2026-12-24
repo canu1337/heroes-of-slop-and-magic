@@ -12,6 +12,7 @@ const DEFAULT_MODS := {
 	"sight": 0, "prebuilt": [], "mine_mult": 1.0,
 	"warlord_mult": 1.0, "monster_growth": 0.1, "day_delta": 0, "monster_mult": 1.0,
 	"town_income_mult": 1.0, "renown_mult": 1.0, "heat": 0, "schools": [], "extra_spells": 0,
+	"start_artifacts": 0,
 }
 
 static var _data: Dictionary = {}

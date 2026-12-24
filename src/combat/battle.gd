@@ -36,6 +36,8 @@ var mana_regen: Array[int] = [0, 0]
 var hero_power: Array[int] = [0, 0]
 var spells: Array = [[], []]
 var factions: Array[String] = ["", ""]
+var spell_discount: Array[int] = [0, 0]
+var school_power: Array = [{}, {}]
 var _cast_round: Array[int] = [-1, -1]
 var events: Array[Dictionary] = []
 
@@ -59,6 +61,10 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 			hero_power[side] = int(hero.get("power", 0))
 			spells[side] = hero.get("spells", []).duplicate()
 			factions[side] = str(hero.get("faction", ""))
+			if k > 0:
+				mana_regen[side] += int(hero.get("mana_regen", 0))
+			spell_discount[side] = int(hero.get("spell_discount", 0))
+			school_power[side] = hero.get("school_power", {})
 		for slot in mini(army.size(), ARMY_SLOTS):
 			var entry = army[slot]
 			if entry == null or int(entry.get("count", 0)) <= 0:
@@ -69,6 +75,7 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 			if hero != null:
 				s.attack_bonus = int(hero.get("attack", 0))
 				s.defense_bonus = int(hero.get("defense", 0))
+				s.speed_bonus = int(hero.get("unit_speed", 0))
 			stacks.append(s)
 	_place_obstacles(rng.randi_range(2, 6) if obstacle_count < 0 else obstacle_count)
 	_check_winner()
@@ -511,7 +518,12 @@ func can_cast(side: int) -> bool:
 
 
 func spell_power(side: int, id: String) -> int:
-	return Spells.power_for(id, hero_power[side], factions[side])
+	return Spells.power_for(id, hero_power[side], factions[side]) \
+		+ int(school_power[side].get(Spells.get_def(id)["school"], 0))
+
+
+func spell_cost(side: int, id: String) -> int:
+	return maxi(1, int(Spells.get_def(id)["cost"]) - spell_discount[side])
 
 
 ## Valid target hexes for a spell right now ([] = can't cast). Untargeted spells: [(-1, -1)].
@@ -520,7 +532,7 @@ func spell_targets(side: int, id: String) -> Array[Vector2i]:
 	if not can_cast(side) or not spells[side].has(id) or not Spells.has(id):
 		return out
 	var sp := Spells.get_def(id)
-	if mana[side] < int(sp["cost"]):
+	if mana[side] < spell_cost(side, id):
 		return out
 	match sp["target"]:
 		"enemy":
@@ -587,7 +599,7 @@ func _cast(side: int, id: String, target: Vector2i) -> void:
 	var sp := Spells.get_def(id)
 	var power := spell_power(side, id)
 	var amount := Spells.amount(id, power)
-	mana[side] -= int(sp["cost"])
+	mana[side] -= spell_cost(side, id)
 	_cast_round[side] = round_num
 	events.append({"type": "cast", "side": side, "spell": id, "target": target, "mana": mana[side]})
 	match sp["effect"]:

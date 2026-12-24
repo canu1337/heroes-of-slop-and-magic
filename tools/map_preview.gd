@@ -7,7 +7,8 @@ const TERRAIN_COL := [Color("#5f8a3a"), Color("#8a7448"), Color("#c9b47a"), Colo
 const OBJ_COL := {
 	"town": Color("#3a6cf0"), "fortress": Color("#000000"), "monster": Color("#e03030"),
 	"mine": Color("#ff9a20"), "resource": Color("#ffe060"), "chest": Color("#ffffff"),
-	"shrine": Color("#c060ff"), "dwelling": Color("#30e0d0"),
+	"shrine": Color("#c060ff"), "dwelling": Color("#30e0d0"), "mage_tower": Color("#7a50ff"),
+	"artifact": Color("#ff60c0"),
 }
 
 

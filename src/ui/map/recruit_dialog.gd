@@ -75,7 +75,7 @@ func _refresh() -> void:
 			("  Shots %d" % t.shots) if t.shots > 0 else ""], 14)
 		info.custom_minimum_size = Vector2(300, 0)
 		row.add_child(info)
-		var cost := UiKit.label("%s\nAvailable: %d" % [UiKit.cost_text(t.cost), pool[u]], 14, Palette.TEXT_DIM)
+		var cost := UiKit.label("%s\nAvailable: %d" % [UiKit.cost_text(run.unit_cost(u)), pool[u]], 14, Palette.TEXT_DIM)
 		cost.custom_minimum_size = Vector2(170, 0)
 		row.add_child(cost)
 		var minus := UiKit.button("−", _change.bind(u, -1), 34)

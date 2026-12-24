@@ -25,6 +25,8 @@ var pending: Dictionary = {}
 ##   {kind: "level_up", level, options: ["attack", "defense", perk?]}
 ##   {kind: "chest", gold, xp}
 var choices: Array = []
+## Artifact ids ever gained this run (each scores once).
+var found_artifacts: Array = []
 var over := false
 var won := false
 var stats := {"gathered_value": 0, "kills_value": 0, "battles_won": 0, "retreats": 0}
@@ -57,6 +59,9 @@ static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunStat
 	run.hero.defense += int(m["hero_defense"])
 	MapGenerator.generate(run)
 	run.hero.spells = run.starting_spells()
+	run.hero.artifacts = run.starting_artifacts()
+	run.found_artifacts = run.hero.artifacts.duplicate()
+	run.hero.move_points = run.hero.daily_move()
 	run.hero.mana = run.hero.max_mana()
 	run.map.reveal(run.hero.pos, run.sight())
 	return run
@@ -79,9 +84,20 @@ func starting_spells() -> Array:
 	return out
 
 
+## Heirloom upgrade: random minor artifacts (seeded on their own).
+func starting_artifacts() -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "artifacts"])
+	var pool := Artifacts.pool("minor")
+	var out := []
+	while out.size() < int(mods.get("start_artifacts", 0)) and not pool.is_empty():
+		out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
 ## A spell the hero doesn't know yet, up to `max_level`, or "" (seeded by `salt`).
 func learnable_spell(max_level: int, salt: Variant) -> String:
-	var pool := Spells.pool(schools(), max_level, hero.spells)
+	var pool := Spells.pool(schools(), max_level, hero.all_spells())
 	if pool.is_empty():
 		return ""
 	var r := RandomNumberGenerator.new()
@@ -91,7 +107,7 @@ func learnable_spell(max_level: int, salt: Variant) -> String:
 
 func sight() -> int:
 	return int(Economy.get_value("hero_sight")) + int(mods["sight"]) \
-		+ hero.perk_level("eagle_eye") * int(Hero.data()["eagle_eye_sight"])
+		+ hero.perk_level("eagle_eye") * int(Hero.data()["eagle_eye_sight"]) + int(hero.art("sight"))
 
 
 func mine_income(res: String) -> int:
@@ -168,6 +184,14 @@ func _visit(o: MapObject) -> bool:
 			if o.data["owner"] != 0:
 				o.data["owner"] = 0
 				events.append({"type": "flag_mine", "res": o.data["res"], "object": o.id})
+		"artifact":
+			var id: String = o.data["artifact"]
+			if hero.has_free_artifact_slot():
+				map.remove_object(o.id)
+				_take_artifact(id)
+			else:
+				_add_choice({"kind": "artifact", "artifact": id, "object": o.id})
+				return true
 		"mage_tower":
 			if not hero.visited.has(o.id):
 				hero.visited[o.id] = true
@@ -194,6 +218,19 @@ func _visit(o: MapObject) -> bool:
 			_start_encounter("fortress", o)
 			return true
 	return false
+
+
+func _take_artifact(id: String) -> void:
+	hero.artifacts.append(id)
+	if not found_artifacts.has(id):  # score each artifact once (no swap farming)
+		found_artifacts.append(id)
+		stats["gathered_value"] += int(Artifacts.get_def(id)["value"])
+	events.append({"type": "artifact", "artifact": id})
+
+
+## Mana can't exceed the maximum after losing a Knowledge artifact.
+func _clamp_mana() -> void:
+	hero.mana = mini(hero.mana, hero.max_mana())
 
 
 func _gain(res: String, amount: int, counts_for_score: bool) -> void:
@@ -240,7 +277,9 @@ func level_up_options(lvl: int) -> Array:
 
 
 ## Resolves the oldest choice: for a level-up, the index into its options;
-## for a chest, 0 = gold, 1 = XP. Returns false if there is nothing to choose.
+## for a chest, 0 = gold, 1 = XP; for an artifact found with full slots, the index of the
+## carried artifact to swap for it (the old one is left on that tile), or slots = leave it.
+## Returns false if there is nothing to choose.
 func choose(index: int) -> bool:
 	if choices.is_empty() or over:
 		return false
@@ -251,6 +290,20 @@ func choose(index: int) -> bool:
 		choices.pop_front()
 		hero.apply_level_reward(c["options"][index])
 		events.append({"type": "level_reward", "reward": c["options"][index]})
+	elif c["kind"] == "artifact":
+		if index < 0 or index > hero.artifacts.size():
+			return false
+		choices.pop_front()
+		if index == hero.artifacts.size():
+			events.append({"type": "artifact_left", "artifact": c["artifact"]})
+			return true
+		var old: String = hero.artifacts[index]
+		hero.artifacts.remove_at(index)
+		var o: MapObject = map.objects.get(c["object"])
+		if o != null:
+			o.data["artifact"] = old
+		_take_artifact(c["artifact"])
+		_clamp_mana()
 	else:
 		if index != 0 and index != 1:
 			return false
@@ -356,7 +409,7 @@ func resolve_battle(result: Dictionary) -> void:
 	pending = {}
 	var kills: int = result["losses_value"][1]
 	stats["kills_value"] += kills
-	_gain_xp(int(kills * float(Economy.get_value("xp_per_kill_value"))))
+	_gain_xp(int(kills * float(Economy.get_value("xp_per_kill_value")) * (1.0 + hero.art("xp_bonus"))))
 	if result.has("mana"):
 		hero.mana = clampi(int(result["mana"][0]), 0, hero.max_mana())
 	var o: MapObject = map.objects.get(enc["object_id"])
@@ -420,10 +473,13 @@ func end_day() -> void:
 	if not can_act():
 		return
 	day += 1
-	hero.move_points = hero.max_move_points
+	hero.move_points = hero.daily_move()
 	var income := town_income()
 	income["gold"] += hero.perk_level("estates") * int(Hero.data()["estates_gold"])
-	hero.mana = mini(hero.max_mana(), hero.mana + Spells.day_regen(hero.knowledge))
+	var art_income := Artifacts.total_dict(hero.artifacts, "income")
+	for r in art_income:
+		income[r] = income.get(r, 0) + art_income[r]
+	hero.mana = mini(hero.max_mana(), hero.mana + Spells.day_regen(hero.total_knowledge()))
 	for o in map.objects_of_kind("mine"):
 		if o.data["owner"] == 0:
 			income[o.data["res"]] = income.get(o.data["res"], 0) + mine_income(o.data["res"])
@@ -448,6 +504,14 @@ func _new_week() -> void:
 	for o in map.objects_of_kind("monster"):
 		o.data["count"] += maxi(1, int(ceil(o.data["count"] * float(mods["monster_growth"]))))
 	events.append({"type": "new_week", "week": week()})
+	for id in hero.artifacts:
+		var w: Dictionary = Artifacts.get_def(id)["mods"].get("weekly_units", {})
+		if w.is_empty():
+			continue
+		var joined := hero.can_add(w["unit"])
+		if joined:
+			hero.add_units(w["unit"], int(w["count"]))
+		events.append({"type": "units_joined", "unit": w["unit"], "count": int(w["count"]), "joined": joined, "artifact": id})
 
 
 # --- Town -----------------------------------------------------------------------
@@ -555,11 +619,20 @@ func recruit_pool(object_id: int) -> Dictionary:
 	return {}
 
 
+## Price of one creature after artifact discounts (gold only).
+func unit_cost(unit: String) -> Dictionary:
+	var cost := UnitDB.get_type(unit).cost.duplicate()
+	var disc := hero.art("recruit_discount")
+	if cost.has("gold") and disc > 0.0:
+		cost["gold"] = roundi(int(cost["gold"]) * (1.0 - minf(disc, 0.9)))
+	return cost
+
+
 func max_recruitable(object_id: int, unit: String) -> int:
 	var avail: int = recruit_pool(object_id).get(unit, 0)
 	if not hero.can_add(unit):
 		return 0
-	return mini(avail, Economy.max_affordable(resources, UnitDB.get_type(unit).cost))
+	return mini(avail, Economy.max_affordable(resources, unit_cost(unit)))
 
 
 ## The hero must be standing on (or next to) the object. Returns true on success.
@@ -569,7 +642,7 @@ func recruit(object_id: int, unit: String, count: int) -> bool:
 		return false
 	if maxi(absi(o.pos.x - hero.pos.x), absi(o.pos.y - hero.pos.y)) > 1:
 		return false
-	var cost := UnitDB.get_type(unit).cost
+	var cost := unit_cost(unit)
 	for r in cost:
 		resources[r] -= cost[r] * count
 	if o.kind == "town":

@@ -208,3 +208,32 @@ func test_gamepad_a_presses_dialog_buttons() -> void:
 	_pad(scr, JOY_BUTTON_B)
 	check(army.is_queued_for_deletion(), "B closes")
 	scr.free()
+
+
+func test_artifact_swap_dialog() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in Artifacts.slots():
+		run.hero.artifacts.append("spyglass")
+	var o := run.map.add_object("artifact", run.hero.pos, {"artifact": "crown_of_command"})
+	run._visit(o)
+	scr._process_events()
+	var dlg: Dialog = null
+	for c in scr.get_children():
+		if c is Dialog:
+			dlg = c
+	check(dlg != null, "swap dialog shown")
+	if dlg != null:
+		await tree.process_frame
+		await tree.process_frame
+		var b: Button = null
+		for n in dlg.find_children("*", "Button", true, false):
+			if b == null and (n as Button).text.begins_with("Swap for Spyglass"):
+				b = n
+		check(b != null, "one button per carried artifact")
+		_click_control(b)
+		check(run.hero.artifacts.has("crown_of_command"), "swapped by clicking")
+		check(run.can_act())
+		await tree.process_frame
+	scr.free()

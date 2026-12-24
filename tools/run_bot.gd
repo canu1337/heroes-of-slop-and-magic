@@ -99,7 +99,10 @@ func _play(run: RunState, verbose: bool) -> void:
 		guard += 1
 		if not run.choices.is_empty():
 			var c: Dictionary = run.choices[0]
-			run.choose(0 if c["kind"] == "chest" else c["level"] % 2)  # gold; alternate attack/defense
+			if c["kind"] == "artifact":
+				run.choose(_artifact_choice(run, c["artifact"]))
+			else:
+				run.choose(0 if c["kind"] == "chest" else c["level"] % 2)  # gold; alternate attack/defense
 			continue
 		if not run.pending.is_empty():
 			var req := run.pending_battle_request()
@@ -175,6 +178,17 @@ func _recruit_here(run: RunState) -> void:
 				pace["visits"] += 1
 
 
+## Swap the least valuable carried artifact if the new one is worth more, else leave it.
+static func _artifact_choice(run: RunState, id: String) -> int:
+	var worst := -1
+	for i in run.hero.artifacts.size():
+		if worst < 0 or Artifacts.get_def(run.hero.artifacts[i])["value"] < Artifacts.get_def(run.hero.artifacts[worst])["value"]:
+			worst = i
+	if worst >= 0 and Artifacts.get_def(id)["value"] > Artifacts.get_def(run.hero.artifacts[worst])["value"]:
+		return worst
+	return run.hero.artifacts.size()
+
+
 func _choose_target(run: RunState) -> Vector2i:
 	var army := run.hero.army_value()
 	var fort: MapObject = run.map.objects[run.fortress_id]
@@ -192,6 +206,8 @@ func _choose_target(run: RunState) -> Vector2i:
 		match o.kind:
 			"resource", "chest":
 				want = true
+			"artifact":
+				want = run.hero.has_free_artifact_slot() or _artifact_choice(run, o.data["artifact"]) < run.hero.artifacts.size()
 			"mine":
 				want = o.data["owner"] != 0
 			"shrine", "mage_tower":

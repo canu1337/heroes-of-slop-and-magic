@@ -33,7 +33,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log, hero spells via Act.CAST),
   `Spells` (`data/spells.json`),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
-- `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`.
+- `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`,
+  `Artifacts` (`data/artifacts.json`).
 - `src/town/` — `Buildings` (loads `data/buildings.json`; costs, names, dwelling → unit).
 - `src/meta/` — `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
@@ -53,6 +54,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - UI input logic is tested by instantiating the scene in tests (`tests/test_battle_screen.gd`).
   Test methods may `await` frames (the runner awaits them): containers need a frame or two to lay out
   before clicking controls, and a `queue_free`d dialog still eats clicks until the frame ends.
+- Hero stats with artifacts: use `hero.total_attack()` / `total_power()` / `daily_move()` / `all_spells()`;
+  the plain fields are the base values (level-ups and shrines change those).
 - Summoned stacks have `summoned = true` and slot >= ARMY_SLOTS: never in surviving_army / losses_value.
   Use `get_speed()` / `get_attack()` / `get_defense()` (spell effects), never `type.speed` in battle logic.
 - New RunState fields must be added to `RunSave.to_dict/from_dict` (test_run_save checks a

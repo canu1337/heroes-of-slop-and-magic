@@ -240,7 +240,7 @@ func _days_needed(costs: Array[int]) -> int:
 	var total: int = costs[-1]
 	if total <= run.hero.move_points:
 		return 0
-	return ceili(float(total - run.hero.move_points) / run.hero.max_move_points)
+	return ceili(float(total - run.hero.move_points) / run.hero.daily_move())
 
 
 func _clear_plan() -> void:
@@ -365,6 +365,17 @@ func _process_events() -> void:
 				_say("Your hero reaches level %d!" % e["level"])
 			"choice":
 				choice = true
+			"artifact":
+				var a := Artifacts.get_def(e["artifact"])
+				_say("You found the %s (%s): %s." % [a["name"], a["rarity"], Artifacts.describe(a["id"])])
+			"artifact_left":
+				_say("You leave the %s where it lies." % Artifacts.get_def(e["artifact"])["name"])
+			"units_joined":
+				var nm := UiKit.plural(UnitDB.get_type(e["unit"]).name)
+				if e["joined"]:
+					_say("%d %s answer the %s and join your army." % [e["count"], nm, Artifacts.get_def(e["artifact"])["name"]])
+				else:
+					_say("%d %s came, but your army has no free slot for them." % [e["count"], nm])
 			"learn_spell":
 				if e["spell"] != "":
 					var sp := Spells.get_def(e["spell"])
@@ -416,7 +427,16 @@ func _show_choice() -> void:
 		return
 	var c: Dictionary = run.choices[0]
 	var d: Dialog
-	if c["kind"] == "chest":
+	if c["kind"] == "artifact":
+		var a := Artifacts.get_def(c["artifact"])
+		var names := []
+		for id in run.hero.artifacts:
+			names.append("Swap for %s — %s" % [Artifacts.get_def(id)["name"], Artifacts.describe(id)])
+		names.append("Leave it")
+		d = Dialog.open(self, "Artifact: %s" % a["name"],
+			"%s (%s): %s.\n\nYour %d artifact slots are full. Swap one for it (the old one stays here)?" % [
+				a["name"], a["rarity"], Artifacts.describe(a["id"]), Artifacts.slots()], names, true)
+	elif c["kind"] == "chest":
 		d = Dialog.open(self, "Treasure chest",
 			"The chest holds %d gold. You could keep it, or share it among the villagers\nfor stories and training: %d experience." % [c["gold"], c["xp"]],
 			["Take %d gold" % c["gold"], "Gain %d XP" % c["xp"]])
@@ -533,6 +553,9 @@ func _describe_tile(p: Vector2i) -> String:
 				return "%d %s" % [o.data["amount"], o.data["res"]]
 			"chest":
 				return "Treasure chest"
+			"artifact":
+				var a := Artifacts.get_def(o.data["artifact"])
+				return "%s (%s artifact): %s" % [a["name"], a["rarity"], Artifacts.describe(a["id"])]
 			"mage_tower":
 				return "Mage Tower (spells up to level %d)%s" % [o.data["max_level"], " — visited" if run.hero.visited.has(o.id) else ""]
 			"shrine":
@@ -564,10 +587,11 @@ func _refresh() -> void:
 	_day_label.add_theme_color_override("font_color", Palette.TEXT if left > 5 else Color("#ff7a5a"))
 	var h := run.hero
 	_hero_label.text = "Hero — level %d (%d / %d XP)\nAttack %d   Defense %d\nMovement %d / %d" % [
-		h.level, h.xp, h.xp_for_next_level(), h.attack, h.defense, h.move_points, h.max_move_points]
-	_hero_label.text += "\nPower %d   Knowledge %d   Mana %d / %d" % [h.power, h.knowledge, h.mana, h.max_mana()]
+		h.level, h.xp, h.xp_for_next_level(), h.total_attack(), h.total_defense(), h.move_points, h.daily_move()]
+	_hero_label.text += "\nPower %d   Knowledge %d   Mana %d / %d" % [h.total_power(), h.total_knowledge(), h.mana, h.max_mana()]
+	_hero_label.text += "\nArtifacts %d / %d" % [h.artifacts.size(), Artifacts.slots()]
 	var spell_names := []
-	for id in h.spells:
+	for id in h.all_spells():
 		spell_names.append(Spells.get_def(id)["name"])
 	_hero_label.text += "\nSpells: " + (", ".join(spell_names) if not spell_names.is_empty() else "none")
 	var perk_names := []

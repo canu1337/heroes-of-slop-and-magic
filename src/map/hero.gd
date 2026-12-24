@@ -15,6 +15,8 @@ var knowledge := 2
 ## Mana carries over between battles; regenerates daily (RunState.end_day) and per battle round.
 var mana := 20
 var spells: Array = []
+## Carried artifacts (ids), all active; at most Artifacts.slots().
+var artifacts: Array = []
 var xp := 0
 var level := 1
 ## Army: ARMY_SLOTS entries, each {"unit", "count"} or null.
@@ -45,18 +47,58 @@ func _init() -> void:
 	army.resize(ARMY_SLOTS)
 
 
+# Effective stats: base + artifacts. Use these everywhere except when changing the base.
+func art(key: String) -> float:
+	return Artifacts.total(artifacts, key)
+
+
+func total_attack() -> int:
+	return attack + int(art("attack"))
+
+
+func total_defense() -> int:
+	return defense + int(art("defense"))
+
+
+func total_power() -> int:
+	return power + int(art("power"))
+
+
+func total_knowledge() -> int:
+	return knowledge + int(art("knowledge"))
+
+
+func daily_move() -> int:
+	return max_move_points + int(art("move"))
+
+
+## Learned spells plus those granted by artifacts.
+func all_spells() -> Array:
+	var out := spells.duplicate()
+	for sp in Artifacts.granted_spells(artifacts):
+		if not out.has(sp):
+			out.append(sp)
+	return out
+
+
 func max_mana() -> int:
-	return Spells.max_mana(knowledge)
+	return Spells.max_mana(total_knowledge())
 
 
 func knows(spell: String) -> bool:
-	return spells.has(spell)
+	return all_spells().has(spell)
+
+
+func has_free_artifact_slot() -> bool:
+	return artifacts.size() < Artifacts.slots()
 
 
 ## Stats the Battle needs (faction = affinity school).
 func battle_stats(faction := "") -> Dictionary:
-	return {"attack": attack, "defense": defense, "power": power, "knowledge": knowledge,
-		"mana": mana, "spells": spells.duplicate(), "faction": faction}
+	return {"attack": total_attack(), "defense": total_defense(), "power": total_power(),
+		"knowledge": total_knowledge(), "mana": mana, "spells": all_spells(), "faction": faction,
+		"unit_speed": int(art("unit_speed")), "mana_regen": int(art("mana_regen")),
+		"spell_discount": int(art("spell_discount")), "school_power": Artifacts.total_dict(artifacts, "school_power")}
 
 
 func army_value() -> int:

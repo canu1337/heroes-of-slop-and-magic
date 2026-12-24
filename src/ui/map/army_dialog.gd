@@ -12,6 +12,7 @@ var _info: Label
 var _btn_split: Button
 var _btn_dismiss: Button
 var _dismiss_armed := false
+var _artifacts: Label
 
 
 static func open(parent: Node, p_run: RunState) -> ArmyDialog:
@@ -61,7 +62,20 @@ func _build() -> void:
 	row.add_child(_btn_dismiss)
 	row.add_child(UiKit.button("Done", _close, 140))
 	box.add_child(row)
+	box.add_child(UiKit.label("Artifacts (%d / %d)" % [run.hero.artifacts.size(), Artifacts.slots()], 18, Palette.ATTACK_FROM))
+	_artifacts = UiKit.label(artifacts_text(run.hero), 14)
+	box.add_child(_artifacts)
 	_refresh()
+
+
+static func artifacts_text(h: Hero) -> String:
+	if h.artifacts.is_empty():
+		return "None yet. Artifacts lie around the map, often guarded."
+	var lines := []
+	for id in h.artifacts:
+		var a := Artifacts.get_def(id)
+		lines.append("%s (%s) — %s" % [a["name"], a["rarity"], Artifacts.describe(id)])
+	return "\n".join(lines)
 
 
 func slot_button(i: int) -> Button:

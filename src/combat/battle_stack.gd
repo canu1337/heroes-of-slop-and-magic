@@ -17,6 +17,7 @@ var defending := false
 var waited := false
 var attack_bonus := 0
 var defense_bonus := 0
+var speed_bonus := 0
 ## Active spell effects: spell id -> rounds left (see Spells "buff" mods).
 var effects: Dictionary = {}
 ## Summoned / animated for this battle only: not part of the army afterwards, no score.
@@ -64,7 +65,7 @@ func get_defense() -> int:
 
 
 func get_speed() -> int:
-	var sp := float(type.speed + int(_effect_sum("speed")))
+	var sp := float(type.speed + speed_bonus + int(_effect_sum("speed")))
 	for id in effects:
 		sp *= float(Spells.get_def(id)["mods"].get("speed_mult", 1.0))
 	return maxi(1, floori(sp))

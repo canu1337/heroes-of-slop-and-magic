@@ -17,7 +17,9 @@
     {"id": "prospecting", "name": "Prospecting", "desc": "+25% mine income per tier.",
      "costs": [250, 600], "mods": {"mine_mult": 0.25}},
     {"id": "scholar", "name": "Scholar", "desc": "Start each run knowing one more spell per tier.",
-     "costs": [350, 800], "mods": {"extra_spells": 1}}
+     "costs": [350, 800], "mods": {"extra_spells": 1}},
+    {"id": "heirloom", "name": "Heirloom", "desc": "Start each run carrying a random minor artifact per tier.",
+     "costs": [400, 900], "mods": {"start_artifacts": 1}}
   ],
   "unlocks": [
     {"id": "faction_mire", "name": "Play as the Mire", "desc": "Swamp, rot and slime. Bastion becomes the Warlord's army.",

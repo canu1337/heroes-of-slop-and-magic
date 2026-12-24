@@ -1,0 +1,153 @@
+extends "res://tests/framework/test_case.gd"
+## Artifacts: data, pickup, full-slot swaps, stat / economy / battle effects, generation, saving.
+
+
+func _mini_run() -> RunState:
+	var run := RunState.new()
+	for r in Economy.resources():
+		run.resources[r] = 0
+	run.map = AdventureMap.new(12, 6)
+	run.hero = Hero.new()
+	run.hero.max_move_points = 1000
+	run.hero.move_points = 1000
+	run.hero.pos = Vector2i(1, 1)
+	run.hero.set_army([{"unit": "halberdier", "count": 30}])
+	run.town_id = run.map.add_object("town", Vector2i(0, 0), {"faction": "bastion",
+		"built": ["dwelling_1"], "built_day": 0, "pool": {"levy": 50}}).id
+	run.fortress_id = run.map.add_object("fortress", Vector2i(11, 5), {"army": [{"unit": "levy", "count": 1}], "hero": null}).id
+	return run
+
+
+func test_data_is_valid() -> void:
+	var ids := Artifacts.all_ids()
+	check(ids.size() >= 20)
+	for id in ids:
+		var a := Artifacts.get_def(id)
+		check(Artifacts.RARITIES.has(a["rarity"]), id)
+		check(Artifacts.describe(id) != "", "described: " + id)
+		for sp in a["mods"].get("spells", []):
+			check(Spells.has(sp), "%s grants a real spell" % id)
+	for rarity in Artifacts.RARITIES:
+		check(Artifacts.pool(rarity).size() >= int(Artifacts.data()["placement"][rarity]), rarity)
+
+
+func test_pickup_passes_through_and_scores() -> void:
+	var run := _mini_run()
+	run.map.add_object("artifact", Vector2i(3, 1), {"artifact": "iron_sword"})
+	run.move_hero(Vector2i(5, 1))
+	check_eq(run.hero.pos, Vector2i(5, 1), "doesn't stop the hero")
+	check_eq(run.hero.artifacts, ["iron_sword"])
+	check(run.map.object_at(Vector2i(3, 1)) == null)
+	check_eq(run.stats["gathered_value"], 600)
+	check_eq(run.hero.total_attack(), run.hero.attack + 1)
+	check_eq(run.hero.battle_stats()["attack"], run.hero.attack + 1)
+
+
+func test_full_slots_swap_or_leave() -> void:
+	var run := _mini_run()
+	for i in Artifacts.slots():
+		run.hero.artifacts.append("spyglass")
+	run.found_artifacts = ["spyglass"]
+	run.map.add_object("artifact", Vector2i(3, 1), {"artifact": "sword_of_valor"})
+	run.move_hero(Vector2i(5, 1))
+	check_eq(run.hero.pos, Vector2i(3, 1), "stops to decide")
+	check(not run.can_act())
+	check(not run.choose(Artifacts.slots() + 1), "bad index")
+	check(run.choose(Artifacts.slots()), "leave it")
+	check_eq(run.map.object_at(Vector2i(3, 1)).data["artifact"], "sword_of_valor", "still there")
+	check_eq(run.hero.artifacts.count("sword_of_valor"), 0)
+	# Step off and back on; swap slot 2.
+	run.move_hero(Vector2i(4, 1))
+	run.move_hero(Vector2i(3, 1))
+	check(run.choose(2))
+	check(run.hero.artifacts.has("sword_of_valor"))
+	check_eq(run.hero.artifacts.size(), Artifacts.slots())
+	check_eq(run.map.object_at(Vector2i(3, 1)).data["artifact"], "spyglass", "old one left behind")
+	var score: int = run.stats["gathered_value"]
+	# Swapping back and forth doesn't farm score.
+	run.move_hero(Vector2i(4, 1))
+	run.move_hero(Vector2i(3, 1))
+	run.choose(run.hero.artifacts.find("sword_of_valor"))
+	check_eq(run.stats["gathered_value"], score, "no swap farming")
+
+
+func test_losing_knowledge_clamps_mana() -> void:
+	var run := _mini_run()
+	run.hero.artifacts = ["tome_of_lore"]
+	for i in Artifacts.slots() - 1:
+		run.hero.artifacts.append("spyglass")
+	run.hero.mana = run.hero.max_mana()
+	run.map.add_object("artifact", Vector2i(2, 1), {"artifact": "iron_sword"})
+	run.move_hero(Vector2i(2, 1))
+	run.choose(0)
+	check_eq(run.hero.mana, run.hero.max_mana())
+	check_eq(run.hero.max_mana(), Spells.max_mana(run.hero.knowledge))
+
+
+func test_daily_effects() -> void:
+	var run := _mini_run()
+	run.hero.artifacts = ["golden_goose", "woodcutters_axe", "travelers_boots", "spyglass"]
+	var gold: int = run.resources["gold"]
+	run.end_day()
+	check_eq(run.resources["gold"] - gold, run.town_income()["gold"] + 500)
+	check_eq(run.resources["wood"], 1)
+	check_eq(run.hero.move_points, 1200)
+	check_eq(run.sight(), int(Economy.get_value("hero_sight")) + 3)
+
+
+func test_recruit_discount() -> void:
+	var run := _mini_run()
+	var base: int = UnitDB.get_type("levy").cost["gold"]
+	run.hero.artifacts = ["merchants_seal"]
+	check_eq(run.unit_cost("levy")["gold"], roundi(base * 0.85))
+	run.resources["gold"] = run.unit_cost("levy")["gold"] * 10
+	run.hero.pos = Vector2i(1, 0)
+	check(run.recruit(run.town_id, "levy", 10))
+	check_eq(run.resources["gold"], 0)
+
+
+func test_weekly_units() -> void:
+	var run := _mini_run()
+	run.hero.artifacts = ["horn_of_the_pack"]
+	for i in 7:
+		run.end_day()
+	check(run.hero.army.any(func(e): return e != null and e["unit"] == "wolf" and e["count"] == 6), "wolves joined")
+
+
+func test_battle_effects() -> void:
+	var h := Hero.new()
+	h.artifacts = ["banner_of_haste", "spellbinders_ring", "staff_of_embers", "mana_pearl", "grimoire_of_flame"]
+	var stats := h.battle_stats("bastion")
+	check(stats["spells"].has("fireball"), "granted spell")
+	var b := Battle.new()
+	b.setup([[{"unit": "halberdier", "count": 5}], [{"unit": "goblin", "count": 5}]], [stats, null], 1)
+	var mine: BattleStack = b.living(0)[0]
+	check_eq(mine.get_speed(), mine.type.speed + 1)
+	check_eq(b.spell_cost(0, "fireball"), int(Spells.get_def("fireball")["cost"]) - 3)
+	check_eq(b.spell_power(0, "fireball"), h.total_power() + 2)
+	check_eq(b.mana_regen[0], Spells.round_regen(h.total_knowledge()) + 2)
+
+
+func test_generated_map_has_artifacts_and_heirloom() -> void:
+	var mods := Meta.mods_for({"heirloom": 2}, 0)
+	var run := RunState.create(5, "bastion", mods)
+	var arts := run.map.objects_of_kind("artifact")
+	check_eq(arts.size(), 6)
+	var rar := {}
+	for o in arts:
+		var r: String = Artifacts.get_def(o.data["artifact"])["rarity"]
+		rar[r] = rar.get(r, 0) + 1
+	check_eq(rar, {"minor": 3, "major": 2, "relic": 1})
+	check_eq(run.hero.artifacts.size(), 2, "heirloom")
+	check_eq(Artifacts.get_def(run.hero.artifacts[0])["rarity"], "minor")
+	var again := RunState.create(5, "bastion", mods)
+	check_eq(again.hero.artifacts, run.hero.artifacts, "seeded")
+
+
+func test_save_round_trip() -> void:
+	var run := RunState.create(9)
+	run.hero.artifacts = ["lucky_coin", "oak_shield"]
+	run.found_artifacts = ["lucky_coin", "oak_shield", "spyglass"]
+	var back := RunSave.from_dict(RunSave.to_dict(run))
+	check_eq(back.hero.artifacts, run.hero.artifacts)
+	check_eq(back.found_artifacts, run.found_artifacts)

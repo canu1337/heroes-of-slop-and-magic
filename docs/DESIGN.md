@@ -172,6 +172,20 @@ Data in `data/spells.json`; logic in `Spells` (defs, numbers) and `Battle` (cast
 - Battle UI: Spells [B / LT] opens the spellbook; aim with mouse or cursor (purple outlines = valid
   targets, filled = affected hexes, preview shows damage/kills); right-click / B / Esc cancels.
 
+## 6c. Artifacts
+Data in `data/artifacts.json`, logic in `Artifacts` (defs, summing mods) + `Hero` (`total_attack()`
+etc., `daily_move()`, `all_spells()`, `battle_stats()`), effects applied in RunState / Battle.
+- HoMM2-style: up to 8 carried, all active, no body slots. Found with full slots: a choice
+  (RunState.choices, kind "artifact") to swap one (the old one stays on that tile) or leave it.
+- Rarities and placement per map: 3 minor (unguarded, near start), 2 major (guarded, mid-map),
+  1 relic (guarded, near the Warlord). Seeded on their own RNG; placed last in generation.
+- Effects: hero stats; movement; sight; daily resources; recruit gold discount; +speed for all
+  troops; mana per round; cheaper spells; +power for a school; granted spells; battle XP bonus;
+  creatures that join each week.
+- Score: an artifact's "value" counts as gathered the first time it is gained (found_artifacts).
+- Meta: Heirloom upgrade starts the run with a random minor artifact per tier (2 tiers).
+- The Warlord carries none yet (idea: give it the relic, so you face it if you skip it).
+
 ## 7. Content (v1)
 Two playable factions with 5 tiers each, plus neutrals and a Warlord army.
 - **Bastion** (order, steel and sunlight): Levy, Crossbowman, Halberdier, Outrider, Sunblade.

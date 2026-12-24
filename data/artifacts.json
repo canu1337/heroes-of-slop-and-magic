@@ -1,0 +1,38 @@
+{
+  "slots": 8,
+  "placement": {"minor": 3, "major": 2, "relic": 1},
+  "mod_keys": "attack, defense, power, knowledge (hero stats); move (per day); sight; income {res: n per day}; recruit_discount (gold, fraction); unit_speed (all your stacks in battle); mana_regen (per battle round); spell_discount (mana, min cost 1); school_power {school: n}; spells [ids, known while carried]; xp_bonus (fraction, battles); weekly_units {unit, count}",
+  "artifacts": [
+    {"id": "iron_sword", "name": "Iron Sword", "rarity": "minor", "value": 600, "mods": {"attack": 1}},
+    {"id": "oak_shield", "name": "Oak Shield", "rarity": "minor", "value": 600, "mods": {"defense": 1}},
+    {"id": "apprentice_wand", "name": "Apprentice's Wand", "rarity": "minor", "value": 600, "mods": {"power": 1}},
+    {"id": "candle_of_study", "name": "Candle of Study", "rarity": "minor", "value": 600, "mods": {"knowledge": 1}},
+    {"id": "lucky_coin", "name": "Lucky Coin", "rarity": "minor", "value": 800, "mods": {"income": {"gold": 200}}},
+    {"id": "woodcutters_axe", "name": "Woodcutter's Axe", "rarity": "minor", "value": 800, "mods": {"income": {"wood": 1}}},
+    {"id": "miners_pick", "name": "Miner's Pick", "rarity": "minor", "value": 800, "mods": {"income": {"ore": 1}}},
+    {"id": "travelers_boots", "name": "Traveler's Boots", "rarity": "minor", "value": 700, "mods": {"move": 200}},
+    {"id": "spyglass", "name": "Spyglass", "rarity": "minor", "value": 500, "mods": {"sight": 3}},
+    {"id": "scholars_lens", "name": "Scholar's Lens", "rarity": "minor", "value": 700, "mods": {"xp_bonus": 0.25}},
+    {"id": "mana_pearl", "name": "Mana Pearl", "rarity": "minor", "value": 700, "mods": {"mana_regen": 2}},
+
+    {"id": "sword_of_valor", "name": "Sword of Valor", "rarity": "major", "value": 1800, "mods": {"attack": 3}},
+    {"id": "lion_shield", "name": "Lion Shield", "rarity": "major", "value": 1800, "mods": {"defense": 3}},
+    {"id": "staff_of_embers", "name": "Staff of Embers", "rarity": "major", "value": 1800, "mods": {"power": 1, "school_power": {"blast": 2}}},
+    {"id": "tome_of_lore", "name": "Tome of Lore", "rarity": "major", "value": 1800, "mods": {"knowledge": 3}},
+    {"id": "merchants_seal", "name": "Merchant's Seal", "rarity": "major", "value": 2000, "mods": {"recruit_discount": 0.15}},
+    {"id": "golden_goose", "name": "Golden Goose", "rarity": "major", "value": 2200, "mods": {"income": {"gold": 500}}},
+    {"id": "crystal_prism", "name": "Crystal Prism", "rarity": "major", "value": 2000, "mods": {"income": {"crystal": 1, "ichor": 1}}},
+    {"id": "banner_of_haste", "name": "Banner of Haste", "rarity": "major", "value": 2400, "mods": {"unit_speed": 1}},
+    {"id": "spellbinders_ring", "name": "Spellbinder's Ring", "rarity": "major", "value": 2000, "mods": {"spell_discount": 3}},
+    {"id": "horn_of_the_pack", "name": "Horn of the Pack", "rarity": "major", "value": 2000, "mods": {"weekly_units": {"unit": "wolf", "count": 6}}},
+    {"id": "grimoire_of_flame", "name": "Grimoire of Flame", "rarity": "major", "value": 1800, "mods": {"spells": ["fireball"]}},
+    {"id": "bone_lantern", "name": "Bone Lantern", "rarity": "major", "value": 1800, "mods": {"spells": ["raise_dead"], "school_power": {"necromancy": 1}}},
+
+    {"id": "crown_of_command", "name": "Crown of Command", "rarity": "relic", "value": 5000, "mods": {"attack": 3, "defense": 3}},
+    {"id": "archmage_staff", "name": "Archmage's Staff", "rarity": "relic", "value": 5000, "mods": {"power": 3, "knowledge": 2}},
+    {"id": "endless_purse", "name": "Endless Purse", "rarity": "relic", "value": 5000, "mods": {"income": {"gold": 1000}}},
+    {"id": "seven_league_boots", "name": "Seven-League Boots", "rarity": "relic", "value": 4500, "mods": {"move": 600, "sight": 2}},
+    {"id": "war_drums", "name": "War Drums of the Old King", "rarity": "relic", "value": 5500, "mods": {"unit_speed": 2, "attack": 1}},
+    {"id": "orb_of_storms", "name": "Orb of Storms", "rarity": "relic", "value": 5000, "mods": {"spells": ["chain_lightning"], "mana_regen": 3}}
+  ]
+}

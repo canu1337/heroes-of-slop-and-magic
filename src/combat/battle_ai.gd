@@ -133,7 +133,7 @@ static func choose_cast(b: Battle) -> Dictionary:
 	var best: Dictionary = {}
 	var best_score := 0.0
 	for id in b.spells[side]:
-		var cost := float(Spells.get_def(id)["cost"])
+		var cost := float(b.spell_cost(side, id))
 		for t in b.spell_targets(side, id):
 			var v := spell_value(b, side, id, t) - cost * MANA_VALUE
 			if v > best_score:

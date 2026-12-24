@@ -16,6 +16,7 @@ const ROCK := Color("#6e6a60")
 const ROCK_DARK := Color("#4a4740")
 const TEXT := Color("#f0ead6")
 const SPELL := Color("#b88cff")
+const RARITY := {"minor": Color("#9ad0ff"), "major": Color("#ffd24a"), "relic": Color("#ff7ad0")}
 const SCHOOL := {"blast": Color("#ff8a4a"), "enchant": Color("#6ac8ff"), "invocation": Color("#8ae07a"), "necromancy": Color("#c890ff")}
 const TEXT_DIM := Color("#b0a890")
 const SIDE := [Color("#4a7bd1"), Color("#c8553d")]
