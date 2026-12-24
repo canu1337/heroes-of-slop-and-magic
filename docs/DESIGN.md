@@ -88,14 +88,26 @@ Spent in a hub between runs with **Renown**:
 - **Quick combat**: auto-resolve fights from the map (planned with the map).
 - No pre-battle deployment phase: slot order in the army screen decides placement.
 
-## 4. Adventure Map (planned)
-- Tile grid with terrain cost (road < grass < rough < swamp), impassable terrain.
-- Hero movement points per day, derived from slowest unit + bonuses.
-- Objects: resource piles, mines (daily income), neutral stacks, shrines (+stat),
-  creature dwellings, treasure chests (gold or XP), the player town, the Warlord's fortress.
-- Fog of war.
-- Procedural generation from a seed: zones around the player start getting harder
-  toward the Warlord.
+## 4. Adventure Map
+- 36×36 square tiles, 8-direction movement. A step costs the terrain cost of the tile left:
+  road 65, grass 100, dirt 125, sand/snow 150, swamp 175; diagonals ×1.41. Water, forests,
+  mountains and rocks block. Hero: 1500 move points per day, sight radius 6, fog of war.
+- **Guard zones**: a monster controls its tile and the 8 around it. Entering the zone starts
+  the fight; paths can't pass through a zone (only end in it, or on the monster).
+- Objects: resource piles and chests (picked up in passing), mines (flagged in passing, daily
+  income), shrines (+1 attack/defense, once), creature dwellings (recruit, weekly growth),
+  the player's town (recruit), the Warlord's fortress (assault = final battle).
+- Weekly: town and dwelling growth, neutral monsters grow by 10%.
+- Generation (`MapGenerator`): noise terrain + obstacles, start bottom-left, fortress top-right,
+  road network (spanning tree over hubs + one loop), sealed pockets filled, then objects placed
+  by difficulty = path distance from start. Guards on the main road and next to valuable objects.
+  Monster strength 300 → 9500 gold value along a d^2.2 curve.
+- Warlord army = rival faction, `warlord_strength` (0.75) × weeks × full growth.
+  Tuned with `tools/run_bot.gd`: a greedy bot wins ~40% at 0.75; a person should do clearly better.
+- Hero XP = half the value of enemies killed; levels at 1000, 3000, 6000...; +1 attack/defense alternating.
+- Map screen: click a tile to preview the path (green = today, red = later), click again to go.
+  Gamepad: stick/d-pad cursor, A preview/go, B clear, right stick scroll, Y end day, X town.
+  Encounters offer Fight (battle screen) or Quick combat (AI vs AI).
 
 ## 5. Town & Economy (planned)
 - Resources: **gold, wood, ore, crystal, ichor**.
@@ -127,7 +139,7 @@ Unit stats live in `data/units.json`.
 1. ✅ Design doc, project skeleton
 2. ✅ Hex combat logic + AI + tests (balance is preliminary: see sim tools)
 3. ✅ Battle screen (placeholder art), playable against AI
-4. Adventure map logic + generation + screen
+4. ✅ Adventure map logic + generation + screen
 5. Town & economy
 6. Run loop: time limit, Warlord, scoring
 7. Meta hub

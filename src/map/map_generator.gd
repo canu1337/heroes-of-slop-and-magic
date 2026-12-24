@@ -9,6 +9,8 @@ extends RefCounted
 ##     dwellings, guards on the main road, guards next to valuable objects, wandering monsters.
 
 const SIZE := 36
+## Warlord army = this x (weeks of full faction growth).
+static var warlord_strength := 0.75
 const HUBS := 5
 const MONSTER_VALUE_MIN := 300.0
 const MONSTER_VALUE_MAX := 9500.0
@@ -378,10 +380,10 @@ static func _starting_army(faction: String) -> Array:
 	return [{"unit": ids[0], "count": 18}, {"unit": ids[1], "count": 6}, null, null, null]
 
 
-## The Warlord's army: the rival faction, about 1.6x three weeks of full growth.
+## The Warlord's army: the rival faction, warlord_strength x the run's weeks of full growth.
 static func _warlord_army(run: RunState) -> Array:
 	var weeks := run.day_limit / 7.0
 	var army := []
 	for id in UnitDB.ids_for_faction(_other_faction(run.faction)):
-		army.append({"unit": id, "count": maxi(1, roundi(UnitDB.get_type(id).growth * weeks * 1.6))})
+		army.append({"unit": id, "count": maxi(1, roundi(UnitDB.get_type(id).growth * weeks * warlord_strength))})
 	return army

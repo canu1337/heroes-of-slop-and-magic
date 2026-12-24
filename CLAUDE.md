@@ -11,10 +11,15 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Fails on any test failure or GDScript error.
 - `./sim.sh <army> vs <army> [n=200]` — AI-vs-AI battle sim. Army = `unit:count,unit:count`.
 - `tools/tier_sweep.sh` — Bastion vs Mire, same tier, equal gold (`N=60` env for fewer runs).
+- `godot --headless --path . --script res://tools/map_preview.gd -- /abs/out.png SEED` renders a generated map.
+- `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [verbose]` plays N runs with a bot.
 - Screenshots render off-screen with Xvfb (installed):
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
   `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
+  Those are for the standalone battle scene (`godot --path . res://scenes/battle_screen.tscn -- ...`).
+  The main scene (Game) takes `--seed=N --screenshot=PATH "--script=click:x,y|key:E|pad:A|wait:1|shot:PATH"`
+  to drive the whole game with real input events (map tiles in tile coords).
 - Prefer `--click` / pushed input events over calling handlers directly when verifying input:
   a root Control with the default mouse filter once swallowed all field clicks while code-level checks passed.
 
@@ -22,8 +27,10 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).
 - `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
-- `src/ui/` — `BattleScreen` (scenes/battle_screen.tscn, the current main scene; dev mode rolls random
-  battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
+- `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`.
+- `src/run/` — `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
+- `src/ui/` — `Game` (scenes/game.tscn, main scene: map <-> battle), `MapScreen`/`MapView`, `RecruitDialog`,
+  `Dialog`, `UiKit`, `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.
