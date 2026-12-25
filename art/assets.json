@@ -1,0 +1,40 @@
+{
+  "notes": "Art sources for tools/art/art.py. 'style' is prepended to every unit prompt; 'background' appended. Refs are image paths (relative to the repo) sent as reference images. picked/<id>.png is the chosen raw image; 'out' is the processed game texture. See docs/ART.md.",
+  "style": "Studio product photo of a single classic plastic toy soldier figure, 'army men' style: the whole figure is molded in ONE solid color of soft semi-matte plastic, with no paint at all. Crisp molded details, slightly rounded edges, subtle mold seam, soft specular highlights showing the plastic sheen. The figure stands on a small flat oval plastic base of the same color. Fantasy medieval theme, toy proportions (slightly chunky, readable silhouette). Full figure in frame, centered, three-quarter side view facing RIGHT, camera at a slight high angle. Soft studio light from the upper left.",
+  "background": "Plain solid flat pure magenta background (#FF00FF), evenly lit, no shadow on the background, no floor, no text, no other objects.",
+  "colors": {
+    "bastion": "royal blue plastic",
+    "mire": "olive green plastic",
+    "neutral": "classic tan / sand-colored plastic",
+    "summon_spirit": "translucent pale cyan plastic, slightly see-through",
+    "summon_fire": "translucent orange-red plastic, slightly see-through",
+    "summon_earth": "speckled grey stone-colored plastic",
+    "summon_bone": "off-white bone-colored plastic"
+  },
+  "assets": {
+    "style_anchor": {
+      "kind": "sheet", "size": "1536x1024", "no_style": true,
+      "prompt": "Studio product photo of three classic plastic toy soldier figures, 'army men' style, standing side by side on a plain solid flat pure magenta background (#FF00FF). Each figure is molded in ONE solid color of soft semi-matte plastic with no paint, crisp molded details, soft specular highlights, a small flat oval base. Fantasy medieval theme, slightly chunky toy proportions, each in three-quarter side view facing right. Left: a royal blue plastic peasant militia man with a pitchfork. Middle: a royal blue plastic crossbowman aiming. Right: an olive green plastic small swamp imp with a crooked dagger. Soft studio light from the upper left, no shadow on the background, no text."
+    },
+    "levy": {"kind": "unit", "color": "bastion", "prompt": "A peasant militia man in a padded tunic and simple cap, holding a pitchfork forward, determined stance."},
+    "crossbowman": {"kind": "unit", "color": "bastion", "prompt": "A crossbowman in a kettle helmet and gambeson, aiming a crossbow to the right, quiver on the hip."},
+    "halberdier": {"kind": "unit", "color": "bastion", "prompt": "An armored halberdier in a sallet helmet and breastplate, holding a tall halberd diagonally, braced stance."},
+    "outrider": {"kind": "unit", "color": "bastion", "prompt": "A mounted knight-scout on a galloping horse, rider and horse molded as one piece, light armor, lance couched forward."},
+    "sunblade": {"kind": "unit", "color": "bastion", "prompt": "A tall heroic paladin in ornate plate armor with a sun emblem on the chest and a winged helmet, raising a great two-handed sword."},
+    "bog_imp": {"kind": "unit", "color": "mire", "prompt": "A small hunched swamp imp with big ears, warty skin and a crooked dagger, mischievous crouch."},
+    "spitter": {"kind": "unit", "color": "mire", "prompt": "A toad-like swamp creature standing upright with a swollen throat sac, mouth open as if spitting, small arms."},
+    "mudhulk": {"kind": "unit", "color": "mire", "prompt": "A hulking lumpy mud golem with huge fists, moss and roots molded on its shoulders, heavy stance."},
+    "marsh_wyrm": {"kind": "unit", "color": "mire", "prompt": "A winged swamp dragon in flight, bat-like wings spread, long tail, attached to the base by a clear-looking thin plastic stand (same color)."},
+    "rot_hydra": {"kind": "unit", "color": "mire", "prompt": "A three-headed swamp hydra with long snake necks rising from a squat body, mouths open, dripping molded slime."},
+    "goblin": {"kind": "unit", "color": "neutral", "prompt": "A scrawny goblin raider with a spiked club and a round wooden shield, sneering."},
+    "wolf": {"kind": "unit", "color": "neutral", "prompt": "A snarling wolf, mid-stride, head low, fur molded in ridges."},
+    "bandit": {"kind": "unit", "color": "neutral", "prompt": "A hooded bandit with a scarf over the face, short sword and a loot sack on the back."},
+    "harpy": {"kind": "unit", "color": "neutral", "prompt": "A harpy with feathered wings spread and talons forward, swooping, attached to the base by a thin plastic stand."},
+    "ogre": {"kind": "unit", "color": "neutral", "prompt": "A big-bellied ogre with a tree-trunk club over the shoulder, crude belt and loincloth."},
+    "troll": {"kind": "unit", "color": "neutral", "prompt": "A tall lanky troll with long arms, a stone hammer and a hunched back, tusks."},
+    "spirit_wolf": {"kind": "unit", "color": "summon_spirit", "prompt": "A ghostly spirit wolf leaping, wisps trailing from its tail and legs."},
+    "fire_elemental": {"kind": "unit", "color": "summon_fire", "prompt": "A humanoid fire elemental made of flames, arms raised, flame shapes molded upward."},
+    "earth_elemental": {"kind": "unit", "color": "summon_earth", "prompt": "A blocky earth elemental made of stacked boulders with glowing cracks, fists raised."},
+    "skeleton": {"kind": "unit", "color": "summon_bone", "prompt": "A skeleton warrior with a rusty sword and a broken round shield, jaw open."}
+  }
+}

@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Art pipeline: generate sprites with Meta's Muse Image 2, pick candidates, cut them out.
+
+  tools/art/art.py gen ID [ID...] [--n 2] [--extra "more prompt"] [--ref path.png ...] [--no-anchor]
+  tools/art/art.py sheet ID [ID...]          contact sheet of raw candidates -> art/raw/_sheet.png
+  tools/art/art.py pick ID N|path            choose a raw candidate -> art/picked/ID.png
+  tools/art/art.py process ID [ID...]|all    picked -> cut out, trimmed, resized -> assets/...
+  tools/art/art.py spend                     images generated so far and their cost
+
+Assets and prompts live in art/assets.json. Raw images: art/raw/<id>/ (git-ignored).
+API key: $MODEL_API_KEY (or $META_API_KEY), else the file ~/.config/heroes-of-slop/model_api_key.
+The key is never printed or written anywhere. Spending is capped by $ART_BUDGET_USD (default 5).
+"""
+import argparse, base64, datetime, hashlib, json, os, shutil, sys
+from pathlib import Path
+
+import numpy as np
+import requests
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2]
+ART = ROOT / "art"
+RAW = ART / "raw"
+PICKED = ART / "picked"
+API = "https://api.meta.ai/v1"
+MODEL = "muse-image-2.0"
+PRICE = 0.01  # USD per generated image (dev.meta.ai/docs/pricing-rate-limits, 2026-12)
+OUT_DIRS = {"unit": "assets/units", "sheet": "assets/misc", "tile": "assets/tiles", "ui": "assets/ui", "object": "assets/objects"}
+UNIT_HEIGHT = 256  # processed unit sprite height in px (the game scales down)
+
+
+def load_assets() -> dict:
+    return json.loads((ART / "assets.json").read_text())
+
+
+def api_key() -> str:
+    k = os.environ.get("MODEL_API_KEY") or os.environ.get("META_API_KEY")
+    if not k:
+        f = Path.home() / ".config/heroes-of-slop/model_api_key"
+        if f.exists():
+            k = f.read_text().strip()
+    if not k:
+        sys.exit("No API key: set MODEL_API_KEY or write it to ~/.config/heroes-of-slop/model_api_key")
+    return k
+
+
+# --- spending ----------------------------------------------------------------------
+
+def spend_file() -> Path:
+    return RAW / "spend.json"
+
+
+def spent() -> int:
+    f = spend_file()
+    return json.loads(f.read_text())["images"] if f.exists() else 0
+
+
+def add_spent(n: int) -> None:
+    RAW.mkdir(parents=True, exist_ok=True)
+    spend_file().write_text(json.dumps({"images": spent() + n}))
+
+
+def check_budget(n: int) -> None:
+    budget = float(os.environ.get("ART_BUDGET_USD", "5"))
+    if (spent() + n) * PRICE > budget + 1e-9:
+        sys.exit(f"Budget: {spent()} images (${spent() * PRICE:.2f}) + {n} would exceed ${budget:.2f} (ART_BUDGET_USD)")
+
+
+# --- API ---------------------------------------------------------------------------
+
+def upload(path: Path, headers: dict) -> str:
+    """Uploads a reference image once; file ids are cached by content hash."""
+    cache_f = RAW / "file_ids.json"
+    cache = json.loads(cache_f.read_text()) if cache_f.exists() else {}
+    h = hashlib.sha256(path.read_bytes()).hexdigest()
+    if h in cache:
+        return cache[h]
+    with path.open("rb") as f:
+        r = requests.post(f"{API}/files", headers=headers, data={"purpose": "user_data"}, files={"file": f}, timeout=120)
+    r.raise_for_status()
+    cache[h] = r.json()["id"]
+    RAW.mkdir(parents=True, exist_ok=True)
+    cache_f.write_text(json.dumps(cache, indent=1))
+    return cache[h]
+
+
+def build_prompt(data: dict, aid: str, extra: str, with_anchor: bool) -> str:
+    a = data["assets"][aid]
+    if a.get("no_style"):
+        p = a["prompt"]
+    else:
+        color = data["colors"].get(a.get("color", ""), "")
+        p = data["style"] + f" The figure is molded in {color}." + " Subject: " + a["prompt"]
+        if with_anchor:
+            p += " Match the plastic material, lighting, camera angle, base and overall look of @Image1 exactly, but show only this one figure."
+        p += " " + data["background"]
+    if extra:
+        p += " " + extra
+    return p
+
+
+def gen(ids: list, n: int, extra: str, refs: list, use_anchor: bool) -> None:
+    data = load_assets()
+    for aid in ids:
+        if aid not in data["assets"]:
+            sys.exit(f"unknown asset {aid}")
+    check_budget(n * len(ids))
+    headers = {"Authorization": f"Bearer {api_key()}"}
+    anchor = PICKED / "style_anchor.png"
+    for aid in ids:
+        a = data["assets"][aid]
+        ref_paths = [Path(r) if Path(r).is_absolute() else ROOT / r for r in refs]
+        with_anchor = use_anchor and not a.get("no_style") and anchor.exists()
+        if with_anchor:
+            ref_paths.insert(0, anchor)
+        prompt = build_prompt(data, aid, extra, with_anchor)
+        body = {"model": MODEL, "prompt": prompt, "size": a.get("size", "1024x1024"), "n": n, "output_format": "png"}
+        if ref_paths:
+            body["images"] = [{"file_id": upload(p, headers)} for p in ref_paths]
+        r = requests.post(f"{API}/images/generations", headers=headers, json=body, timeout=600)
+        if r.status_code != 200:
+            print(f"{aid}: HTTP {r.status_code}: {r.text[:500]}")
+            continue
+        out = r.json()["data"]
+        add_spent(len(out))
+        d = RAW / aid
+        d.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        for k, item in enumerate(out):
+            f = d / f"{stamp}_{k}.png"
+            f.write_bytes(base64.b64decode(item["b64_json"]))
+            print(f"{aid}: {f.relative_to(ROOT)}")
+        with (d / "log.jsonl").open("a") as lf:
+            lf.write(json.dumps({"time": stamp, "prompt": prompt, "refs": [str(p.relative_to(ROOT)) for p in ref_paths], "n": len(out)}) + "\n")
+    print(f"spent: {spent()} images, ${spent() * PRICE:.2f}")
+
+
+# --- review ------------------------------------------------------------------------
+
+def candidates(aid: str) -> list:
+    d = RAW / aid
+    return sorted(d.glob("*.png")) if d.exists() else []
+
+
+def sheet(ids: list) -> None:
+    thumbs = []
+    for aid in ids:
+        for i, f in enumerate(candidates(aid)):
+            im = Image.open(f).convert("RGB")
+            im.thumbnail((300, 300))
+            thumbs.append((f"{aid} #{i}", im))
+    if not thumbs:
+        sys.exit("no candidates")
+    cols = min(4, len(thumbs))
+    rows = (len(thumbs) + cols - 1) // cols
+    W, H = 310, 330
+    s = Image.new("RGB", (cols * W, rows * H), (30, 30, 30))
+    dr = ImageDraw.Draw(s)
+    for k, (label, im) in enumerate(thumbs):
+        x, y = (k % cols) * W + 5, (k // cols) * H + 5
+        s.paste(im, (x, y + 20))
+        dr.text((x, y + 3), label, fill=(255, 255, 255))
+    out = RAW / "_sheet.png"
+    s.save(out)
+    print(out)
+
+
+def pick(aid: str, which: str) -> None:
+    src = Path(which) if not which.isdigit() else candidates(aid)[int(which)]
+    PICKED.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, PICKED / f"{aid}.png")
+    print(f"picked {src.name} -> art/picked/{aid}.png")
+
+
+# --- processing ----------------------------------------------------------------------
+
+def cut_out(im: Image.Image) -> Image.Image:
+    """Keys out the magenta background: alpha from how magenta a pixel is (min(R,B) - G),
+    then un-mixes the background colour from edge pixels and trims to the figure."""
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    m = np.minimum(r, b) - g  # ~255 on pure magenta, <= ~30 on blue / green / tan / white plastic
+    # m mixes linearly between the plastic's value and pure magenta's 255, so alpha follows from
+    # the plastic's typical m (median over clearly-solid pixels; ~-70 olive, ~0 white).
+    solid = m < 20
+    m_fg = float(np.median(m[solid])) if solid.any() else 0.0
+    m_fg = min(m_fg, 0.0)
+    lo = 20.0
+    alpha = np.clip((255.0 - m) / (255.0 - m_fg), 0.0, 1.0)
+    alpha[m > 200] = 0.0  # background, including its soft shadows
+    # Un-mix: c = a*fg + (1-a)*bg  ->  fg = (c - (1-a)*bg) / a, with bg = the local magenta.
+    bg = np.array([255.0, 0.0, 255.0], np.float32)
+    safe = np.maximum(alpha, 0.05)[..., None]
+    fg = np.clip((a - (1.0 - alpha[..., None]) * bg) / safe, 0, 255)
+    fg = np.where(alpha[..., None] > 0.98, a, fg)
+    # Despill: no remaining pixel may be more magenta than the plastic itself.
+    spill = np.maximum(0.0, np.minimum(fg[..., 0], fg[..., 2]) - fg[..., 1] - lo)
+    fg[..., 0] -= spill * (fg[..., 0] >= fg[..., 2])
+    fg[..., 2] -= spill * (fg[..., 2] > fg[..., 0])
+    rgba = np.dstack([fg, alpha * 255.0]).astype(np.uint8)
+    out = Image.fromarray(rgba, "RGBA")
+    # Drop tiny specks: keep pixels with alpha > 0 only inside the main bounding box.
+    bbox = Image.fromarray((alpha > 0.5).astype(np.uint8) * 255).getbbox()
+    if bbox:
+        pad = 4
+        bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad), min(out.width, bbox[2] + pad), min(out.height, bbox[3] + pad))
+        out = out.crop(bbox)
+    return out
+
+
+def process(ids: list) -> None:
+    data = load_assets()
+    if ids == ["all"]:
+        ids = [p.stem for p in sorted(PICKED.glob("*.png"))]
+    for aid in ids:
+        src = PICKED / f"{aid}.png"
+        if not src.exists():
+            print(f"{aid}: not picked yet")
+            continue
+        a = data["assets"].get(aid, {"kind": "misc"})
+        kind = a.get("kind", "misc")
+        im = Image.open(src)
+        if kind in ("unit", "object"):
+            im = cut_out(im)
+            h = a.get("height", UNIT_HEIGHT)
+            im = im.resize((max(1, round(im.width * h / im.height)), h), Image.LANCZOS)
+        out = ROOT / OUT_DIRS.get(kind, "assets/misc") / f"{aid}.png"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        im.save(out)
+        print(f"{aid}: {out.relative_to(ROOT)} {im.size}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    g = sub.add_parser("gen"); g.add_argument("ids", nargs="+"); g.add_argument("--n", type=int, default=2)
+    g.add_argument("--extra", default=""); g.add_argument("--ref", action="append", default=[])
+    g.add_argument("--no-anchor", action="store_true")
+    s = sub.add_parser("sheet"); s.add_argument("ids", nargs="+")
+    k = sub.add_parser("pick"); k.add_argument("id"); k.add_argument("which")
+    c = sub.add_parser("process"); c.add_argument("ids", nargs="+")
+    sub.add_parser("spend")
+    args = p.parse_args()
+    if args.cmd == "gen":
+        gen(args.ids, args.n, args.extra, args.ref, not args.no_anchor)
+    elif args.cmd == "sheet":
+        sheet(args.ids)
+    elif args.cmd == "pick":
+        pick(args.id, args.which)
+    elif args.cmd == "process":
+        process(args.ids)
+    elif args.cmd == "spend":
+        print(f"{spent()} images, ${spent() * PRICE:.2f}")
+
+
+if __name__ == "__main__":
+    main()
