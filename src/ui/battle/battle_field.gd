@@ -82,6 +82,7 @@ func sync_tokens() -> void:
 		tok.shown_count = s.count
 		tok.visible = s.is_alive()
 		tok.modulate.a = 1.0
+		tok.reset_pose()
 		tok.active = battle.current == s
 		tok.queue_redraw()
 

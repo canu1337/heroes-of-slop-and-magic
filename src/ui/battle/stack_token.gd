@@ -1,7 +1,8 @@
 class_name StackToken
 extends Node2D
-## Side-view placeholder figure for a battle stack, standing on its hex.
-## Origin = hex centre. Real sprites will replace _draw_figure() with the same footprint.
+## A battle stack drawn as a painted plastic toy figure (UnitSprites) on a team-coloured disc,
+## standing on its hex; falls back to a vector placeholder when a unit has no sprite.
+## Origin = hex centre. Toy-like motion: hops while walking, tilts into attacks, topples when killed.
 
 const FOOT_Y := 16.0
 
@@ -16,6 +17,8 @@ var shown_count := 0
 var _pulse := 0.0
 var _lunge := Vector2.ZERO
 var _flash := 0.0
+var _hop := 0.0     # px above the ground while hopping along a path
+var _tilt := 0.0    # radians, leaning forward (attack) or falling over (death)
 
 
 func setup(p_stack: BattleStack, p_radius: float) -> void:
@@ -38,7 +41,7 @@ func _draw() -> void:
 	var side_col: Color = Palette.SIDE[stack.side]
 	var dark: Color = Palette.SIDE_DARK[stack.side]
 	var lift := 10.0 if stack.type.is_flying() else 0.0
-	var o := _lunge + Vector2(0, -lift)
+	var o := _lunge + Vector2(0, -lift - _hop)
 
 	# Ground ring / shadow
 	var ring_col := Color(0, 0, 0, 0.35)
@@ -49,6 +52,9 @@ func _draw() -> void:
 	elif hovered:
 		ring_col = Palette.HOVER
 	_draw_ellipse(Vector2(0, FOOT_Y), Vector2(radius * 0.62, radius * 0.24), Color(0, 0, 0, 0.35))
+	# Team disc: the side's colour, like a coloured stand under a toy.
+	_draw_ellipse(Vector2(0, FOOT_Y - 1), Vector2(radius * 0.56, radius * 0.2), Color(dark, 0.9))
+	_draw_ellipse_outline(Vector2(0, FOOT_Y - 1), Vector2(radius * 0.56, radius * 0.2), side_col.lightened(0.2), 2.0)
 	if active or targeted or hovered:
 		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.66, radius * 0.27), ring_col, 2.5)
 
@@ -77,6 +83,21 @@ func _draw() -> void:
 
 
 func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
+	var tex := UnitSprites.get_texture(stack.type.id)
+	if tex == null:
+		_draw_placeholder(o, col, dark)
+		return
+	var size := UnitSprites.figure_size(tex, stack.type.tier, radius * 1.75, radius * 2.3)
+	var f := facing()
+	var feet := o + Vector2(0, FOOT_Y + 2)
+	# Pivot at the feet: flip to face the enemy, lean by _tilt (positive = forward).
+	draw_set_transform(feet, _tilt * f, Vector2(f, 1))
+	var tint := Color.WHITE.lerp(Color(2.2, 2.2, 2.2), _flash)
+	draw_texture_rect(tex, Rect2(Vector2(-size.x / 2, -size.y), size), false, tint)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_placeholder(o: Vector2, col: Color, dark: Color) -> void:
 	var t := stack.type
 	var body_h := 18.0 + t.tier * 6.0
 	var body_w := 16.0 + t.tier * 3.0
@@ -144,9 +165,20 @@ func move_along(points: Array[Vector2], per_step: float) -> void:
 		position = points[-1]
 		return
 	var tw := create_tween()
-	for p in points.slice(1):
-		tw.tween_property(self, "position", p, per_step)
+	for i in range(1, points.size()):
+		var a: Vector2 = points[i - 1]
+		var b: Vector2 = points[i]
+		tw.tween_method(func(t: float) -> void: _step(a, b, t), 0.0, 1.0, per_step)
 	await tw.finished
+	_hop = 0.0
+	queue_redraw()
+
+
+## One hop from a to b: a small arc, like a toy picked up and set down on the next hex.
+func _step(a: Vector2, b: Vector2, t: float) -> void:
+	position = a.lerp(b, t)
+	_hop = sin(t * PI) * radius * 0.22
+	queue_redraw()
 
 
 func lunge_toward(target: Vector2, duration: float) -> void:
@@ -155,7 +187,9 @@ func lunge_toward(target: Vector2, duration: float) -> void:
 	var dir := (target - position).normalized() * radius * 0.4
 	var tw := create_tween()
 	tw.tween_method(_set_lunge, Vector2.ZERO, dir, duration * 0.5)
+	tw.parallel().tween_method(_set_tilt, 0.0, 0.25, duration * 0.5)
 	tw.tween_method(_set_lunge, dir, Vector2.ZERO, duration * 0.5)
+	tw.parallel().tween_method(_set_tilt, 0.25, 0.0, duration * 0.5)
 	await tw.finished
 
 
@@ -170,10 +204,25 @@ func fade_out(duration: float) -> void:
 	if duration <= 0.0:
 		visible = false
 		return
+	# Topple backwards like a knocked-over toy, then fade.
 	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, duration)
+	tw.tween_method(_set_tilt, 0.0, -PI / 2, duration * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "modulate:a", 0.0, duration * 0.4)
 	await tw.finished
 	visible = false
+
+
+## Back to standing upright (after playback is skipped or snapped to the logic state).
+func reset_pose() -> void:
+	_hop = 0.0
+	_tilt = 0.0
+	_lunge = Vector2.ZERO
+	queue_redraw()
+
+
+func _set_tilt(v: float) -> void:
+	_tilt = v
+	queue_redraw()
 
 
 func _set_lunge(v: Vector2) -> void:

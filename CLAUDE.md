@@ -37,6 +37,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - Prefer `--click` / pushed input events over calling handlers directly when verifying input:
   a root Control with the default mouse filter once swallowed all field clicks while code-level checks passed.
 
+- Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
+
 ## Architecture
 - `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).
 - `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log, hero spells via Act.CAST),
@@ -50,7 +52,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
 - `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
-  (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (side-view placeholder figure),
+  (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (assets/units/*.png),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.

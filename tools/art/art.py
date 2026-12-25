@@ -90,9 +90,9 @@ def build_prompt(data: dict, aid: str, extra: str, with_anchor: bool) -> str:
         p = a["prompt"]
     else:
         color = data["colors"].get(a.get("color", ""), "")
-        p = data["style"] + f" The figure is molded in {color}." + " Subject: " + a["prompt"]
+        p = data["style"] + " " + color + " Subject: " + a["prompt"]
         if with_anchor:
-            p += " Match the plastic material, lighting, camera angle, base and overall look of @Image1 exactly, but show only this one figure."
+            p += " Match the plastic material, paint style, lighting, camera angle and overall look of @Image1 exactly, but show only this one figure, with no base."
         p += " " + data["background"]
     if extra:
         p += " " + extra
@@ -117,7 +117,9 @@ def gen(ids: list, n: int, extra: str, refs: list, use_anchor: bool) -> None:
         body = {"model": MODEL, "prompt": prompt, "size": a.get("size", "1024x1024"), "n": n, "output_format": "png"}
         if ref_paths:
             body["images"] = [{"file_id": upload(p, headers)} for p in ref_paths]
-        r = requests.post(f"{API}/images/generations", headers=headers, json=body, timeout=600)
+        # Reference images are only accepted by the edits endpoint (generations rejects `images`).
+        endpoint = "images/edits" if ref_paths else "images/generations"
+        r = requests.post(f"{API}/{endpoint}", headers=headers, json=body, timeout=600)
         if r.status_code != 200:
             print(f"{aid}: HTTP {r.status_code}: {r.text[:500]}")
             continue
@@ -193,10 +195,10 @@ def cut_out(im: Image.Image) -> Image.Image:
     fg = np.clip((a - (1.0 - alpha[..., None]) * bg) / safe, 0, 255)
     fg = np.where(alpha[..., None] > 0.98, a, fg)
     # Despill: no remaining pixel may be more magenta than the plastic itself.
-    lo = max(m_fg, 0.0) + 20.0
+    lo = max(m_fg, 0.0) + 4.0  # greys must stay grey (the wolf picked up a pink cast at 20)
     spill = np.maximum(0.0, np.minimum(fg[..., 0], fg[..., 2]) - fg[..., 1] - lo)
-    fg[..., 0] -= spill * (fg[..., 0] >= fg[..., 2])
-    fg[..., 2] -= spill * (fg[..., 2] > fg[..., 0])
+    fg[..., 0] -= spill  # lower both magenta channels: lowering one left greys mauve
+    fg[..., 2] -= spill
     rgba = np.dstack([fg, alpha * 255.0]).astype(np.uint8)
     out = Image.fromarray(rgba, "RGBA")
     bbox = Image.fromarray((alpha > 0.5).astype(np.uint8) * 255).getbbox()
@@ -218,6 +220,8 @@ def process(ids: list) -> None:
             continue
         a = data["assets"].get(aid, {"kind": "misc"})
         kind = a.get("kind", "misc")
+        if kind == "sheet":
+            continue  # style references stay in art/picked, not in the game
         im = Image.open(src)
         if kind in ("unit", "object"):
             im = cut_out(im)
