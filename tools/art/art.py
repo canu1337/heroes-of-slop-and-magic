@@ -175,31 +175,30 @@ def pick(aid: str, which: str) -> None:
 # --- processing ----------------------------------------------------------------------
 
 def cut_out(im: Image.Image) -> Image.Image:
-    """Keys out the magenta background: alpha from how magenta a pixel is (min(R,B) - G),
-    then un-mixes the background colour from edge pixels and trims to the figure."""
+    """Keys out the (roughly magenta) background. The background colour is measured on the image
+    border (the model gives ~(235,4,165), not pure #FF00FF). "Magentaness" m = min(R,B) - G mixes
+    linearly between the plastic's value and the background's, so alpha = how far a pixel sits
+    from the background towards the plastic. Edge pixels are then un-mixed and despilled."""
     a = np.asarray(im.convert("RGB")).astype(np.float32)
+    border = np.concatenate([a[:8].reshape(-1, 3), a[-8:].reshape(-1, 3), a[:, :8].reshape(-1, 3), a[:, -8:].reshape(-1, 3)])
+    bg = np.median(border, axis=0)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    m = np.minimum(r, b) - g  # ~255 on pure magenta, <= ~30 on blue / green / tan / white plastic
-    # m mixes linearly between the plastic's value and pure magenta's 255, so alpha follows from
-    # the plastic's typical m (median over clearly-solid pixels; ~-70 olive, ~0 white).
-    solid = m < 20
-    m_fg = float(np.median(m[solid])) if solid.any() else 0.0
-    m_fg = min(m_fg, 0.0)
-    lo = 20.0
-    alpha = np.clip((255.0 - m) / (255.0 - m_fg), 0.0, 1.0)
-    alpha[m > 200] = 0.0  # background, including its soft shadows
-    # Un-mix: c = a*fg + (1-a)*bg  ->  fg = (c - (1-a)*bg) / a, with bg = the local magenta.
-    bg = np.array([255.0, 0.0, 255.0], np.float32)
+    m = np.minimum(r, b) - g
+    m_bg = float(min(bg[0], bg[2]) - bg[1])
+    solid = m < m_bg * 0.15
+    m_fg = min(float(np.median(m[solid])) if solid.any() else 0.0, 0.0)
+    alpha = np.clip((m_bg - m) / (m_bg - m_fg), 0.0, 1.0)
+    alpha[m > m_bg * 0.85] = 0.0  # background and its soft shadows
     safe = np.maximum(alpha, 0.05)[..., None]
     fg = np.clip((a - (1.0 - alpha[..., None]) * bg) / safe, 0, 255)
     fg = np.where(alpha[..., None] > 0.98, a, fg)
     # Despill: no remaining pixel may be more magenta than the plastic itself.
+    lo = max(m_fg, 0.0) + 20.0
     spill = np.maximum(0.0, np.minimum(fg[..., 0], fg[..., 2]) - fg[..., 1] - lo)
     fg[..., 0] -= spill * (fg[..., 0] >= fg[..., 2])
     fg[..., 2] -= spill * (fg[..., 2] > fg[..., 0])
     rgba = np.dstack([fg, alpha * 255.0]).astype(np.uint8)
     out = Image.fromarray(rgba, "RGBA")
-    # Drop tiny specks: keep pixels with alpha > 0 only inside the main bounding box.
     bbox = Image.fromarray((alpha > 0.5).astype(np.uint8) * 255).getbbox()
     if bbox:
         pad = 4
