@@ -25,3 +25,8 @@ floorboards around it, plus **fantasy toy props** on obstacle hexes (`prop_*`, a
 objects. `data/battlefields.json` maps terrain -> props, prop heights, optional highlight colour.
 The battle's terrain is the map tile under the encounter (`RunState._battle_request()["terrain"]`).
 UI wish for the redo: keep the floorboards / rug visible as part of the UI (frame the board, don't cover it).
+
+## Adventure map
+Objects are `map_*` toys (assets/objects/), mapped in `data/map_art.json` (kind[:faction|resource|terrain] ->
+sprite, height / max width in tiles). Trees / rocks reuse the battle props per terrain; mountains have grass,
+snow and desert versions. Monsters on the map are their unit sprite. Terrain tiles are still flat colours.

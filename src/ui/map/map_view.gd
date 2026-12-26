@@ -18,6 +18,8 @@ var cursor := Vector2i(-1, -1)
 var show_cursor := false
 ## Visible area in local coordinates (set by the screen), to skip off-screen tiles.
 var visible_rect := Rect2()
+var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
+var _hero_last_x := 0.0
 
 
 static func tile_center(p: Vector2i) -> Vector2:
@@ -31,6 +33,7 @@ static func pixel_to_tile(local: Vector2) -> Vector2i:
 func bind(p_run: RunState) -> void:
 	run = p_run
 	hero_draw_pos = tile_center(run.hero.pos)
+	_hero_last_x = hero_draw_pos.x
 	queue_redraw()
 
 
@@ -43,6 +46,7 @@ func _draw() -> void:
 	var x1 := mini(m.width - 1, ceili(visible_rect.end.x / T) + 1)
 	var y1 := mini(m.height - 1, ceili(visible_rect.end.y / T) + 1)
 	var font := ThemeDB.fallback_font
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			_draw_tile(m, Vector2i(x, y))
@@ -101,8 +105,39 @@ func _draw_road(m: AdventureMap, p: Vector2i) -> void:
 			draw_line(center, (center + tile_center(n)) / 2.0, rc, 12.0)
 
 
+## Ground point of a toy standing on tile p (the shadow's centre), a little below the tile centre.
+static func tile_foot(p: Vector2i) -> Vector2:
+	return tile_center(p) + Vector2(0, T * 0.28)
+
+
+## Draws the toy for kind[:variant] on tile p. False if it has no art (caller draws the vector shape).
+func _toy(kind: String, variant: String, p: Vector2i, tint := Color.WHITE, flip := false, offset := Vector2.ZERO, scale := 1.0) -> bool:
+	var spr := MapArt.sprite(kind, variant)
+	if spr.is_empty():
+		return false
+	ToyDraw.draw(self, spr["path"], tile_foot(p) + offset, spr["h"] * T * scale, spr["w"] * T * scale, tint, flip)
+	return true
+
+
 func _draw_deco(p: Vector2i, d: int) -> void:
 	var c := tile_center(p)
+	var tn := MapArt.terrain_name(run.map.terrain_at(p))
+	match d:
+		AdventureMap.Deco.TREE:
+			# Two toy trees per tile (a small grove), jittered so forests don't look like a grid.
+			var j := Vector2(_hash(p) * 8.0 - 4.0, _hash(p + Vector2i(3, 1)) * 4.0 - 2.0)
+			if _toy("tree", tn, p, Color.WHITE, _hash(p) > 0.5, Vector2(-9, -9) + j, 0.85):
+				_toy("tree", tn, p, Color.WHITE, _hash(p + Vector2i(1, 0)) > 0.5, Vector2(9, 1) + j, 0.95)
+				return
+		AdventureMap.Deco.MOUNTAIN:
+			# Size and position jitter so mountain chains don't read as a row of copies.
+			var k := 0.86 + 0.24 * _hash(p + Vector2i(5, 9))
+			var jm := Vector2(_hash(p + Vector2i(2, 7)) * 8.0 - 4.0, _hash(p + Vector2i(9, 2)) * 4.0 - 2.0)
+			if _toy("mountain", tn, p, Color.WHITE, _hash(p) > 0.5, jm, k):
+				return
+		AdventureMap.Deco.ROCK:
+			if _toy("rock", tn, p, Color.WHITE, _hash(p) > 0.5, Vector2.ZERO, 0.85 + 0.3 * _hash(p + Vector2i(4, 4))):
+				return
 	match d:
 		AdventureMap.Deco.TREE:
 			for i in 3:
@@ -121,6 +156,8 @@ func _draw_deco(p: Vector2i, d: int) -> void:
 
 func _draw_object(o: MapObject, font: Font) -> void:
 	var c := tile_center(o.pos)
+	if _draw_object_toy(o):
+		return
 	match o.kind:
 		"town":
 			draw_rect(Rect2(c + Vector2(-20, -10), Vector2(40, 28)), Color("#c8c0b0"))
@@ -172,6 +209,48 @@ func _draw_object(o: MapObject, font: Font) -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-18, -2), c + Vector2(18, -2), c + Vector2(0, -20)]), Color("#30a0a0"))
 
 
+## Toy version of a map object; false if it has no art.
+func _draw_object_toy(o: MapObject) -> bool:
+	var used := Color(0.55, 0.55, 0.6)  # visited shrines / towers look spent
+	var c := tile_center(o.pos)
+	match o.kind:
+		"town":
+			return _toy("town", str(o.data.get("faction", "")), o.pos)
+		"fortress":
+			return _toy("fortress", "", o.pos)
+		"mine":
+			if not _toy("mine", str(o.data["res"]), o.pos):
+				return false
+			if o.data["owner"] == 0:
+				_flag(c + Vector2(13, -22), Palette.SIDE[0])
+			return true
+		"resource":
+			return _toy("resource", str(o.data["res"]), o.pos)
+		"chest":
+			return _toy("chest", "", o.pos)
+		"shrine":
+			return _toy("shrine", "", o.pos, used if run.hero.visited.has(o.id) else Color.WHITE)
+		"mage_tower":
+			return _toy("mage_tower", "", o.pos, used if run.hero.visited.has(o.id) else Color.WHITE)
+		"dwelling":
+			return _toy("dwelling", "", o.pos)
+		"artifact":
+			var rar: String = Artifacts.get_def(o.data["artifact"])["rarity"]
+			if MapArt.sprite("artifact").is_empty():
+				return false
+			ToyDraw.ellipse(self, tile_foot(o.pos), Vector2(T * 0.42, T * 0.16), Color(Palette.RARITY[rar], 0.55))
+			return _toy("artifact", "", o.pos)
+		"monster":
+			var t := UnitDB.get_type(o.data["unit"])
+			var path := UnitSprites.unit_path(t.id)
+			if UnitSprites.load_path(path) == null:
+				return false
+			# Monster stacks face left (towards the hero's side of most approaches) and grow with tier.
+			ToyDraw.draw(self, path, tile_foot(o.pos), T * (0.85 + 0.08 * t.tier), T * 1.3, Color.WHITE, true)
+			return true
+	return false
+
+
 func _flag(at: Vector2, col: Color) -> void:
 	draw_line(at, at + Vector2(0, 16), Color("#2a2a2a"), 2.0)
 	draw_colored_polygon(PackedVector2Array([at, at + Vector2(12, 4), at + Vector2(0, 8)]), col)
@@ -179,6 +258,13 @@ func _flag(at: Vector2, col: Color) -> void:
 
 func _draw_hero() -> void:
 	var c := hero_draw_pos
+	if absf(c.x - _hero_last_x) > 0.5:
+		_hero_face = signf(c.x - _hero_last_x)
+		_hero_last_x = c.x
+	var spr := MapArt.sprite("hero", run.faction)
+	if not spr.is_empty():
+		ToyDraw.draw(self, spr["path"], c + Vector2(0, T * 0.28), spr["h"] * T, spr["w"] * T, Color.WHITE, _hero_face < 0.0)
+		return
 	draw_circle(c + Vector2(0, 16), 13.0, Color(0, 0, 0, 0.35))
 	# Horse
 	draw_rect(Rect2(c + Vector2(-14, 0), Vector2(28, 10)), Color("#6a4a2a"))

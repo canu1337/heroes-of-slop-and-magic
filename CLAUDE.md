@@ -29,7 +29,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `--spellbook` (open it), `--aim=SPELL` (aim a spell; combine with `--hover`).
   Those are for the standalone battle scene (`godot --path . res://scenes/battle_screen.tscn -- ...`).
   The main scene (Game) starts on the hub; `--seed=N` skips it and uses a throwaway profile
-  (add `--profile=/abs.json` / `--save=/abs.save` to use files, `--hub` to show the hub, `--faction=`, `--heat=`).
+  (add `--profile=/abs.json` / `--save=/abs.save` to use files, `--hub` to show the hub, `--faction=`, `--heat=`,
+  `--reveal` to lift the fog).
   Never let tests or dev runs write the real `user://profile.json` or `user://run.save`
   (in tests set `game._args = {"profile": ..., "save": ...}` before adding it to the tree).
   Game also takes `--screenshot=PATH "--script=click:x,y|key:E|pad:A|wait:1|shot:PATH"`
@@ -50,9 +51,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/meta/` — `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
-- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
+- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView` (toy sprites via `MapArt`, data/map_art.json; vector fallback), `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
-  (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (toy sprites, Lanczos-scaled to screen px), `BattlefieldArt` (data/battlefields.json: rug background + `PropToken` obstacles per terrain; dev `--terrain=`),
+  (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (toy sprites, Lanczos-scaled to screen px), `ToyDraw` (sprite + grounded shadows, shared by map and battle), `BattlefieldArt` (data/battlefields.json: rug background + `PropToken` obstacles per terrain; dev `--terrain=`),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.

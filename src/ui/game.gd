@@ -59,6 +59,8 @@ func _ready() -> void:
 		_begin(saved, true)
 	elif dev and not _args.has("hub"):
 		new_run(_args.get("faction", "bastion"), int(_args.get("heat", "0")))
+		if _args.has("reveal") and run != null:  # dev: lift the fog (screenshots of the whole map)
+			run.map.explored.fill(1)
 	else:
 		show_hub()
 	if _args.has("script") or _args.has("screenshot"):

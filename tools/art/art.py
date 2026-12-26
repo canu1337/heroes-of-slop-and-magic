@@ -235,7 +235,7 @@ def process(ids: list) -> None:
         if kind == "battlefield":
             im = im.convert("RGB").resize((1152, 816), Image.LANCZOS)
             aid = aid.removeprefix("bf_")
-        out = ROOT / OUT_DIRS.get(kind, "assets/misc") / f"{aid}.png"
+        out = ROOT / a.get("out_dir", OUT_DIRS.get(kind, "assets/misc")) / f"{aid}.png"
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out)
         print(f"{aid}: {out.relative_to(ROOT)} {im.size}")

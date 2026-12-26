@@ -279,6 +279,144 @@
       "prop": true,
       "prompt": "an icy boulder toy: grey rock with translucent pale blue ice crystals and snow on top",
       "height": 256
+    },
+    "map_town_bastion": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy castle town: chunky stone walls and round towers with blue cone roofs, royal blue banners, a wooden gate, a few cottages inside",
+      "height": 256
+    },
+    "map_town_mire": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy swamp town: mud-and-reed huts on stilts around a crooked wooden watchtower, murky green banners, bones and lanterns",
+      "height": 256
+    },
+    "map_fortress": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a menacing dark toy fortress: black stone keep with spiky towers, blood-red banners, glowing red windows and a heavy iron gate",
+      "height": 256
+    },
+    "map_mine_wood": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy sawmill: a small wooden shed with a big saw blade, stacked logs and a chopping stump",
+      "height": 256
+    },
+    "map_mine_ore": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy ore mine: a wooden-framed tunnel entrance in a grey rock hill, a mine cart full of grey ore on little rails",
+      "height": 256
+    },
+    "map_mine_crystal": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy crystal cave: a rocky hill entrance glowing with big cyan crystals growing around it",
+      "height": 256
+    },
+    "map_mine_ichor": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy ichor well: a stone well bubbling with glowing lime-green ichor, with dripping buckets and a little wooden crank",
+      "height": 256
+    },
+    "map_mine_gold": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy gold mine: a wooden-framed tunnel entrance in a rock hill, a mine cart overflowing with shiny gold nuggets",
+      "height": 256
+    },
+    "map_pile_wood": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy pile of chopped wooden logs tied with rope",
+      "height": 256
+    },
+    "map_pile_ore": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy pile of grey iron ore chunks",
+      "height": 256
+    },
+    "map_pile_crystal": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy cluster of shiny cyan crystals",
+      "height": 256
+    },
+    "map_pile_ichor": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy pair of glass flasks and a jar filled with glowing lime-green ichor",
+      "height": 256
+    },
+    "map_pile_gold": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small toy pile of shiny gold coins with a little open sack",
+      "height": 256
+    },
+    "map_chest": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy treasure chest, wooden with gold trim, lid slightly open with gold glinting inside",
+      "height": 256
+    },
+    "map_shrine": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy stone shrine: a carved obelisk with a glowing violet rune, small stone steps and candles",
+      "height": 256
+    },
+    "map_artifact": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy stone pedestal with a glowing golden magic relic floating above it, sparkles",
+      "height": 256
+    },
+    "map_mage_tower": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy wizard tower: tall crooked purple stone tower with a pointy dark roof, glowing windows and a star on top",
+      "height": 256
+    },
+    "map_dwelling": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy recruitment camp: a striped canvas tent with a wooden sign, a weapon rack and a small campfire",
+      "height": 256
+    },
+    "map_mountain": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy mountain: a chunky rocky grey peak with a snowy cap, a few small pine trees at its base",
+      "height": 256
+    },
+    "map_mountain_snow": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy snowy mountain: a chunky icy peak fully covered in snow, blue-grey rock showing",
+      "height": 256
+    },
+    "map_mountain_desert": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy desert mesa: chunky layered orange sandstone rock formation",
+      "height": 256
+    },
+    "map_hero_bastion": {
+      "kind": "unit",
+      "color": "bastion",
+      "prompt": "A heroic knight commander on a chunky armored warhorse, royal blue cloak and plumed helmet, holding a blue banner with a gold sun emblem, stern determined face.",
+      "out_dir": "assets/objects"
+    },
+    "map_hero_mire": {
+      "kind": "unit",
+      "color": "mire",
+      "prompt": "A grim swamp warlord riding a chunky giant swamp lizard, mossy bone armor, holding a crooked staff with a green-glowing skull, snarling.",
+      "out_dir": "assets/objects"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate."
