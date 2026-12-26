@@ -25,7 +25,8 @@ PICKED = ART / "picked"
 API = "https://api.meta.ai/v1"
 MODEL = "muse-image-2.0"
 PRICE = 0.01  # USD per generated image (dev.meta.ai/docs/pricing-rate-limits, 2026-12)
-OUT_DIRS = {"battlefield": "assets/battlefields", "unit": "assets/units", "sheet": "assets/misc", "tile": "assets/tiles", "ui": "assets/ui", "object": "assets/objects"}
+OUT_DIRS = {"battlefield": "assets/battlefields", "unit": "assets/units", "sheet": "assets/misc", "tile": "assets/tiles", "ui": "assets/ui", "object": "assets/objects", "icon": "assets/icons"}
+ICON_SIZE = 96  # processed icon size in px
 UNIT_HEIGHT = 256  # processed unit sprite height in px (the game scales down)
 
 
@@ -88,6 +89,11 @@ def build_prompt(data: dict, aid: str, extra: str, with_anchor: bool) -> str:
     a = data["assets"][aid]
     if a.get("no_style"):
         p = a["prompt"]
+    elif a.get("kind") == "icon":
+        p = data["icon_style"] + " Subject: " + a["prompt"]
+        if a.get("style_ref"):
+            p += " Draw it in exactly the same style as @Image1: same outline thickness, flat colours, highlight and proportions, but draw only this new symbol."
+        p += " " + data["background"]
     elif a.get("prop"):
         p = data["prop_style"] + " Subject: " + a["prompt"]
         if with_anchor:
@@ -115,7 +121,9 @@ def gen(ids: list, n: int, extra: str, refs: list, use_anchor: bool) -> None:
     for aid in ids:
         a = data["assets"][aid]
         ref_paths = [Path(r) if Path(r).is_absolute() else ROOT / r for r in refs]
-        with_anchor = use_anchor and not a.get("no_style") and anchor.exists()
+        with_anchor = use_anchor and not a.get("no_style") and a.get("kind") != "icon" and anchor.exists()
+        if a.get("style_ref"):
+            ref_paths.insert(0, ROOT / a["style_ref"])
         if with_anchor:
             ref_paths.insert(0, anchor)
         prompt = build_prompt(data, aid, extra, with_anchor)
@@ -232,6 +240,13 @@ def process(ids: list) -> None:
             im = cut_out(im)
             h = a.get("height", UNIT_HEIGHT)
             im = im.resize((max(1, round(im.width * h / im.height)), h), Image.LANCZOS)
+        if kind == "icon":  # trimmed, centred in a square
+            im = cut_out(im)
+            im = im.crop(im.getbbox())
+            side = max(im.size)
+            sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+            im = sq.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
         if kind == "battlefield":
             im = im.convert("RGB").resize((1152, 816), Image.LANCZOS)
             aid = aid.removeprefix("bff_").removeprefix("bf_")

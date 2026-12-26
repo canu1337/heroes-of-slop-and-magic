@@ -109,12 +109,12 @@ static func _build() -> Theme:
 
 
 static func _buttons(t: Theme, type: String, piece: String, ink: Color) -> void:
-	var c := Vector4(14, 6, 14, 8)
+	var c := Vector4(11, 6, 11, 8)
 	var hover := piece + "_hover" if piece != "btn" else "btn_hover"
 	t.set_stylebox("normal", type, box(piece, 10, PAD, c))
 	t.set_stylebox("hover", type, box(hover, 10, PAD, c))
-	t.set_stylebox("pressed", type, box("btn_pressed" if piece == "btn" else hover, 10, PAD, Vector4(14, 8, 14, 6)))
-	t.set_stylebox("hover_pressed", type, box("btn_pressed" if piece == "btn" else hover, 10, PAD, Vector4(14, 8, 14, 6)))
+	t.set_stylebox("pressed", type, box("btn_pressed" if piece == "btn" else hover, 10, PAD, Vector4(11, 8, 11, 6)))
+	t.set_stylebox("hover_pressed", type, box("btn_pressed" if piece == "btn" else hover, 10, PAD, Vector4(11, 8, 11, 6)))
 	t.set_stylebox("disabled", type, box("btn_disabled", 10, PAD, c))
 	var focus := StyleBoxTexture.new()
 	focus.texture = load(DIR + "focus.png")

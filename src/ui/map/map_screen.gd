@@ -12,9 +12,12 @@ signal battle_requested(request: Dictionary)
 signal run_closed  ## the player dismissed the run-over screen
 signal quit_requested  ## "Save and quit" from the pause menu
 
-const SIDE_W := 290.0
-const TOP_H := 40.0
-const BOTTOM_H := 34.0
+## Layout (docs/UI.md): top strip, map on the floor, right column (hero card, minimap, actions),
+## context card under the map. Sizes in canvas px at 1280x800.
+const SIDE_W := 292.0
+const TOP_H := 58.0
+const BOTTOM_H := 62.0
+const GAP := 10.0
 const STEP_TIME := 0.07
 const SCROLL_SPEED := 900.0
 const STICK_DEADZONE := 0.5
@@ -26,11 +29,13 @@ var _area: Control
 var _res_label: ResourceBar
 var _day_label: Label
 var _time_label: Label
-var _hero_label: Label
-var _army_box: VBoxContainer
-var _minimap: TextureRect
-var _msg_label: Label
+var _day_pips: Pips
+var _days_left_label: Label
+var _hero_card: HeroCard
+var _minimap: Minimap
+var _toasts: Toasts
 var _hover_label: Label
+var _hint_label: Label
 var _btn_end_day: Button
 var _btn_town: Button
 var _event_idx := 0
@@ -59,6 +64,7 @@ func start(p_run: RunState, resumed := false) -> void:
 			c.queue_free()
 	view.bind(run)
 	view.hero_draw_pos = MapView.tile_center(run.hero.pos)
+	view.cursor = run.hero.pos
 	_planned_dest = Vector2i(-1, -1)
 	_messages.clear()
 	if resumed:
@@ -217,7 +223,7 @@ func _tile_at(screen_pos: Vector2) -> Vector2i:
 
 func _hover(p: Vector2i) -> void:
 	view.cursor = p
-	_hover_label.text = _describe_tile(p)
+	_show_context(p)
 	view.queue_redraw()
 
 
@@ -241,7 +247,9 @@ func _click_tile(p: Vector2i) -> void:
 	view.path = res["path"]
 	view.path_costs = res["costs"]
 	var days := _days_needed(res["costs"])
-	_hover_label.text = _describe_tile(p) + ("   — %s. Click again to go." % ("reachable today" if days == 0 else "%d more day(s)" % days))
+	_show_context(p)
+	_hint_label.text = ("Reachable today" if days == 0 else "%d more day%s to get there" % [days, "" if days == 1 else "s"]) \
+		+ ("   ·   A again to go   ·   B cancel" if _pad_mode else "   ·   click again to go")
 	view.queue_redraw()
 
 
@@ -568,8 +576,21 @@ func _show_run_over() -> void:
 
 func _say(msg: String) -> void:
 	_messages.append(msg)
-	if _msg_label != null:
-		_msg_label.text = msg
+	if _toasts != null:
+		_toasts.add(msg)
+
+
+## The context card under the map: what is at `p`, and what pressing / clicking does.
+func _show_context(p: Vector2i) -> void:
+	_hover_label.text = _describe_tile(p)
+	var hint := ""
+	if run.map.in_bounds(p) and run.map.is_explored(p):
+		if p == run.hero.pos:
+			var o := run.map.object_at(p)
+			hint = "Your hero" + (("   ·   %s to recruit" % ("A" if _pad_mode else "click")) if o != null and (o.kind == "town" or o.kind == "dwelling") else "")
+		else:
+			hint = ("A: plan a path   ·   B: back to the hero" if _pad_mode else "Click to plan a path, click again to go   ·   right-drag to scroll")
+	_hint_label.text = hint
 
 
 # --- Tile descriptions ----------------------------------------------------------------
@@ -626,32 +647,14 @@ func _refresh() -> void:
 		return
 	_res_label.show_values(run.resources)
 	var left := run.days_left()
-	_day_label.text = "Week %d, Day %d   —   %s" % [run.week(), run.day_of_week(),
-		("%d days until the Warlord marches" % left) if left > 0 else "The Warlord marches!"]
-	_day_label.add_theme_color_override("font_color", Palette.INK if left > 5 else Palette.BAD)
-	var h := run.hero
-	_hero_label.text = "Hero — level %d (%d / %d XP)\nAttack %d   Defense %d\nMovement %d / %d" % [
-		h.level, h.xp, h.xp_for_next_level(), h.total_attack(), h.total_defense(), h.move_points, h.daily_move()]
-	_hero_label.text += "\nPower %d   Knowledge %d   Mana %d / %d" % [h.total_power(), h.total_knowledge(), h.mana, h.max_mana()]
-	_hero_label.text += "\nArtifacts %d / %d" % [h.artifacts.size(), Artifacts.slots()]
-	var spell_names := []
-	for id in h.all_spells():
-		spell_names.append(Spells.get_def(id)["name"])
-	_hero_label.text += "\nSpells: " + (", ".join(spell_names) if not spell_names.is_empty() else "none")
-	var perk_names := []
-	for id in h.perks:
-		perk_names.append("%s %d" % [Hero.perk_def(id)["name"], h.perks[id]])
-	if not perk_names.is_empty():
-		_hero_label.text += "\n" + ", ".join(perk_names)
-	for c in _army_box.get_children():
-		c.queue_free()
-	for e in h.army:
-		var l := UiKit.label("—" if e == null else "%s ×%d" % [UnitDB.get_type(e["unit"]).name, e["count"]], 14,
-			Palette.INK_DIM if e == null else Palette.INK)
-		_army_box.add_child(l)
+	_day_label.text = "Week %d  ·  Day %d" % [run.week(), run.day_of_week()]
+	_day_pips.set_filled(run.day_of_week())
+	_days_left_label.text = ("Warlord marches in %d day%s" % [left, "" if left == 1 else "s"]) if left > 0 else "The Warlord marches!"
+	_days_left_label.add_theme_color_override("font_color", Palette.CREAM if left > 5 else Color("#ffb09a"))
+	_hero_card.show_hero(run)
 	_update_minimap()
 	if run.map.in_bounds(view.cursor):
-		_hover_label.text = _describe_tile(view.cursor)
+		_show_context(view.cursor)
 	view.queue_redraw()
 
 
@@ -661,7 +664,7 @@ func _update_minimap() -> void:
 	for y in m.height:
 		for x in m.width:
 			var p := Vector2i(x, y)
-			var c := Color("#0b0d0a")
+			var c := Color("#6b4a2c")  # unexplored: the floor
 			if m.is_explored(p):
 				c = MapView.TERRAIN_COL[m.terrain_at(p)]
 				if m.deco[m.idx(p)] != AdventureMap.Deco.NONE:
@@ -676,6 +679,8 @@ func _update_minimap() -> void:
 			img.set_pixel(x, y, c)
 	img.set_pixelv(run.hero.pos, Color.WHITE)
 	_minimap.texture = ImageTexture.create_from_image(img)
+	_minimap.map_size = Vector2i(m.width, m.height)
+	_minimap.queue_redraw()
 
 
 func _center_on(p: Vector2i) -> void:
@@ -700,6 +705,9 @@ func _apply_camera() -> void:
 	_cam.y = clampf(_cam.y, half.y, maxf(half.y, world.y - half.y))
 	view.position = (half - _cam).round()
 	view.visible_rect = Rect2(_cam - half, _area.size)
+	if _minimap != null:
+		_minimap.view_tiles = Rect2((_cam - half) / MapView.T, _area.size / MapView.T)
+		_minimap.queue_redraw()
 	view.queue_redraw()
 
 
@@ -749,67 +757,105 @@ func _build_ui() -> void:
 	add_child(_area)
 	view = MapView.new()
 	_area.add_child(view)
+	_toasts = Toasts.new()
+	_toasts.name = "Toasts"
+	add_child(_toasts)
 
+	# Top strip: resources | (day ribbon, placed in _layout) | clock, menu.
 	var top := UiKit.panel()
 	top.name = "Top"
+	top.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(16, 6, 10, 6)))
 	var top_row := HBoxContainer.new()
-	_res_label = ResourceBar.new(16)
+	top_row.add_theme_constant_override("separation", 10)
+	_res_label = ResourceBar.new(18)
 	_res_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_res_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top_row.add_child(_res_label)
-	_day_label = UiKit.label("", 15)
-	top_row.add_child(_day_label)
 	_time_label = UiKit.label("", 15)
-	_time_label.custom_minimum_size.x = 80
+	_time_label.theme_type_variation = "Dim"
+	_time_label.custom_minimum_size.x = 56
+	_time_label.tooltip_text = "Play time this run"
+	_time_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_time_label.add_theme_color_override("font_color", Palette.INK_DIM)
 	top_row.add_child(_time_label)
+	var menu := UiKit.button("Menu", _open_menu, 0, false)
+	menu.icon = UiKit.icon_texture("menu", 18)
+	menu.tooltip_text = "Save, settings, quit  [Esc / Start]"
+	top_row.add_child(menu)
 	top.add_child(top_row)
 	add_child(top)
 
-	var side := UiKit.panel()
+	var ribbon := UiKit.panel("RibbonNavy")
+	ribbon.name = "Day"
+	var rcol := VBoxContainer.new()
+	rcol.add_theme_constant_override("separation", 0)
+	var drow := HBoxContainer.new()
+	drow.alignment = BoxContainer.ALIGNMENT_CENTER
+	drow.add_theme_constant_override("separation", 8)
+	drow.add_child(UiKit.icon("day", 20))
+	_day_label = UiKit.label("", 17)
+	_day_label.theme_type_variation = "Header"
+	drow.add_child(_day_label)
+	_day_pips = Pips.new(7, 4.5)
+	drow.add_child(_day_pips)
+	rcol.add_child(drow)
+	_days_left_label = UiKit.label("", 13)
+	_days_left_label.theme_type_variation = "Header"
+	_days_left_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rcol.add_child(_days_left_label)
+	ribbon.add_child(rcol)
+	add_child(ribbon)
+
+	# Right column: hero card, minimap, actions (main action bottom-right).
+	var side := VBoxContainer.new()
 	side.name = "Side"
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	_hero_label = UiKit.label("", 14)
-	col.add_child(_hero_label)
-	var army_btn := UiKit.button("Hero [H / LB]", _open_hero, 200, false)
-	col.add_child(army_btn)
-	_army_box = VBoxContainer.new()
-	col.add_child(_army_box)
-	_minimap = TextureRect.new()
-	_minimap.custom_minimum_size = Vector2(180, 180)
-	_minimap.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_minimap.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_minimap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_minimap.mouse_filter = Control.MOUSE_FILTER_STOP
-	_minimap.gui_input.connect(_on_minimap_input)
-	col.add_child(_minimap)
-	_btn_end_day = UiKit.button("End day [E / Y]", _end_day, 200, false)
-	_btn_town = UiKit.button("Town [T / X]", _open_town, 200, false)
-	col.add_child(_btn_town)
-	col.add_child(_btn_end_day)
-	side.add_child(col)
+	side.add_theme_constant_override("separation", GAP)
+	_hero_card = HeroCard.new()
+	_hero_card.open_hero.connect(_open_hero)
+	side.add_child(_hero_card)
+	var hero_btn := UiKit.button("Hero & army  [H / LB]", _open_hero, 0, false)
+	hero_btn.icon = UiKit.icon_texture("army", 20)
+	side.add_child(hero_btn)
+	var mm := UiKit.panel()
+	mm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mm.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(12, 12, 12, 12)))
+	_minimap = Minimap.new()
+	_minimap.jump.connect(func(world: Vector2) -> void:
+		_cam = world
+		_apply_camera())
+	mm.add_child(_minimap)
+	side.add_child(mm)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", GAP)
+	_btn_town = UiKit.button("Town [T/X]", _open_town, 0, false)
+	_btn_town.icon = UiKit.icon_texture("town", 22)
+	_btn_end_day = UiKit.button("End day [E/Y]", _end_day, 0, false)
+	_btn_end_day.icon = UiKit.icon_texture("day", 22)
+	_btn_end_day.theme_type_variation = "RedButton"
+	for b in [_btn_town, _btn_end_day]:
+		b.custom_minimum_size.y = 46
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(b)
+	side.add_child(actions)
 	add_child(side)
 
+	# Context card under the map.
 	var bottom := UiKit.panel()
 	bottom.name = "Bottom"
-	var brow := HBoxContainer.new()
-	_hover_label = UiKit.label("", 14, Palette.TITLE)
-	_hover_label.custom_minimum_size = Vector2(420, 0)
-	brow.add_child(_hover_label)
-	_msg_label = UiKit.label("", 14, Palette.INK_DIM)
-	_msg_label.clip_text = true
-	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	brow.add_child(_msg_label)
-	bottom.add_child(brow)
+	bottom.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(16, 6, 16, 6)))
+	var bcol := VBoxContainer.new()
+	bcol.add_theme_constant_override("separation", 0)
+	bcol.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hover_label = UiKit.label("", 16)
+	_hover_label.add_theme_font_override("font", UiTheme.font(600))
+	_hover_label.clip_text = true
+	bcol.add_child(_hover_label)
+	_hint_label = UiKit.label("", 13)
+	_hint_label.theme_type_variation = "Dim"
+	_hint_label.clip_text = true
+	bcol.add_child(_hint_label)
+	bottom.add_child(bcol)
 	add_child(bottom)
-
-
-func _on_minimap_input(ev: InputEvent) -> void:
-	if ev is InputEventMouseButton and ev.pressed and run != null:
-		var frac: Vector2 = ev.position / _minimap.size
-		_cam = frac * Vector2(run.map.width, run.map.height) * MapView.T
-		_apply_camera()
 
 
 func _layout() -> void:
@@ -817,15 +863,22 @@ func _layout() -> void:
 		return
 	var w := size.x
 	var h := size.y
+	var g := GAP
 	var top: Control = get_node("Top")
-	top.position = Vector2.ZERO
-	top.size = Vector2(w, TOP_H)
+	top.position = Vector2(g, g)
+	top.size = Vector2(w - 2 * g, TOP_H - g)
+	var ribbon: Control = get_node("Day")
+	ribbon.size = ribbon.get_combined_minimum_size() + Vector2(40, 0)
+	ribbon.position = Vector2(((w - SIDE_W - g) - ribbon.size.x) / 2.0, 4)
 	var side: Control = get_node("Side")
-	side.position = Vector2(w - SIDE_W, TOP_H)
-	side.size = Vector2(SIDE_W, h - TOP_H - BOTTOM_H)
+	side.position = Vector2(w - SIDE_W - g, TOP_H + g)
+	side.size = Vector2(SIDE_W, h - TOP_H - 2 * g)
+	var map_w := w - SIDE_W - 3 * g
 	var bottom: Control = get_node("Bottom")
-	bottom.position = Vector2(0, h - BOTTOM_H)
-	bottom.size = Vector2(w, BOTTOM_H)
-	_area.position = Vector2(0, TOP_H)
-	_area.size = Vector2(w - SIDE_W, h - TOP_H - BOTTOM_H)
+	bottom.position = Vector2(g, h - BOTTOM_H)
+	bottom.size = Vector2(map_w, BOTTOM_H - g)
+	_area.position = Vector2(g, TOP_H + g)
+	_area.size = Vector2(map_w, h - TOP_H - BOTTOM_H - 2 * g)
+	_toasts.position = _area.position + Vector2(_area.size.x - 320, 10)
+	_toasts.size = Vector2(310, 0)
 	_apply_camera()

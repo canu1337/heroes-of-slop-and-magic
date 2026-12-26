@@ -23,6 +23,7 @@ var visible_rect := Rect2()
 ## A printed rug and plastic tiles were tried and rejected.
 var terrain_style := "felt"
 static var dev_terrain_style := ""
+const FLOOR_SIZE := 960  # the floor under unexplored tiles repeats every 20 tiles
 const TEX_SIZE := 576.0  # terrain textures cover 12 x 12 tiles (a multiple of T: regions never wrap)
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
 var _hero_last_x := 0.0
@@ -82,12 +83,14 @@ func _draw() -> void:
 				_draw_object(o, font)
 	_draw_path()
 	_draw_hero()
-	# Fog on top
+	# Fog on top: unexplored tiles show the bare wooden floor (the felt map is laid out as you
+	# explore), with the felt's shadow where it meets the floor.
+	var floor_tex := UnitSprites.get_scaled_path("res://assets/ui/floor.png", Vector2i(FLOOR_SIZE, FLOOR_SIZE))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			var p := Vector2i(x, y)
 			if not m.is_explored(p):
-				draw_rect(Rect2(Vector2(p) * T, Vector2(T, T)), Color("#0b0d0a"))
+				_draw_floor_tile(m, p, floor_tex)
 	if show_cursor and m.in_bounds(cursor):
 		draw_rect(Rect2(Vector2(cursor) * T + Vector2(2, 2), Vector2(T - 4, T - 4)), Color.WHITE, false, 2.5)
 
@@ -102,6 +105,27 @@ func _terrain_tex(t: int) -> Texture2D:
 
 
 ## Where tile p samples its terrain texture: world-aligned, so neighbours of one terrain join up.
+func _draw_floor_tile(m: AdventureMap, p: Vector2i, tex: Texture2D) -> void:
+	var r := Rect2(Vector2(p) * T, Vector2(T, T))
+	draw_texture_rect_region(tex, r, Rect2(Vector2(fposmod(p.x * T, FLOOR_SIZE), fposmod(p.y * T, FLOOR_SIZE)), Vector2(T, T)))
+	for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+		var q: Vector2i = p + d
+		if not m.in_bounds(q) or not m.is_explored(q):
+			continue
+		# Shadow cast onto the floor by the felt edge (stronger below / right: light from the upper left).
+		var k := 1.0 if d.y < 0 or d.x < 0 else 0.6
+		for i in 3:
+			var w := 7.0 - i * 2.0
+			var a := (0.14 + i * 0.1) * k
+			var strip: Rect2
+			match d:
+				Vector2i(0, -1): strip = Rect2(r.position, Vector2(T, w))
+				Vector2i(0, 1): strip = Rect2(r.position + Vector2(0, T - w), Vector2(T, w))
+				Vector2i(-1, 0): strip = Rect2(r.position, Vector2(w, T))
+				_: strip = Rect2(r.position + Vector2(T - w, 0), Vector2(w, T))
+			draw_rect(strip, Color(0.12, 0.06, 0.02, a))
+
+
 func _tex_region(p: Vector2i) -> Rect2:
 	return Rect2(Vector2(fposmod(p.x * T, TEX_SIZE), fposmod(p.y * T, TEX_SIZE)), Vector2(T, T))
 

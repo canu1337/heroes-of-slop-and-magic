@@ -501,7 +501,132 @@
       "size": "1024x1024",
       "no_style": true,
       "prompt": "Seamless tileable texture seen from directly above of thick cream-colored printed board-game cardboard: very subtle paper fibers and faint speckles, matte, evenly lit, very low contrast, almost plain. Uniform, fills the whole frame edge to edge, no print, no lines, no objects, no text."
+    },
+    "icon_attack": {
+      "kind": "icon",
+      "prompt": "a short sword pointing up, steel blade, brown leather grip, gold crossguard"
+    },
+    "icon_defense": {
+      "kind": "icon",
+      "prompt": "a heater shield, navy blue with a gold rim",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_power": {
+      "kind": "icon",
+      "prompt": "a jagged lightning bolt, bright orange-yellow",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_knowledge": {
+      "kind": "icon",
+      "prompt": "a closed thick spellbook, purple cover with a gold clasp",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_mana": {
+      "kind": "icon",
+      "prompt": "a single round droplet of glowing blue magic water",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_move": {
+      "kind": "icon",
+      "prompt": "a brown leather boot with a small wing on the heel",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_xp": {
+      "kind": "icon",
+      "prompt": "a five-pointed gold star",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_hp": {
+      "kind": "icon",
+      "prompt": "a red heart",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_speed": {
+      "kind": "icon",
+      "prompt": "a pair of white speed lines with a small feathered wing",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_damage": {
+      "kind": "icon",
+      "prompt": "two crossed swords",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_day": {
+      "kind": "icon",
+      "prompt": "a smiling-free plain sun with short rays, warm yellow",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_menu": {
+      "kind": "icon",
+      "prompt": "three thick horizontal cream bars stacked, like a menu symbol",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_spellbook": {
+      "kind": "icon",
+      "prompt": "an open spellbook with a small magic sparkle above the pages",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_town": {
+      "kind": "icon",
+      "prompt": "a small castle with two towers and a blue flag",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_army": {
+      "kind": "icon",
+      "prompt": "a helmet with a red plume",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_wait": {
+      "kind": "icon",
+      "prompt": "an hourglass with sand",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_defend": {
+      "kind": "icon",
+      "prompt": "a shield with a small upward arrow",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_auto": {
+      "kind": "icon",
+      "prompt": "a play triangle with a small circular arrow",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_retreat": {
+      "kind": "icon",
+      "prompt": "a white flag on a short pole",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_artifact": {
+      "kind": "icon",
+      "prompt": "a gold ring with a red gem",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_school_blast": {
+      "kind": "icon",
+      "prompt": "a flame",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_school_enchant": {
+      "kind": "icon",
+      "prompt": "a four-pointed sparkle star, light blue",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_school_invocation": {
+      "kind": "icon",
+      "prompt": "a wolf paw print, green",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_school_necromancy": {
+      "kind": "icon",
+      "prompt": "a small skull, bone white with purple glow",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_threat": {
+      "kind": "icon",
+      "prompt": "a red exclamation-shaped warning triangle without any letter, just a triangle with a dot",
+      "style_ref": "art/picked/icon_attack.png"
     }
   },
-  "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate."
+  "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",
+  "icon_style": "A single flat game UI icon in the style of a printed board-game rulebook symbol: one simple bold object with a thick dark-brown ink outline, flat warm colours with one small soft highlight, slightly chunky and rounded, readable at very small size, centred and filling most of the frame. No text, no letters, no numbers, no frame, no circle or badge behind it, no shadow."
 }

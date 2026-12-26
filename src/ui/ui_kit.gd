@@ -21,11 +21,13 @@ static func floor_bg() -> TextureRect:
 	return r
 
 
-static func label(text := "", size := 15, col := Palette.INK) -> Label:
+## `col` overrides the theme colour (leave it out to keep the theme's / the type variation's).
+static func label(text := "", size := 15, col := Color.TRANSPARENT) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
+	if col.a > 0.0:
+		l.add_theme_color_override("font_color", col)
 	return l
 
 
@@ -95,3 +97,30 @@ static func focus_later(c: Control) -> void:
 		if ctl != null and ctl.is_inside_tree() and ctl.is_visible_in_tree():
 			ctl.grab_focus()
 	cb.call_deferred()
+
+
+## A UI icon from assets/icons (icon_<name>.png), Lanczos-scaled to `px` screen pixels.
+static func icon(name: String, px := 20) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = icon_texture(name, px)
+	r.custom_minimum_size = Vector2(px, px)
+	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func icon_texture(name: String, px := 20) -> Texture2D:
+	return UnitSprites.get_scaled_path("res://assets/icons/icon_%s.png" % name, Vector2i(px, px))
+
+
+## Icon + value, e.g. a sword and "3". Hover shows `tip`.
+static func stat(icon_name: String, text: String, tip := "", size := 15) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.add_child(icon(icon_name, size + 5))
+	var l := label(text, size)
+	l.name = "Value"
+	h.add_child(l)
+	h.tooltip_text = tip
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	return h
