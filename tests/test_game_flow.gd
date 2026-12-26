@@ -35,7 +35,12 @@ func test_hub_run_hub() -> void:
 	var g := _game()
 	await tree.process_frame
 	await tree.process_frame
-	check(g.hub.visible and not g.map_screen.visible, "starts on the hub")
+	check(g.menu.visible and not g.hub.visible and not g.map_screen.visible, "starts on the main menu")
+	check_eq(g.menu.btn_play.text, "Play", "no saved run: Play")
+	_click_control(g.menu.btn_play)
+	await tree.process_frame
+	await tree.process_frame
+	check(g.hub.visible and not g.menu.visible, "Play opens the War Council")
 	_click_control(g.hub._btn_begin)
 	check(g.run != null and g.map_screen.visible and not g.hub.visible, "Begin run starts a run")
 	if g.run == null:
@@ -73,7 +78,10 @@ func test_quit_and_resume() -> void:
 	g.free()
 	var g2 := _game()
 	await tree.process_frame
-	check(g2.run != null and g2.map_screen.visible, "launch resumes the run")
+	check(g2.menu.visible and g2.run == null, "launch shows the main menu")
+	check_eq(g2.menu.btn_play.text, "Continue", "with a saved run: Continue")
+	g2.menu.btn_play.pressed.emit()
+	check(g2.run != null and g2.map_screen.visible, "Continue resumes the run")
 	if g2.run != null:
 		check_eq(g2.run.day, 3)
 		check_eq(g2.run.hero.pos, pos)
@@ -85,7 +93,7 @@ func test_quit_and_resume() -> void:
 	g2.free()
 	var g3 := _game()
 	await tree.process_frame
-	check(g3.hub.visible, "no save: hub")
+	check(g3.menu.visible and g3.menu.btn_play.text == "Play", "no save: Play")
 	check_eq(g3.profile.runs, 1, "not banked twice")
 	g3.free()
 	_clean()
@@ -102,4 +110,28 @@ func test_low_cpu_on_map_off_in_battle() -> void:
 	check(not OS.low_processor_usage_mode, "battles animate constantly: normal frame pacing")
 	g.free()
 	check(not OS.low_processor_usage_mode, "a freed Game leaves the engine as it found it")
+	_clean()
+
+
+func test_menu_round_trip() -> void:
+	_clean()
+	var tree := Engine.get_main_loop() as SceneTree
+	var g := _game()
+	await tree.process_frame
+	g.menu.btn_play.pressed.emit()
+	g.hub.back.emit()
+	check(g.menu.visible and not g.hub.visible, "War Council: back to the menu")
+	g.menu.btn_play.pressed.emit()
+	g.new_run("bastion", 0)
+	g.run.end_day()
+	var id := g.run.run_id
+	g.map_screen.quit_requested.emit()  # pause menu: Save and exit to menu
+	check(g.menu.visible and not g.map_screen.visible, "run saved, back on the menu")
+	check(FileAccess.file_exists(SAVE), "saved")
+	check_eq(g.menu.btn_play.text, "Continue")
+	g.menu.btn_play.pressed.emit()
+	check(g.run != null and g.run.run_id == id and g.run.day == 2, "Continue picks the same run up")
+	g.menu.btn_settings.pressed.emit()
+	check_eq(g.menu.find_children("*", "SettingsDialog", true, false).size(), 1, "Settings from the menu")
+	g.free()
 	_clean()

@@ -800,6 +800,12 @@
       "kind": "icon",
       "toy": true,
       "prompt": "a chunky red plastic toy warning triangle sign with a white exclamation dot, no letters"
+    },
+    "menu_art": {
+      "kind": "misc",
+      "no_style": true,
+      "size": "1536x1024",
+      "prompt": "Cinematic key art for a fantasy strategy board game, high-end 3D animated feature film render. Low camera angle, close to a warm wooden bedroom floor where a stitched green felt play mat lies. On the mat, chunky painted plastic toy figures face off for battle: on the left, the blue-and-steel knights of a human army (@Image1 a winged-helmet swordsman, @Image2 a knight on horseback with a lance, @Image3 a halberdier) charging toward the right; on the right, green swamp monsters (@Image4 a many-headed rot hydra, @Image5 a winged marsh wyrm) roaring back. A toy pine tree and a toy rock on the mat. Match the plastic material, paint and proportions of the reference figures exactly. Warm late-afternoon sunlight from a window on the left, soft shadows on the felt, shallow depth of field. The upper third of the picture is calm and darker (out-of-focus bedroom wall and bed), leaving room for a title. No text, no letters, no logo, no watermark, no people, no hands."
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

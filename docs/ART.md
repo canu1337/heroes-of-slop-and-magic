@@ -37,6 +37,11 @@ made tileable by `tools/art/seamless.py in out 576`; one texture covers 12x12 ti
 seams where terrains meet, rounded hand-cut corners where one piece wraps around another, the road a stitched tan felt strip. Rug and plastic-tile looks were tested and rejected. The user may want
 felt for battlefields too.
 
+## Main menu art
+`menu_art` (art/assets.json, 1536x1024, generated with the sunblade / outrider / halberdier / rot_hydra /
+marsh_wyrm sprites as references, `--no-anchor`): the knights charge the swamp monsters on the felt mat,
+bedroom behind; the top third stays calm for the title. Picked #0, saved as assets/ui/menu_art.jpg (q90).
+
 ## UI icons
 All UI icons are toy-plastic renders (`icon_toy_<name>` in art/assets.json: kind "icon" with "toy": true,
 drawn in the prop style), processed to assets/icons/icon_toy_*.png; then `python3 tools/art/outline_icons.py`

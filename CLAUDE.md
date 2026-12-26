@@ -28,7 +28,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
   `--spellbook` (open it), `--log` (battle log), `--aim=SPELL` (aim a spell; combine with `--hover`).
   Those are for the standalone battle scene (`godot --path . res://scenes/battle_screen.tscn -- ...`).
-  The main scene (Game) starts on the hub; `--seed=N` skips it and uses a throwaway profile
+  The main scene (Game) starts on the main menu (`MainMenu`: Play / Continue, Settings, Exit; `--menu` with `--seed`),
+  then the hub; `--seed=N` skips both and uses a throwaway profile
   (add `--profile=/abs.json` / `--save=/abs.save` to use files, `--hub` to show the hub, `--faction=`, `--heat=`,
   `--reveal` to lift the fog).
   Never let tests or dev runs write the real `user://profile.json` or `user://run.save`
@@ -61,7 +62,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
-- `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView` (toy sprites via `MapArt`, data/map_art.json; vector fallback), `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
+- `src/ui/` — `Game` (scenes/game.tscn, main scene: menu <-> hub <-> map <-> battle; banks finished runs), `MainMenu` (key art assets/ui/menu_art.jpg = art/assets.json "menu_art"), `HubScreen` (War Council), `MapScreen`/`MapView` (toy sprites via `MapArt`, data/map_art.json; vector fallback), `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
   `Dialog`, `UiKit` (labels, buttons, icons from assets/icons, `dialog_frame` = the standard dialog look, `floor_bg`),
   `UiTheme` (global Theme from assets/ui pieces built by tools/art/ui_pieces.py; Fredoka font; type variations
   Inset / Selected / RibbonNavy / RibbonRed / NavyButton / RedButton / Title / Header / Dim), `StatBar`, `Pips`, `Toasts`,

@@ -9,6 +9,7 @@ extends Control
 ## Dev args (after `--`): --seed=N (skips the hub; nothing is saved unless --profile / --save is given),
 ## --save=PATH (run save file, default user://run.save),
 ## --profile=PATH (profile file, default user://profile.json), --hub (start on the hub even with --seed),
+## --menu (start on the main menu even with --seed; launches without --seed always do),
 ## --faction=ID, --heat=N, --screenshot=/abs.png (after the script), and
 ## --script="step|step|..." where a step is one of:
 ##   click:x,y        real mouse click on map tile (x, y)
@@ -21,6 +22,8 @@ const BATTLE_SCENE := preload("res://scenes/battle_screen.tscn")
 var profile: Profile
 var run: RunState
 var hub: HubScreen
+var menu: MainMenu
+var _saved: RunState  ## a run to resume from the main menu (Continue)
 var map_screen: MapScreen
 var battle_screen: BattleScreen
 var _args: Dictionary = {}
@@ -48,12 +51,19 @@ func _ready() -> void:
 	map_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_screen.battle_requested.connect(_on_battle_requested)
 	map_screen.run_closed.connect(show_hub)
-	map_screen.quit_requested.connect(quit_game)
+	map_screen.quit_requested.connect(show_menu)
 	map_screen.visible = false
 	add_child(map_screen)
 	hub = HubScreen.new()
 	hub.start_run.connect(new_run)
+	hub.back.connect(show_menu)
 	add_child(hub)
+	menu = MainMenu.new()
+	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu.play.connect(_on_play)
+	menu.quit.connect(quit_game)
+	menu.visible = false
+	add_child(menu)
 	var saved := RunSave.load_run(_save_path)
 	if saved != null and (saved.over or profile.already_banked(saved)):
 		profile.record_run(saved)
@@ -62,7 +72,10 @@ func _ready() -> void:
 		saved = null
 	if _args.has("terrain-style"):  # dev: try a terrain surface look on the map
 		MapView.dev_terrain_style = _args["terrain-style"]
-	if saved != null and not _args.has("hub"):
+	if not dev or _args.has("menu"):
+		_saved = saved
+		show_menu()
+	elif saved != null and not _args.has("hub"):
 		_begin(saved, true)
 	elif dev and not _args.has("hub"):
 		new_run(_args.get("faction", "bastion"), int(_args.get("heat", "0")))
@@ -125,10 +138,37 @@ func _exit_tree() -> void:
 	set_low_cpu(false)  # tests create and free Games: don't leave the engine sleeping between frames
 
 
+## Main menu. A run in progress is saved and kept for Continue.
+func show_menu() -> void:
+	if run != null:
+		if run.over:
+			profile.record_run(run)
+		else:
+			autosave()
+			_saved = run
+		run = null
+	map_screen.visible = false
+	hub.visible = false
+	menu.visible = true
+	menu.setup("" if _saved == null else "day %d, week %d" % [_saved.day, _saved.week()])
+	Audio.music("hub")
+
+
+func _on_play() -> void:
+	menu.visible = false
+	if _saved != null:
+		var r := _saved
+		_saved = null
+		_begin(r, true)
+	else:
+		show_hub()
+
+
 func show_hub() -> void:
 	if run != null and run.over:
 		profile.record_run(run)
 	map_screen.visible = false
+	menu.visible = false
 	hub.visible = true
 	hub.setup(profile)
 	Audio.music("hub")
@@ -143,6 +183,7 @@ func _begin(p_run: RunState, resumed: bool) -> void:
 	run = p_run
 	_saved_events = -1
 	hub.visible = false
+	menu.visible = false
 	map_screen.visible = true
 	map_screen.start(run, resumed)
 	Audio.music("map")

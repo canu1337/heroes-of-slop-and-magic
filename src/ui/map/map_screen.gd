@@ -10,7 +10,7 @@ extends Control
 
 signal battle_requested(request: Dictionary)
 signal run_closed  ## the player dismissed the run-over screen
-signal quit_requested  ## "Save and quit" from the pause menu
+signal quit_requested  ## "Main menu" from the pause menu (the run is saved; Continue resumes it)
 
 ## Layout (docs/UI.md): top strip, map on the floor, right column (hero card, minimap, actions),
 ## context card under the map. Sizes in canvas px at 1280x800.
@@ -319,7 +319,7 @@ func _end_day() -> void:
 
 func _open_menu() -> void:
 	var d := Dialog.open(self, "Paused", "Your run is saved automatically after every move.",
-		["Resume", "Settings", "Abandon run", "Save and quit"])
+		["Resume", "Settings", "Abandon run", "Save and exit to menu"])
 	d.chosen.connect(func(i: int) -> void:
 		if i == 1:
 			SettingsDialog.open(self)

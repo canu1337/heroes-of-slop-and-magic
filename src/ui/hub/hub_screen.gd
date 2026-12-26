@@ -4,6 +4,7 @@ extends Control
 ## faction and difficulty choice, Begin run. Emits `start_run(faction, heat)`.
 
 signal start_run(faction: String, heat: int)
+signal back  ## to the main menu (Menu button, Esc / B)
 
 var profile: Profile
 var faction := "bastion"
@@ -69,6 +70,12 @@ func _build() -> void:
 	gear.icon = UiKit.icon_texture("menu", 18)
 	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(gear)
+	var menu := UiKit.button("Main menu", func() -> void: back.emit(), 0)
+	menu.name = "MenuButton"
+	menu.icon = UiKit.icon_texture("retreat", 18)
+	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	InputHints.bind_tooltip(menu, "Back to the main menu", InputHints.of("ui_cancel"))
+	head.add_child(menu)
 	root.add_child(head)
 
 	var cols := HBoxContainer.new()
@@ -349,3 +356,11 @@ func _buy_unlock(id: String) -> void:
 
 func _begin() -> void:
 	start_run.emit(faction, heat)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or get_tree().get_nodes_in_group("modal").any(func(n: Node) -> bool: return n.is_inside_tree()):
+		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel"):
+		get_viewport().set_input_as_handled()
+		back.emit()
