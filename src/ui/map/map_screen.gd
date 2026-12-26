@@ -412,6 +412,8 @@ func _process_events() -> void:
 				_say("A new week begins: creatures multiply.")
 			"no_move_points":
 				_say("Your hero is out of movement for today.")
+			"no_army":
+				_say("Your hero has no army: recruit troops in town before fighting.")
 			"encounter":
 				encounter = true
 			"visit_town", "visit_dwelling":
@@ -445,7 +447,7 @@ func _process_events() -> void:
 				_say("You think better of it and step back.")
 				view.hero_draw_pos = MapView.tile_center(run.hero.pos)
 			"retreated":
-				_say("You flee back to town. Your army is lost, and two days pass.")
+				_say("You flee back to town. Your army is lost and two days pass: recruit in town before fighting again.")
 				view.hero_draw_pos = MapView.tile_center(run.hero.pos)
 				_center_on(run.hero.pos)
 			"run_over":

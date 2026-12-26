@@ -33,4 +33,6 @@ static func snapshot(run: RunState) -> String:
 	var d := RunSave.to_dict(run)
 	d.erase("play_seconds")
 	d.erase("journal")
+	d.erase("recorded")  # set when the profile banks the run, after the journal ends
+	d.erase("recorded")  # set when the profile banks the run, after the journal ends
 	return var_to_str(d)

@@ -129,6 +129,15 @@ func test_retreat_sends_hero_home() -> void:
 	check_eq(run.day, day0 + 2, "two days lost")
 	check(maxi(absi(run.hero.pos.x), absi(run.hero.pos.y)) <= 1, "hero next to town")
 	check_eq(mon.data["count"], 4, "monster keeps survivors")
+	# Without an army the hero can't walk into the guard again (it used to lose the run in an empty fight).
+	run.hero.move_points = 5000
+	run.move_hero(Vector2i(5, 1))
+	check(run.pending.is_empty() and not run.over, "no fight without an army")
+	check(run.map.guard_of(run.hero.pos) < 0, "stopped outside the guard zone")
+	check(run.events.any(func(e: Dictionary) -> bool: return e["type"] == "no_army"), "told why")
+	run.hero.set_army([{"unit": "levy", "count": 5}])
+	run.move_hero(Vector2i(5, 1))
+	check(not run.pending.is_empty(), "with an army the fight starts again")
 
 
 func test_weekly_growth() -> void:

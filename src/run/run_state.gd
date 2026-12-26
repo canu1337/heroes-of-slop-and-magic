@@ -142,6 +142,8 @@ func path_to(dest: Vector2i) -> Dictionary:
 
 ## Moves the hero along the cheapest path toward `dest` as far as move points allow.
 ## Stops on encounters and on blocking objects (town, dwelling). Returns the number of steps taken.
+## A hero without an army (after a retreat) can't start a fight: it stops before the tile
+## ("no_army" event) instead of losing the run in an empty battle.
 func move_hero(dest: Vector2i) -> int:
 	if not can_act():
 		return 0
@@ -155,6 +157,9 @@ func move_hero(dest: Vector2i) -> int:
 		var cost := map.step_cost(path[i - 1], path[i])
 		if hero.move_points < cost:
 			events.append({"type": "no_move_points"})
+			break
+		if hero.army_size() == 0 and _would_fight(path[i]):
+			events.append({"type": "no_army"})
 			break
 		hero.move_points -= cost
 		hero.pos = path[i]
@@ -172,6 +177,14 @@ func move_hero(dest: Vector2i) -> int:
 			pending["from"] = path[i - 1]
 			break
 	return steps
+
+
+## True if stepping onto `p` starts a battle: a guard zone or the Warlord's fortress.
+func _would_fight(p: Vector2i) -> bool:
+	if map.guard_of(p) >= 0:
+		return true
+	var o := map.object_at(p)
+	return o != null and o.kind == "fortress"
 
 
 ## Declines the pending fight (monsters or storming the fortress): the hero steps back to the
