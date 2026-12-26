@@ -23,8 +23,13 @@ static func normalize(terrain: String) -> String:
 	return terrain if (_data["terrains"] as Dictionary).has(terrain) else DEFAULT
 
 
+## "" = printed rug (assets/battlefields/<terrain>.png), "felt" = felt mat (assets/battlefields/felt/).
+static var style := ""
+
+
 static func background(terrain: String) -> Texture2D:
-	return UnitSprites.load_path("res://assets/battlefields/%s.png" % normalize(terrain))
+	var dir := "res://assets/battlefields/" + (style + "/" if style != "" else "")
+	return UnitSprites.load_path(dir + "%s.png" % normalize(terrain))
 
 
 static func prop_for(terrain: String, hex: Vector2i) -> String:
