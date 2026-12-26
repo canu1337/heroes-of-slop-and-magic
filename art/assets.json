@@ -650,6 +650,31 @@
       "kind": "icon",
       "prompt": "a small round glass potion flask filled with glowing green liquid, cork stopper",
       "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_toy_gold": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a single tall neat stack of four chunky plastic gold coins, seen from the front, stack taller than wide"
+    },
+    "icon_toy_wood": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a small bundle of three chunky plastic toy logs with light tree-ring ends, tied with a rope"
+    },
+    "icon_toy_ore": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky grey plastic toy rock of iron ore with dark metal flecks"
+    },
+    "icon_toy_crystal": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a cluster of three chunky translucent blue plastic toy crystals"
+    },
+    "icon_toy_ichor": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy potion flask with glowing green liquid and a cork"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

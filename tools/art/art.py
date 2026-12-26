@@ -89,6 +89,11 @@ def build_prompt(data: dict, aid: str, extra: str, with_anchor: bool) -> str:
     a = data["assets"][aid]
     if a.get("no_style"):
         p = a["prompt"]
+    elif a.get("kind") == "icon" and a.get("toy"):  # a toy prop, processed like an icon
+        p = data["prop_style"] + " Subject: " + a["prompt"]
+        if with_anchor:
+            p += " Match the plastic material, paint style and lighting of @Image1, but show only this one small object, no characters."
+        p += " It must read clearly as a tiny icon: simple chunky shape, strong silhouette, seen slightly from above. " + data["background"]
     elif a.get("kind") == "icon":
         p = data["icon_style"] + " Subject: " + a["prompt"]
         if a.get("style_ref"):
@@ -121,7 +126,7 @@ def gen(ids: list, n: int, extra: str, refs: list, use_anchor: bool) -> None:
     for aid in ids:
         a = data["assets"][aid]
         ref_paths = [Path(r) if Path(r).is_absolute() else ROOT / r for r in refs]
-        with_anchor = use_anchor and not a.get("no_style") and a.get("kind") != "icon" and anchor.exists()
+        with_anchor = use_anchor and not a.get("no_style") and (a.get("kind") != "icon" or a.get("toy")) and anchor.exists()
         if a.get("style_ref"):
             ref_paths.insert(0, ROOT / a["style_ref"])
         if with_anchor:
