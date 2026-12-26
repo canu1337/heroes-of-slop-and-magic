@@ -52,7 +52,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
 - `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView`, `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
   `Dialog`, `UiKit`, `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
-  (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (assets/units/*.png),
+  (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (toy sprites, Lanczos-scaled to screen px), `BattlefieldArt` (data/battlefields.json: rug background + `PropToken` obstacles per terrain; dev `--terrain=`),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.

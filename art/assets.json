@@ -160,23 +160,126 @@
       "no_style": true,
       "prompt": "High-end 3D animated feature film render of three toys that look like real store-bought toys come to life. Chunky toy proportions: big head about a third of the figure's height, stocky rounded body, short thick limbs, oversized hands and weapons, bold simple shapes and thick readable silhouettes. Made of glossy hard plastic action-figure material with visible ball joints at shoulders, elbows and knees, thin molding seams, painted-on details and eyes, slight paint scuffs. Serious, grim and threatening expressions: furrowed brows, narrowed eyes, clenched jaws, no smiles, battle-ready aggressive poses. Bright saturated colors, warm cinematic soft lighting with gentle rim light. No base, each figure stands on its own feet. Fantasy medieval theme, each in three-quarter view facing right, side by side on a plain flat pure magenta background (#FF00FF), no shadow on the background, no text. Left: a peasant militia man gripping a pitchfork, royal blue tunic and a beige cap. Middle: a crossbowman aiming, royal blue padded coat, round steel helmet, brown crossbow. Right: a small green swamp imp with big pointy ears, snarling with sharp teeth, brown rag loincloth and a crooked dagger."
     },
-    "bg_test_board": {
-      "kind": "misc",
-      "size": "1536x1088",
-      "no_style": true,
-      "prompt": "An empty fantasy board-game board lying on a warm wooden table: a printed cardboard game board illustrated with a soft painterly grassy meadow, a few worn dirt patches and tiny flowers, faint cardboard texture, a thin printed decorative border, with the wooden table visible around the edges of the board. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
-    },
     "bg_test_floor": {
       "kind": "misc",
       "size": "1536x1088",
       "no_style": true,
       "prompt": "A child's bedroom floor used as a battlefield for toys: a soft green play rug with a gentle printed grass pattern and a winding printed dirt path, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     },
-    "bg_test_playset": {
-      "kind": "misc",
+    "bf_grass": {
+      "kind": "battlefield",
       "size": "1536x1088",
       "no_style": true,
-      "prompt": "A toy playset terrain base: one large molded and painted plastic diorama board with sculpted short grass texture, small sculpted dirt patches and pebbles, glossy painted plastic like a premium toy box set, with a slightly raised plastic rim at the edges. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed green grass meadow pattern with a winding printed dirt path and a few tiny flowers, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "bf_dirt": {
+      "kind": "battlefield",
+      "size": "1536x1088",
+      "no_style": true,
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed dry brown earth and trampled dirt pattern with sparse tufts of yellowed grass and small printed pebbles, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "bf_sand": {
+      "kind": "battlefield",
+      "size": "1536x1088",
+      "no_style": true,
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed golden desert sand dunes pattern with faint ripples and a few printed sandstone pebbles, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "bf_swamp": {
+      "kind": "battlefield",
+      "size": "1536x1088",
+      "no_style": true,
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed murky swamp pattern: dark olive mud, small printed puddles of greenish water and reed tufts, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "bf_snow": {
+      "kind": "battlefield",
+      "size": "1536x1088",
+      "no_style": true,
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed snowy field pattern: white and pale blue snow with soft drifts, faint printed footprints and a few frozen grass tufts, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "prop_oak": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a round leafy oak tree toy with a thick brown trunk and a puffy green crown",
+      "height": 256
+    },
+    "prop_pine": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a tall pine tree toy with stacked chunky dark green tiers",
+      "height": 256
+    },
+    "prop_boulder": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a chunky grey boulder toy, a rounded rock with a few cracks",
+      "height": 256
+    },
+    "prop_bush": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a round green bush toy with a few small red berries",
+      "height": 256
+    },
+    "prop_stump": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a chopped tree stump toy with visible rings and a small axe-cut, a few roots",
+      "height": 256
+    },
+    "prop_fence": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a short broken wooden fence section toy, three planks on two posts",
+      "height": 256
+    },
+    "prop_sandstone": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a weathered sandstone rock toy, layered orange-tan stone",
+      "height": 256
+    },
+    "prop_pillar": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a broken ancient stone pillar toy, half-buried column with a cracked top",
+      "height": 256
+    },
+    "prop_palm": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a small desert palm tree toy with a curved trunk and chunky green fronds",
+      "height": 256
+    },
+    "prop_deadtree": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a twisted dead swamp tree toy, gnarled dark trunk with bare crooked branches and hanging moss",
+      "height": 256
+    },
+    "prop_mushrooms": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a cluster of giant swamp mushrooms toy, sickly green and purple caps with spots",
+      "height": 256
+    },
+    "prop_mossrock": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a mossy dark boulder toy covered with green moss and a little puddle",
+      "height": 256
+    },
+    "prop_snowpine": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a snow-covered pine tree toy, dark green tiers capped with chunky white snow",
+      "height": 256
+    },
+    "prop_icerock": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "an icy boulder toy: grey rock with translucent pale blue ice crystals and snow on top",
+      "height": 256
     }
-  }
+  },
+  "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate."
 }

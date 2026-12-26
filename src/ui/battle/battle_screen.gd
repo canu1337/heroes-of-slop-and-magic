@@ -79,10 +79,6 @@ func _ready() -> void:
 	if _request.is_empty():
 		_parse_args()  # dev options only when run standalone
 	_build_ui()
-	if _args.has("battle-bg"):  # dev: try a battlefield background image (absolute path)
-		var img := Image.load_from_file(_args["battle-bg"])
-		if img != null:
-			field.background = ImageTexture.create_from_image(img)
 	resized.connect(_layout)
 	_start(_request if not _request.is_empty() else _dev_request())
 	if _args.has("screenshot"):
@@ -97,6 +93,8 @@ func _start(req: Dictionary) -> void:
 	battle.setup(req["armies"], heroes, int(req.get("seed", 0)))
 	ai_sides = req.get("ai_sides", [1])
 	titles = req.get("titles", ["Your army", "Enemy"])
+	field.terrain = BattlefieldArt.normalize(str(req.get("terrain", "")))
+	field.background = BattlefieldArt.background(field.terrain)
 	field.bind(battle)
 	_event_idx = battle.events.size()
 	_log_lines.clear()
@@ -1102,6 +1100,7 @@ func _dev_request() -> Dictionary:
 		"seed": seed_value,
 		"ai_sides": [1],
 		"titles": ["Bastion (you)", "Mire"],
+		"terrain": _args.get("terrain", BattlefieldArt.terrains()[rng.randi() % BattlefieldArt.terrains().size()]),
 	}
 
 

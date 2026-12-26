@@ -18,8 +18,11 @@ var path: Array[Vector2i] = []
 var spell_targets: Dictionary = {}  # Vector2i -> true (valid targets while aiming a spell)
 var spell_area: Array[Vector2i] = []  # hexes the aimed spell would affect
 var show_cursor := true
-## Optional toy-board picture under the grid (the grid is then drawn as thin printed lines).
+## Battle terrain (BattlefieldArt): picks the obstacle props. Set before bind().
+var terrain := BattlefieldArt.DEFAULT
+## Play-rug picture under the grid (the grid is then drawn as thin printed lines); null = flat hexes.
 var background: Texture2D
+var _props: Array[PropToken] = []
 ## How far the background extends past the field on each side (shows the board's rim / table).
 const BG_MARGIN := Vector2(46, 34)
 
@@ -61,6 +64,18 @@ func bind(p_battle: Battle) -> void:
 	for t in tokens.values():
 		t.queue_free()
 	tokens.clear()
+	for pr in _props:
+		pr.queue_free()
+	_props.clear()
+	for p: Vector2i in battle.obstacles:
+		var id := BattlefieldArt.prop_for(terrain, p)
+		if UnitSprites.load_path(BattlefieldArt.prop_path(id)) == null:
+			continue  # no art: _draw falls back to a vector rock
+		var pr := PropToken.new()
+		pr.setup(id, R)
+		pr.position = hex_center(p)
+		_units.add_child(pr)
+		_props.append(pr)
 	ensure_tokens()
 	queue_redraw()
 
@@ -132,6 +147,7 @@ func _draw() -> void:
 		draw_texture_rect(background, Rect2(-BG_MARGIN, field_size() + BG_MARGIN * 2.0), false)
 	else:
 		draw_rect(Rect2(Vector2(-8, -8), field_size() + Vector2(16, 16)), Palette.BG.darkened(0.3))
+	var reach_col := BattlefieldArt.reach_color(terrain) if background != null else Palette.REACH
 	for c in Battle.COLS:
 		for r in Battle.ROWS:
 			var p := Vector2i(c, r)
@@ -140,14 +156,15 @@ func _draw() -> void:
 			if background == null:
 				draw_colored_polygon(pts, Palette.HEX_FILL if (c + r) % 2 == 0 else Palette.HEX_FILL_ALT)
 			if reach.has(p):
-				draw_colored_polygon(pts, Palette.REACH)
+				draw_colored_polygon(pts, reach_col)
 			pts.append(pts[0])
 			if background == null:
 				draw_polyline(pts, Palette.HEX_LINE, 1.5)
 			else:
 				draw_polyline(pts, Color(0.12, 0.1, 0.05, 0.28), 1.5)
-	for p in battle.obstacles:
-		_draw_rock(hex_center(p))
+	for p: Vector2i in battle.obstacles:
+		if UnitSprites.load_path(BattlefieldArt.prop_path(BattlefieldArt.prop_for(terrain, p))) == null:
+			_draw_rock(hex_center(p))
 	# Path preview
 	for i in range(1, path.size()):
 		draw_circle(hex_center(path[i]), 4.0, Palette.ATTACK_FROM.darkened(0.2))

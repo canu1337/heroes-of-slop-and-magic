@@ -25,7 +25,7 @@ PICKED = ART / "picked"
 API = "https://api.meta.ai/v1"
 MODEL = "muse-image-2.0"
 PRICE = 0.01  # USD per generated image (dev.meta.ai/docs/pricing-rate-limits, 2026-12)
-OUT_DIRS = {"unit": "assets/units", "sheet": "assets/misc", "tile": "assets/tiles", "ui": "assets/ui", "object": "assets/objects"}
+OUT_DIRS = {"battlefield": "assets/battlefields", "unit": "assets/units", "sheet": "assets/misc", "tile": "assets/tiles", "ui": "assets/ui", "object": "assets/objects"}
 UNIT_HEIGHT = 256  # processed unit sprite height in px (the game scales down)
 
 
@@ -88,6 +88,11 @@ def build_prompt(data: dict, aid: str, extra: str, with_anchor: bool) -> str:
     a = data["assets"][aid]
     if a.get("no_style"):
         p = a["prompt"]
+    elif a.get("prop"):
+        p = data["prop_style"] + " Subject: " + a["prompt"]
+        if with_anchor:
+            p += " Match the plastic material, paint style and lighting of @Image1, but show only this one prop, no characters."
+        p += " " + data["background"]
     else:
         color = data["colors"].get(a.get("color", ""), "")
         p = data["style"] + " " + color + " Subject: " + a["prompt"]
@@ -220,13 +225,16 @@ def process(ids: list) -> None:
             continue
         a = data["assets"].get(aid, {"kind": "misc"})
         kind = a.get("kind", "misc")
-        if kind == "sheet":
+        if kind in ("sheet", "misc"):
             continue  # style references stay in art/picked, not in the game
         im = Image.open(src)
         if kind in ("unit", "object"):
             im = cut_out(im)
             h = a.get("height", UNIT_HEIGHT)
             im = im.resize((max(1, round(im.width * h / im.height)), h), Image.LANCZOS)
+        if kind == "battlefield":
+            im = im.convert("RGB").resize((1152, 816), Image.LANCZOS)
+            aid = aid.removeprefix("bf_")
         out = ROOT / OUT_DIRS.get(kind, "assets/misc") / f"{aid}.png"
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out)

@@ -485,7 +485,17 @@ func _battle_request() -> Dictionary:
 		"armies": [hero.army, pending["army"]],
 		"heroes": [hero.battle_stats(faction), pending["hero"]],
 		"seed": rng.randi(),
+		"terrain": _battle_terrain(),  # look only (BattlefieldArt); the fight ignores it
 	}
+
+
+## Terrain name ("grass", "swamp", ...) under the encounter, for the battlefield's look.
+func _battle_terrain() -> String:
+	var o: MapObject = map.objects.get(pending.get("object_id", -1))
+	var p: Vector2i = o.pos if o != null else hero.pos
+	if not map.in_bounds(p):
+		return ""
+	return str(AdventureMap.Terrain.keys()[map.terrain_at(p)]).to_lower()
 
 
 ## Resolves the pending encounter with AI on both sides. Returns the battle result.
