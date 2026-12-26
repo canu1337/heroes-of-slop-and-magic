@@ -675,6 +675,131 @@
       "kind": "icon",
       "toy": true,
       "prompt": "a chunky plastic toy potion flask with glowing green liquid and a cork"
+    },
+    "icon_toy_attack": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy short sword pointing up, silver blade, brown grip, gold crossguard"
+    },
+    "icon_toy_defense": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy heater shield seen from the front, plain navy blue face with a thick gold rim, no emblem"
+    },
+    "icon_toy_power": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy lightning bolt, bright orange-yellow"
+    },
+    "icon_toy_knowledge": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy closed book standing upright, seen from the front, deep red leather cover with a single gold star on it, cream pages, simple (no purple or pink)"
+    },
+    "icon_toy_mana": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky translucent blue plastic toy droplet of magic water, glowing"
+    },
+    "icon_toy_move": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy brown leather boot with a small white wing on the heel"
+    },
+    "icon_toy_xp": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy five-pointed gold star"
+    },
+    "icon_toy_hp": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky glossy red plastic toy heart"
+    },
+    "icon_toy_speed": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy white feathered wing"
+    },
+    "icon_toy_damage": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "two chunky plastic toy swords crossed"
+    },
+    "icon_toy_day": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy sun disc with short rays, warm yellow, no face"
+    },
+    "icon_toy_menu": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "three chunky cream plastic toy bars stacked horizontally with gaps, like a menu symbol"
+    },
+    "icon_toy_spellbook": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy open spellbook with a small blue magic sparkle above the pages"
+    },
+    "icon_toy_town": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a small chunky plastic toy castle with two towers and a blue flag"
+    },
+    "icon_toy_army": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy knight helmet with a red plume"
+    },
+    "icon_toy_wait": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy hourglass with golden sand"
+    },
+    "icon_toy_defend": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy navy shield with a small gold upward arrow on it"
+    },
+    "icon_toy_auto": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky brass plastic toy wind-up key"
+    },
+    "icon_toy_retreat": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy white flag on a short brown pole"
+    },
+    "icon_toy_artifact": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky plastic toy gold ring with a big red gem"
+    },
+    "icon_toy_school_blast": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky translucent orange-red plastic toy flame"
+    },
+    "icon_toy_school_enchant": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky translucent light-blue plastic toy four-pointed sparkle star"
+    },
+    "icon_toy_school_invocation": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky green plastic toy wolf paw print token"
+    },
+    "icon_toy_school_necromancy": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a small chunky bone-white plastic toy skull with a faint purple glow"
+    },
+    "icon_toy_threat": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a chunky red plastic toy warning triangle sign with a white exclamation dot, no letters"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

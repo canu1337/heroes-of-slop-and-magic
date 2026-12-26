@@ -1,5 +1,6 @@
-"""Resource icons: the toy-plastic renders (assets/icons/icon_toy_<res>.png, from art.py) with a dark
-ink outline so they stay readable at 16-24 px. Writes assets/icons/icon_res_<res>.png (what the game uses).
+"""UI icons: the toy-plastic renders (assets/icons/icon_toy_<name>.png, from art.py) with a dark ink
+outline so they stay readable at 16-24 px. Writes what the game uses: assets/icons/icon_<name>.png, or
+icon_res_<name>.png for resources.
 
     python3 tools/art/outline_icons.py
 """
@@ -35,6 +36,8 @@ def outline(src: Image.Image) -> Image.Image:
 
 
 if __name__ == "__main__":
-    for r in RES:
-        outline(Image.open(ICONS / f"icon_toy_{r}.png")).save(ICONS / f"icon_res_{r}.png")
-        print("icon_res_" + r)
+    for src in sorted(ICONS.glob("icon_toy_*.png")):
+        name = src.stem.removeprefix("icon_toy_")
+        out = f"icon_res_{name}" if name in RES else f"icon_{name}"
+        outline(Image.open(src)).save(ICONS / f"{out}.png")
+        print(out)

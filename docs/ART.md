@@ -37,9 +37,10 @@ made tileable by `tools/art/seamless.py in out 576`; one texture covers 12x12 ti
 seams where terrains meet, rounded hand-cut corners where one piece wraps around another, the road a stitched tan felt strip. Rug and plastic-tile looks were tested and rejected. The user may want
 felt for battlefields too.
 
-## Resource icons
-Toy-plastic renders (`icon_toy_<res>` in art/assets.json: kind "icon" with "toy": true, drawn in the
-prop style) are processed to assets/icons/icon_toy_*.png, then `python3 tools/art/outline_icons.py`
-adds a dark ink outline (readable at 16-24 px) and writes assets/icons/icon_res_*.png, which
-`ResourceIcon` draws. The other UI icons stay flat (icon_style). The old flat icon_res_* entries in
-art/assets.json are superseded.
+## UI icons
+All UI icons are toy-plastic renders (`icon_toy_<name>` in art/assets.json: kind "icon" with "toy": true,
+drawn in the prop style), processed to assets/icons/icon_toy_*.png; then `python3 tools/art/outline_icons.py`
+adds a dark ink outline (readable at 16-24 px) and writes what the game loads: assets/icons/icon_<name>.png
+(icon_res_<name>.png for resources). The older flat `icon_*` / `icon_res_*` entries in art/assets.json
+(icon_style) are superseded. Prompt rules learned: front views and plain faces read best at 18 px (a
+top-down book and an emblem shield did not); avoid purple/pink plastic, the magenta key eats it.
