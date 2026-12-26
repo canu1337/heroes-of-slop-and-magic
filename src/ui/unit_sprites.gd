@@ -6,6 +6,7 @@ extends RefCounted
 
 static var _cache: Dictionary = {}  # res path -> Texture2D or null
 static var _scaled: Dictionary = {}  # "path@WxH" -> ImageTexture
+static var _feet: Dictionary = {}  # path -> float
 
 
 static func get_texture(unit_id: String) -> Texture2D:
@@ -50,3 +51,33 @@ static func get_scaled_path(path: String, px_size: Vector2i) -> Texture2D:
 		img.resize(px_size.x, px_size.y, Image.INTERPOLATE_LANCZOS)
 		_scaled[key] = ImageTexture.create_from_image(img)
 	return _scaled[key]
+
+
+## Where the sprite stands, as a fraction of its width: the middle of the opaque pixels in its bottom
+## rows (a hydra's heads or a raised weapon push the image centre away from the feet).
+static func foot_x(path: String) -> float:
+	if not _feet.has(path):
+		var tex := load_path(path)
+		var img: Image = tex.get_image() if tex != null else null
+		var fx := 0.5
+		if img != null:
+			img = img.duplicate() as Image
+			if img.is_compressed():
+				img.decompress()
+			var w := img.get_width()
+			var h := img.get_height()
+			var sum := 0.0
+			var n := 0
+			for y in range(int(h * 0.88), h):
+				for x in w:
+					if img.get_pixel(x, y).a > 0.5:
+						sum += x
+						n += 1
+			if n > 0:
+				fx = sum / n / w
+		_feet[path] = fx
+	return _feet[path]
+
+
+static func unit_path(unit_id: String) -> String:
+	return "res://assets/units/%s.png" % unit_id

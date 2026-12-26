@@ -24,3 +24,9 @@ func test_scaled_sprite_has_exact_pixel_size_and_is_cached() -> void:
 	var t := UnitSprites.get_scaled("levy", Vector2i(57, 71))
 	check_eq(t.get_size(), Vector2(57, 71))
 	check(UnitSprites.get_scaled("levy", Vector2i(57, 71)) == t, "cached")
+
+
+func test_foot_x_is_within_the_sprite() -> void:
+	for id in UnitDB.all_ids():
+		var fx := UnitSprites.foot_x(UnitSprites.unit_path(id))
+		check(fx > 0.15 and fx < 0.85, "%s feet at %.2f" % [id, fx])

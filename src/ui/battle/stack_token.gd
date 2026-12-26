@@ -106,7 +106,10 @@ func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
 		return
 	var size := UnitSprites.figure_size(tex, stack.type.tier, radius * 1.75, radius * 2.3)
 	var f := facing()
-	var feet := o + Vector2(0, FOOT_Y + 2)
+	# Feet in the front half of the team disc (seen from slightly above), on a small contact shadow.
+	var feet := o + Vector2(0, FOOT_Y + radius * 0.2 * 0.5)
+	if _hop == 0.0 and stack.type.is_flying() == false:
+		_draw_ellipse(feet - Vector2(0, radius * 0.05), Vector2(size.x * 0.32, radius * 0.09), Color(0, 0, 0, 0.32))
 	# Pivot at the feet: flip to face the enemy, lean by _tilt (positive = forward).
 	draw_set_transform(feet, _tilt * f, Vector2(f, 1))
 	var tint := Color.WHITE.lerp(Color(2.2, 2.2, 2.2), _flash)
@@ -114,7 +117,8 @@ func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
 	var px := Vector2i((size * scale).round())
 	tex = UnitSprites.get_scaled(stack.type.id, px)
 	size = Vector2(px) / scale
-	draw_texture_rect(tex, Rect2(Vector2(-size.x / 2, -size.y).round(), size), false, tint)
+	var fx := UnitSprites.foot_x(UnitSprites.unit_path(stack.type.id))
+	draw_texture_rect(tex, Rect2(Vector2(-size.x * fx, -size.y).round(), size), false, tint)
 	draw_set_transform(Vector2.ZERO)
 
 
