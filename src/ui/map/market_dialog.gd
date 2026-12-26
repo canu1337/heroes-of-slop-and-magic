@@ -35,11 +35,11 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	p.add_child(box)
-	var t := UiKit.label("Marketplace", 22, Palette.ATTACK_FROM)
+	var t := UiKit.label("Marketplace", 22, Palette.TITLE)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	var rates := Buildings.market_rates()
-	var sub := UiKit.label("Sell for %d gold, buy for %d gold." % [rates["sell"], rates["buy"]], 14, Palette.TEXT_DIM)
+	var sub := UiKit.label("Sell for %d gold, buy for %d gold." % [rates["sell"], rates["buy"]], 14, Palette.INK_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	_res_label = ResourceBar.new(14)

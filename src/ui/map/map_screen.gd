@@ -628,7 +628,7 @@ func _refresh() -> void:
 	var left := run.days_left()
 	_day_label.text = "Week %d, Day %d   —   %s" % [run.week(), run.day_of_week(),
 		("%d days until the Warlord marches" % left) if left > 0 else "The Warlord marches!"]
-	_day_label.add_theme_color_override("font_color", Palette.TEXT if left > 5 else Color("#ff7a5a"))
+	_day_label.add_theme_color_override("font_color", Palette.INK if left > 5 else Palette.BAD)
 	var h := run.hero
 	_hero_label.text = "Hero — level %d (%d / %d XP)\nAttack %d   Defense %d\nMovement %d / %d" % [
 		h.level, h.xp, h.xp_for_next_level(), h.total_attack(), h.total_defense(), h.move_points, h.daily_move()]
@@ -647,7 +647,7 @@ func _refresh() -> void:
 		c.queue_free()
 	for e in h.army:
 		var l := UiKit.label("—" if e == null else "%s ×%d" % [UnitDB.get_type(e["unit"]).name, e["count"]], 14,
-			Palette.TEXT_DIM if e == null else Palette.TEXT)
+			Palette.INK_DIM if e == null else Palette.INK)
 		_army_box.add_child(l)
 	_update_minimap()
 	if run.map.in_bounds(view.cursor):
@@ -742,11 +742,7 @@ func _day_transition(new_week: bool) -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color("#0b0d0a")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	add_child(UiKit.floor_bg())
 	_area = Control.new()
 	_area.clip_contents = true
 	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -765,7 +761,7 @@ func _build_ui() -> void:
 	_time_label = UiKit.label("", 15)
 	_time_label.custom_minimum_size.x = 80
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_time_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
+	_time_label.add_theme_color_override("font_color", Palette.INK_DIM)
 	top_row.add_child(_time_label)
 	top.add_child(top_row)
 	add_child(top)
@@ -798,10 +794,10 @@ func _build_ui() -> void:
 	var bottom := UiKit.panel()
 	bottom.name = "Bottom"
 	var brow := HBoxContainer.new()
-	_hover_label = UiKit.label("", 14, Palette.ATTACK_FROM)
+	_hover_label = UiKit.label("", 14, Palette.TITLE)
 	_hover_label.custom_minimum_size = Vector2(420, 0)
 	brow.add_child(_hover_label)
-	_msg_label = UiKit.label("", 14, Palette.TEXT_DIM)
+	_msg_label = UiKit.label("", 14, Palette.INK_DIM)
 	_msg_label.clip_text = true
 	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brow.add_child(_msg_label)

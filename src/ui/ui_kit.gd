@@ -3,19 +3,25 @@ extends RefCounted
 ## Small helpers to build placeholder UI in code.
 
 
-static func panel(bg := Palette.PANEL) -> PanelContainer:
+## A cardboard card (UiTheme); `variation`: "", "Inset", "Selected", "RibbonNavy", "RibbonRed", "Bare".
+static func panel(variation := "") -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = Palette.PANEL_BORDER
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(10)
-	p.add_theme_stylebox_override("panel", sb)
+	p.theme_type_variation = variation
 	return p
 
 
-static func label(text := "", size := 15, col := Palette.TEXT) -> Label:
+## The wooden bedroom floor, tiled, filling its parent (behind every screen).
+static func floor_bg() -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = UiTheme.floor_texture()
+	r.stretch_mode = TextureRect.STRETCH_TILE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func label(text := "", size := 15, col := Palette.INK) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)

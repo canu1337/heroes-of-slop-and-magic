@@ -33,7 +33,7 @@ func _build(title: String, text: String, options: Array, vertical := false) -> v
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	p.add_child(box)
-	var t := UiKit.label(title, 22, Palette.ATTACK_FROM)
+	var t := UiKit.label(title, 22, Palette.TITLE)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	var body := UiKit.label(text, 16)

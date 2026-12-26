@@ -31,6 +31,7 @@ var _save_timer := 0.0
 
 func _ready() -> void:
 	InputSetup.ensure()
+	UiTheme.apply(get_window())
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)

@@ -21,3 +21,12 @@ const SCHOOL := {"blast": Color("#ff8a4a"), "enchant": Color("#6ac8ff"), "invoca
 const TEXT_DIM := Color("#b0a890")
 const SIDE := [Color("#4a7bd1"), Color("#c8553d")]
 const SIDE_DARK := [Color("#2a4a85"), Color("#7a2f20")]
+# UI on cardboard (UiTheme). TEXT / TEXT_DIM stay light: they are for text drawn on the board.
+const INK := Color("#3a2c1e")
+const INK_DIM := Color("#7a6650")
+const TITLE := Color("#263c70")
+const CREAM := Color("#fbf1dc")
+const BAD := Color("#b0302a")
+const GOOD := Color("#3e7a2e")
+const NAVY := Color("#263c70")
+const RED := Color("#962a28")

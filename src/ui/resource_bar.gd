@@ -7,12 +7,12 @@ extends HBoxContainer
 
 var values: Dictionary = {}
 var font_size := 15
-var color := Palette.TEXT
+var color := Palette.INK
 ## Amounts shown in this colour instead when `short` has them (can't afford).
 var short: Dictionary = {}
 
 
-func _init(p_font_size := 15, p_color := Palette.TEXT) -> void:
+func _init(p_font_size := 15, p_color := Palette.INK) -> void:
 	font_size = p_font_size
 	color = p_color
 	add_theme_constant_override("separation", 4)
@@ -38,7 +38,7 @@ func show_values(res: Dictionary, all := true) -> void:
 		first = false
 		var icon := ResourceIcon.new(r, font_size + 5)
 		add_child(icon)
-		var l := UiKit.label(str(res.get(r, 0)), font_size, Color("#ff7a5a") if short.has(r) else color)
+		var l := UiKit.label(str(res.get(r, 0)), font_size, Palette.BAD if short.has(r) else color)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(l)
 

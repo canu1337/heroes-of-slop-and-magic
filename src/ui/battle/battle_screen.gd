@@ -74,6 +74,7 @@ var _bottom_panel: PanelContainer
 
 func _ready() -> void:
 	InputSetup.ensure()
+	UiTheme.apply(get_window())
 	_request = request
 	request = {}
 	if _request.is_empty():
@@ -661,7 +662,7 @@ func _open_spellbook() -> void:
 	var head := "Mana %d / %d (+%d per round)" % [battle.mana[side], battle.max_mana[side], battle.mana_regen[side]]
 	if not battle.can_cast(side) and battle.max_mana[side] > 0:
 		head += " — already cast this round"
-	_spell_rows.add_child(UiKit.label(head, 14, Palette.TEXT_DIM))
+	_spell_rows.add_child(UiKit.label(head, 14, Palette.INK_DIM))
 	if known.is_empty():
 		_spell_rows.add_child(UiKit.label("Your hero knows no spells. Visit a Mage Tower.", 14))
 	for id in known:
@@ -905,11 +906,7 @@ static func _plural(n: String) -> String:
 func _build_ui() -> void:
 	# The root must not swallow mouse events: field clicks are handled in _unhandled_input.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := ColorRect.new()
-	bg.color = Palette.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	add_child(UiKit.floor_bg())
 
 	field = BattleField.new()
 	add_child(field)
@@ -950,12 +947,12 @@ func _build_ui() -> void:
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview_label = Label.new()
-	_preview_label.add_theme_color_override("font_color", Palette.ATTACK_FROM)
+	_preview_label.add_theme_color_override("font_color", Palette.TITLE)
 	_preview_label.add_theme_font_size_override("font_size", 14)
 	_preview_label.custom_minimum_size = Vector2(0, 40)
 	mid.add_child(_preview_label)
 	_log_label = Label.new()
-	_log_label.add_theme_color_override("font_color", Palette.TEXT_DIM)
+	_log_label.add_theme_color_override("font_color", Palette.INK_DIM)
 	_log_label.add_theme_font_size_override("font_size", 12)
 	_log_label.clip_text = true
 	mid.add_child(_log_label)
@@ -1007,7 +1004,7 @@ func _build_ui() -> void:
 	var sbox := _panel()
 	var scol := VBoxContainer.new()
 	scol.add_theme_constant_override("separation", 8)
-	scol.add_child(UiKit.label("Spellbook", 20, Palette.ATTACK_FROM))
+	scol.add_child(UiKit.label("Spellbook", 20, Palette.TITLE))
 	_spell_rows = VBoxContainer.new()
 	_spell_rows.add_theme_constant_override("separation", 6)
 	scol.add_child(_spell_rows)
@@ -1041,15 +1038,7 @@ func _layout() -> void:
 
 
 func _panel() -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.PANEL
-	sb.border_color = Palette.PANEL_BORDER
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(8)
-	p.add_theme_stylebox_override("panel", sb)
-	return p
+	return UiKit.panel()
 
 
 func _button(text: String, cb: Callable) -> Button:

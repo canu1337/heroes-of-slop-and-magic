@@ -45,10 +45,10 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	p.add_child(box)
-	var t := UiKit.label("Town — %s" % run.faction.capitalize(), 22, Palette.ATTACK_FROM)
+	var t := UiKit.label("Town — %s" % run.faction.capitalize(), 22, Palette.TITLE)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	_res_label = ResourceBar.new(14, Palette.TEXT_DIM)
+	_res_label = ResourceBar.new(14, Palette.INK_DIM)
 	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_res_label)
 	var info_row := HBoxContainer.new()
@@ -110,7 +110,7 @@ func _refresh() -> void:
 func _card(id: String) -> Control:
 	var reason := run.build_block_reason(id)
 	var built := reason == "built"
-	var card := UiKit.panel(Palette.PANEL.lightened(0.06) if built else Palette.PANEL)
+	var card := UiKit.panel("Selected" if built else "Inset")
 	card.custom_minimum_size = Vector2(436, 0)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -119,13 +119,13 @@ func _card(id: String) -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 0)
 	col.add_child(UiKit.label(Buildings.display_name(id, run.faction), 15,
-		Palette.ATTACK_FROM if built else Palette.TEXT))
-	var desc := UiKit.label(description(id), 12, Palette.TEXT_DIM)
+		Palette.TITLE if built else Palette.INK))
+	var desc := UiKit.label(description(id), 12, Palette.INK_DIM)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(290, 0)
 	col.add_child(desc)
 	if reason == "requires":
-		col.add_child(UiKit.label("Requires " + _missing(id), 12, Color("#ff7a5a")))
+		col.add_child(UiKit.label("Requires " + _missing(id), 12, Palette.BAD))
 	if not built:
 		var cost := Buildings.cost_for(id, run.faction)
 		var cl := ResourceBar.new(12)

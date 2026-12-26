@@ -33,10 +33,7 @@ func setup(p_profile: Profile) -> void:
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := ColorRect.new()
-	bg.color = Palette.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiKit.floor_bg())
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
@@ -47,7 +44,7 @@ func _build() -> void:
 	margin.add_child(root)
 
 	var head := HBoxContainer.new()
-	var title := UiKit.label("The War Council", 30, Palette.ATTACK_FROM)
+	var title := UiKit.label("The War Council", 30, Palette.TITLE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	_renown_label = UiKit.label("", 24)
@@ -68,7 +65,7 @@ func _build() -> void:
 	_last_box = VBoxContainer.new()
 	lcol.add_child(_last_box)
 	lcol.add_child(HSeparator.new())
-	_career_label = UiKit.label("", 14, Palette.TEXT_DIM)
+	_career_label = UiKit.label("", 14, Palette.INK_DIM)
 	lcol.add_child(_career_label)
 	cols.add_child(left)
 
@@ -94,7 +91,7 @@ func _build() -> void:
 	srow.add_theme_constant_override("separation", 10)
 	srow.alignment = BoxContainer.ALIGNMENT_CENTER
 	scol.add_child(srow)
-	srow.add_child(UiKit.label("Faction", 16, Palette.TEXT_DIM))
+	srow.add_child(UiKit.label("Faction", 16, Palette.INK_DIM))
 	srow.add_child(UiKit.button("◀", _cycle_faction.bind(-1), 40))
 	_faction_label = UiKit.label("", 17)
 	_faction_label.custom_minimum_size = Vector2(110, 0)
@@ -104,7 +101,7 @@ func _build() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(20, 0)
 	srow.add_child(gap)
-	srow.add_child(UiKit.label("Difficulty", 16, Palette.TEXT_DIM))
+	srow.add_child(UiKit.label("Difficulty", 16, Palette.INK_DIM))
 	srow.add_child(UiKit.button("◀", _cycle_heat.bind(-1), 40))
 	_heat_label = UiKit.label("", 17)
 	_heat_label.custom_minimum_size = Vector2(40, 0)
@@ -119,7 +116,7 @@ func _build() -> void:
 	srow.add_child(_btn_begin)
 	for c in srow.get_children():
 		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_heat_desc = UiKit.label("", 13, Palette.TEXT_DIM)
+	_heat_desc = UiKit.label("", 13, Palette.INK_DIM)
 	_heat_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scol.add_child(_heat_desc)
 	root.add_child(setup_panel)
@@ -144,7 +141,7 @@ func _refresh_last_run() -> void:
 		c.queue_free()
 	var lr := profile.last_run
 	if lr.is_empty():
-		_last_box.add_child(UiKit.label("Welcome, commander.", 18, Palette.ATTACK_FROM))
+		_last_box.add_child(UiKit.label("Welcome, commander.", 18, Palette.TITLE))
 		var intro := UiKit.label("Each run is a small realm with a Warlord in his fortress. Defeat him "
 			+ "before he marches on you. Whatever you gather and defeat earns Renown, "
 			+ "even if you fall; spend it here on lasting advantages.", 14)
@@ -153,9 +150,9 @@ func _refresh_last_run() -> void:
 		_last_box.add_child(intro)
 		return
 	_last_box.add_child(UiKit.label("Last run: %s" % ("Victory" if lr["won"] else "Defeat"), 18,
-		Palette.ATTACK_FROM if lr["won"] else Color("#ff7a5a")))
+		Palette.TITLE if lr["won"] else Palette.BAD))
 	_last_box.add_child(UiKit.label("%s, difficulty %d, %d days, %s" % [str(lr["faction"]).capitalize(),
-		int(lr["heat"]), int(lr["days"]), RunState.format_time(float(lr["play_seconds"]))], 14, Palette.TEXT_DIM))
+		int(lr["heat"]), int(lr["days"]), RunState.format_time(float(lr["play_seconds"]))], 14, Palette.INK_DIM))
 	for part in lr["parts"]:
 		var row := HBoxContainer.new()
 		var l := UiKit.label(str(part[0]), 14)
@@ -164,10 +161,10 @@ func _refresh_last_run() -> void:
 		row.add_child(UiKit.label("%+d" % int(part[1]), 14))
 		_last_box.add_child(row)
 	var tot := HBoxContainer.new()
-	var tl := UiKit.label("Renown earned", 15, Palette.ATTACK_FROM)
+	var tl := UiKit.label("Renown earned", 15, Palette.TITLE)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tot.add_child(tl)
-	tot.add_child(UiKit.label(str(int(lr["renown"])), 15, Palette.ATTACK_FROM))
+	tot.add_child(UiKit.label(str(int(lr["renown"])), 15, Palette.TITLE))
 	_last_box.add_child(tot)
 
 
@@ -175,7 +172,7 @@ func _refresh_upgrades() -> void:
 	for c in _upgrade_rows.get_children():
 		c.queue_free()
 	var focus: Button = null
-	_upgrade_rows.add_child(UiKit.label("Lasting advantages", 17, Palette.ATTACK_FROM))
+	_upgrade_rows.add_child(UiKit.label("Lasting advantages", 17, Palette.TITLE))
 	for u in Meta.upgrades():
 		var id: String = u["id"]
 		var lvl := profile.upgrade_level(id)
@@ -186,7 +183,7 @@ func _refresh_upgrades() -> void:
 			_buy_upgrade.bind(id))
 		if _focus_key == id:
 			focus = b
-	_upgrade_rows.add_child(UiKit.label("Unlocks", 17, Palette.ATTACK_FROM))
+	_upgrade_rows.add_child(UiKit.label("Unlocks", 17, Palette.TITLE))
 	for u in Meta.unlocks():
 		var id: String = u["id"]
 		var owned := profile.has_unlock(id)
@@ -210,9 +207,9 @@ func _row(name: String, tiers: String, desc: String, btn_text: String, enabled: 
 	var top := HBoxContainer.new()
 	top.add_child(UiKit.label(name, 15))
 	if tiers != "":
-		top.add_child(UiKit.label("  " + tiers, 14, Palette.ATTACK_FROM))
+		top.add_child(UiKit.label("  " + tiers, 14, Palette.TITLE))
 	col.add_child(top)
-	var d := UiKit.label(desc, 12, Palette.TEXT_DIM)
+	var d := UiKit.label(desc, 12, Palette.INK_DIM)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(d)
 	row.add_child(col)

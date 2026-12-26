@@ -41,7 +41,7 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	p.add_child(box)
-	var t := UiKit.label("Hero", 22, Palette.ATTACK_FROM)
+	var t := UiKit.label("Hero", 22, Palette.TITLE)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	var h := run.hero
@@ -51,7 +51,7 @@ func _build() -> void:
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(st)
 	var sub := UiKit.label("Slots deploy top to bottom on the battlefield. Pick a stack, then a slot "
-		+ "to move it there (same creatures merge).", 13, Palette.TEXT_DIM)
+		+ "to move it there (same creatures merge).", 13, Palette.INK_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	_slots = HBoxContainer.new()
@@ -74,11 +74,11 @@ func _build() -> void:
 	cols.add_theme_constant_override("separation", 20)
 	box.add_child(cols)
 	var spells_col := VBoxContainer.new()
-	spells_col.add_child(UiKit.label("Spellbook (%d)   [right stick / wheel scrolls]" % h.all_spells().size(), 18, Palette.ATTACK_FROM))
+	spells_col.add_child(UiKit.label("Spellbook (%d)   [right stick / wheel scrolls]" % h.all_spells().size(), 18, Palette.TITLE))
 	spells_col.add_child(_scroll(spellbook_rows(run), 330))
 	cols.add_child(spells_col)
 	var arts_col := VBoxContainer.new()
-	arts_col.add_child(UiKit.label("Artifacts (%d / %d)" % [h.artifacts.size(), Artifacts.slots()], 18, Palette.ATTACK_FROM))
+	arts_col.add_child(UiKit.label("Artifacts (%d / %d)" % [h.artifacts.size(), Artifacts.slots()], 18, Palette.TITLE))
 	_artifacts = UiKit.label(artifacts_text(h), 13)
 	_artifacts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_artifacts.custom_minimum_size = Vector2(380, 0)
@@ -104,13 +104,13 @@ static func spellbook_rows(r: RunState) -> VBoxContainer:
 	var ids := h.all_spells()
 	ids.sort_custom(func(a, b): return [Spells.get_def(a)["school"], Spells.get_def(a)["level"]] < [Spells.get_def(b)["school"], Spells.get_def(b)["level"]])
 	if ids.is_empty():
-		col.add_child(UiKit.label("No spells yet. Mage Towers and level-ups teach them.", 13, Palette.TEXT_DIM))
+		col.add_child(UiKit.label("No spells yet. Mage Towers and level-ups teach them.", 13, Palette.INK_DIM))
 	for id in ids:
 		var sp := Spells.get_def(id)
 		var granted := not h.spells.has(id)
 		var l := UiKit.label("%s — %s %d, %d mana%s\n%s" % [sp["name"], Spells.school_name(sp["school"]), int(sp["level"]),
 			h.spell_cost(id), " (from an artifact)" if granted else "", Spells.describe(id, h.spell_power(id, r.faction))], 13)
-		l.add_theme_color_override("font_color", Palette.SCHOOL.get(sp["school"], Palette.TEXT))
+		l.add_theme_color_override("font_color", Palette.SCHOOL.get(sp["school"], Palette.INK))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(400, 0)
 		col.add_child(l)

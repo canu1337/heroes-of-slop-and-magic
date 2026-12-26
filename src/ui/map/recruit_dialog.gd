@@ -38,10 +38,10 @@ func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	p.add_child(box)
-	var t := UiKit.label(_title, 22, Palette.ATTACK_FROM)
+	var t := UiKit.label(_title, 22, Palette.TITLE)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	_res_label = ResourceBar.new(14, Palette.TEXT_DIM)
+	_res_label = ResourceBar.new(14, Palette.INK_DIM)
 	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_res_label)
 	_rows = VBoxContainer.new()
@@ -78,10 +78,10 @@ func _refresh() -> void:
 		var cost := VBoxContainer.new()
 		cost.custom_minimum_size = Vector2(170, 0)
 		cost.add_theme_constant_override("separation", 0)
-		var price := ResourceBar.new(14, Palette.TEXT_DIM)
+		var price := ResourceBar.new(14, Palette.INK_DIM)
 		price.show_values(run.unit_cost(u), false)
 		cost.add_child(price)
-		cost.add_child(UiKit.label("Available: %d" % pool[u], 14, Palette.TEXT_DIM))
+		cost.add_child(UiKit.label("Available: %d" % pool[u], 14, Palette.INK_DIM))
 		row.add_child(cost)
 		var minus := UiKit.button("−", _change.bind(u, -1), 34)
 		var amt := UiKit.label(str(amount), 16)
@@ -96,7 +96,7 @@ func _refresh() -> void:
 		if first_focus == null and not buy.disabled:
 			first_focus = buy
 	if units.is_empty():
-		_rows.add_child(UiKit.label("Nothing to recruit here.", 15, Palette.TEXT_DIM))
+		_rows.add_child(UiKit.label("Nothing to recruit here.", 15, Palette.INK_DIM))
 	if first_focus != null:
 		UiKit.focus_later(first_focus)
 
