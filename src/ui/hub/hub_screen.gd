@@ -13,7 +13,7 @@ var _renown_label: Label
 var _last_box: VBoxContainer
 var _career_label: Label
 var _upgrade_rows: VBoxContainer
-var _faction_label: Label
+var _faction_row: HBoxContainer
 var _heat_label: Label
 var _heat_desc: Label
 var _btn_begin: Button
@@ -37,89 +37,105 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
+		margin.add_theme_constant_override("margin_" + side, 16)
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 14)
+	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
+	# Header: title ribbon | Renown token.
 	var head := HBoxContainer.new()
-	var title := UiKit.label("The War Council", 30, Palette.TITLE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	_renown_label = UiKit.label("", 24)
-	head.add_child(_renown_label)
+	var rib := UiKit.panel("RibbonNavy")
+	var title := UiKit.label("The War Council", 26)
+	title.theme_type_variation = "Header"
+	rib.add_child(title)
+	head.add_child(rib)
+	var hgap := Control.new()
+	hgap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hgap)
+	var token := UiKit.panel()
+	token.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(14, 4, 16, 4)))
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 8)
+	trow.add_child(UiKit.icon("xp", 28))
+	_renown_label = UiKit.label("", 22)
+	_renown_label.theme_type_variation = "Title"
+	trow.add_child(_renown_label)
+	token.add_child(trow)
+	token.tooltip_text = "Renown: earned every run, won or lost. Spend it on lasting advantages."
+	head.add_child(token)
 	root.add_child(head)
 
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 16)
+	cols.add_theme_constant_override("separation", 14)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(cols)
 
-	# Left: last run + career.
-	var left := UiKit.panel()
-	left.custom_minimum_size = Vector2(380, 0)
+	# Left: choose an army (faction cards), difficulty, last run.
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(390, 0)
+	left.add_theme_constant_override("separation", 12)
+	cols.add_child(left)
+	_faction_row = HBoxContainer.new()
+	_faction_row.add_theme_constant_override("separation", 10)
+	left.add_child(_faction_row)
+	var heat_card := UiKit.panel()
+	var hcol := VBoxContainer.new()
+	hcol.add_theme_constant_override("separation", 4)
+	heat_card.add_child(hcol)
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	var hl := UiKit.label("Difficulty", 17)
+	hl.theme_type_variation = "Title"
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(hl)
+	hrow.add_child(UiKit.button("◀", _cycle_heat.bind(-1), 40))
+	_heat_label = UiKit.label("", 20)
+	_heat_label.custom_minimum_size = Vector2(34, 0)
+	_heat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hrow.add_child(_heat_label)
+	hrow.add_child(UiKit.button("▶", _cycle_heat.bind(1), 40))
+	hcol.add_child(hrow)
+	_heat_desc = UiKit.label("", 13)
+	_heat_desc.theme_type_variation = "Dim"
+	_heat_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_heat_desc.custom_minimum_size = Vector2(350, 0)
+	hcol.add_child(_heat_desc)
+	left.add_child(heat_card)
+	var last := UiKit.panel()
+	last.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var lcol := VBoxContainer.new()
-	lcol.add_theme_constant_override("separation", 8)
-	left.add_child(lcol)
+	lcol.add_theme_constant_override("separation", 6)
+	last.add_child(lcol)
 	_last_box = VBoxContainer.new()
 	lcol.add_child(_last_box)
 	lcol.add_child(HSeparator.new())
-	_career_label = UiKit.label("", 14, Palette.INK_DIM)
+	_career_label = UiKit.label("", 13)
+	_career_label.theme_type_variation = "Dim"
 	lcol.add_child(_career_label)
-	cols.add_child(left)
+	left.add_child(last)
 
-	# Right: upgrades and unlocks.
-	var right := UiKit.panel()
+	# Right: upgrades and unlocks as a grid of cards; Begin run bottom-right.
+	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 10)
+	cols.add_child(right)
+	var shop := UiKit.panel()
+	shop.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
-	right.add_child(scroll)
+	shop.add_child(scroll)
 	_upgrade_rows = VBoxContainer.new()
 	_upgrade_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_upgrade_rows.add_theme_constant_override("separation", 6)
+	_upgrade_rows.add_theme_constant_override("separation", 8)
 	scroll.add_child(_upgrade_rows)
-	cols.add_child(right)
-
-	# Bottom: run setup.
-	var setup_panel := UiKit.panel()
-	var scol := VBoxContainer.new()
-	scol.add_theme_constant_override("separation", 6)
-	setup_panel.add_child(scol)
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 10)
-	srow.alignment = BoxContainer.ALIGNMENT_CENTER
-	scol.add_child(srow)
-	srow.add_child(UiKit.label("Faction", 16, Palette.INK_DIM))
-	srow.add_child(UiKit.button("◀", _cycle_faction.bind(-1), 40))
-	_faction_label = UiKit.label("", 17)
-	_faction_label.custom_minimum_size = Vector2(110, 0)
-	_faction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	srow.add_child(_faction_label)
-	srow.add_child(UiKit.button("▶", _cycle_faction.bind(1), 40))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(20, 0)
-	srow.add_child(gap)
-	srow.add_child(UiKit.label("Difficulty", 16, Palette.INK_DIM))
-	srow.add_child(UiKit.button("◀", _cycle_heat.bind(-1), 40))
-	_heat_label = UiKit.label("", 17)
-	_heat_label.custom_minimum_size = Vector2(40, 0)
-	_heat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	srow.add_child(_heat_label)
-	srow.add_child(UiKit.button("▶", _cycle_heat.bind(1), 40))
-	var gap2 := Control.new()
-	gap2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	srow.add_child(gap2)
-	_btn_begin = UiKit.button("Begin run", _begin, 200)
-	_btn_begin.custom_minimum_size.y = 44
-	srow.add_child(_btn_begin)
-	for c in srow.get_children():
-		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_heat_desc = UiKit.label("", 13, Palette.INK_DIM)
-	_heat_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	scol.add_child(_heat_desc)
-	root.add_child(setup_panel)
+	right.add_child(shop)
+	_btn_begin = UiKit.button("Begin run", _begin, 240)
+	_btn_begin.theme_type_variation = "RedButton"
+	_btn_begin.custom_minimum_size.y = 52
+	_btn_begin.add_theme_font_size_override("font_size", 20)
+	right.add_child(UiKit.action_row([_btn_begin]))
 
 
 func _refresh() -> void:
@@ -129,7 +145,7 @@ func _refresh() -> void:
 		profile.runs, profile.wins, profile.renown_total,
 		"—" if profile.best_heat_won < 0 else str(profile.best_heat_won)]
 	_refresh_upgrades()
-	_faction_label.text = faction.capitalize()
+	_refresh_factions()
 	_heat_label.text = str(heat)
 	_heat_desc.text = _heat_text()
 	if _focus_key == "":
@@ -168,26 +184,66 @@ func _refresh_last_run() -> void:
 	_last_box.add_child(tot)
 
 
+func _refresh_factions() -> void:
+	for c in _faction_row.get_children():
+		_faction_row.remove_child(c)
+		c.queue_free()
+	var info: Dictionary = Meta.data().get("factions", {})
+	var open := profile.factions()
+	for f in info:
+		var owned := open.has(f)
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_pressed = f == faction
+		b.disabled = not owned
+		b.custom_minimum_size = Vector2(190, 170)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.theme_type_variation = "NavyButton" if f == faction else ""
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		var path := "res://assets/objects/map_hero_%s.png" % f
+		if ResourceLoader.exists(path):
+			var tex := UnitSprites.load_path(path)
+			var k := 110.0 / maxf(tex.get_width(), tex.get_height())
+			b.icon = UnitSprites.get_scaled_path(path, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+		b.text = str(info[f]["name"]) + ("" if owned else "\n(unlock below)")
+		b.tooltip_text = str(info[f]["desc"])
+		b.add_theme_font_size_override("font_size", 17)
+		b.name = "Faction_" + f
+		b.pressed.connect(_pick_faction.bind(f))
+		_faction_row.add_child(b)
+		if f == faction and _focus_key == "nav":
+			UiKit.focus_later(b)
+
+
+func _pick_faction(f: String) -> void:
+	_focus_key = "nav"
+	if profile.factions().has(f):
+		faction = f
+	_refresh()
+
+
 func _refresh_upgrades() -> void:
 	for c in _upgrade_rows.get_children():
 		c.queue_free()
 	var focus: Button = null
-	_upgrade_rows.add_child(UiKit.label("Lasting advantages", 17, Palette.TITLE))
+	_upgrade_rows.add_child(_section("Lasting advantages"))
+	var grid := _grid()
 	for u in Meta.upgrades():
 		var id: String = u["id"]
 		var lvl := profile.upgrade_level(id)
 		var n: int = u["costs"].size()
 		var cost := profile.next_cost(id)
-		var b := _row(u["name"], "■".repeat(lvl) + "□".repeat(n - lvl), u["desc"],
-			"Maxed" if cost < 0 else "Buy (%d)" % cost, cost >= 0 and profile.renown >= cost,
-			_buy_upgrade.bind(id))
+		var b := _card(grid, u, lvl, n, "Maxed" if cost < 0 else "Buy  %d" % cost,
+			cost >= 0 and profile.renown >= cost, _buy_upgrade.bind(id))
 		if _focus_key == id:
 			focus = b
-	_upgrade_rows.add_child(UiKit.label("Unlocks", 17, Palette.TITLE))
+	_upgrade_rows.add_child(_section("Unlocks"))
+	grid = _grid()
 	for u in Meta.unlocks():
 		var id: String = u["id"]
 		var owned := profile.has_unlock(id)
-		var b := _row(u["name"], "", u["desc"], "Unlocked" if owned else "Buy (%d)" % int(u["cost"]),
+		var b := _card(grid, u, 1 if owned else 0, 0, "Unlocked" if owned else "Buy  %d" % int(u["cost"]),
 			not owned and profile.renown >= int(u["cost"]), _buy_unlock.bind(id))
 		if _focus_key == id:
 			focus = b
@@ -198,26 +254,62 @@ func _refresh_upgrades() -> void:
 			UiKit.focus_later(focus)
 
 
-func _row(name: String, tiers: String, desc: String, btn_text: String, enabled: bool, cb: Callable) -> Button:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+func _section(text: String) -> Label:
+	var l := UiKit.label(text, 18)
+	l.theme_type_variation = "Title"
+	return l
+
+
+func _grid() -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_upgrade_rows.add_child(g)
+	return g
+
+
+## One upgrade / unlock card: icon, name, tier pips, description, buy button (Renown cost).
+func _card(grid: GridContainer, u: Dictionary, level: int, tiers: int, btn_text: String, enabled: bool, cb: Callable) -> Button:
+	var card := UiKit.panel("Selected" if tiers > 0 and level >= tiers or tiers == 0 and level > 0 else "Inset")
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 118)
 	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 0)
+	col.add_theme_constant_override("separation", 3)
+	card.add_child(col)
 	var top := HBoxContainer.new()
-	top.add_child(UiKit.label(name, 15))
-	if tiers != "":
-		top.add_child(UiKit.label("  " + tiers, 14, Palette.TITLE))
+	top.add_theme_constant_override("separation", 6)
+	var icon_name := str(u.get("icon", ""))
+	if icon_name.begins_with("res:"):
+		top.add_child(ResourceIcon.new(icon_name.substr(4), 24))
+	elif icon_name != "":
+		top.add_child(UiKit.icon(icon_name, 24))
+	var name_l := UiKit.label(str(u["name"]), 15)
+	name_l.add_theme_font_override("font", UiTheme.font(600))
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.clip_text = true
+	top.add_child(name_l)
+	if tiers > 0:
+		var pips := Pips.new(tiers, 5.0)
+		pips.on_color = Palette.TITLE
+		pips.off_color = Color(Palette.INK_DIM, 0.25)
+		pips.set_filled(level)
+		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(pips)
 	col.add_child(top)
-	var d := UiKit.label(desc, 12, Palette.INK_DIM)
+	var d := UiKit.label(str(u["desc"]), 12)
+	d.theme_type_variation = "Dim"
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(d)
-	row.add_child(col)
-	var b := UiKit.button(btn_text, cb, 130)
+	var b := UiKit.button(btn_text, cb, 0)
+	if enabled:
+		b.theme_type_variation = "NavyButton"
+		b.icon = UiKit.icon_texture("xp", 16)
 	b.disabled = not enabled
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(b)
-	_upgrade_rows.add_child(row)
+	col.add_child(b)
+	grid.add_child(card)
 	return b
 
 
@@ -230,13 +322,6 @@ func _heat_text() -> String:
 	for i in heat:
 		lines.append(levels[i]["desc"])
 	return "+%d%% Renown. %s" % [roundi(float(Meta.data()["heat_renown_bonus"]) * heat * 100), " ".join(lines)]
-
-
-func _cycle_faction(d: int) -> void:
-	_focus_key = "nav"  # keep focus on the arrow
-	var f := profile.factions()
-	faction = f[(f.find(faction) + d + f.size()) % f.size()]
-	_refresh()
 
 
 func _cycle_heat(d: int) -> void:

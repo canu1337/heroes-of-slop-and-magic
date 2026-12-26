@@ -1,32 +1,32 @@
 {
   "upgrades": [
-    {"id": "war_chest", "name": "War Chest", "desc": "+400 starting gold per tier.",
+    {"id": "war_chest", "icon": "res:gold", "name": "War Chest", "desc": "+400 starting gold per tier.",
      "costs": [150, 300, 500], "mods": {"start_gold": 400}},
-    {"id": "veterans", "name": "Veterans", "desc": "+20% starting army per tier.",
+    {"id": "veterans", "icon": "army", "name": "Veterans", "desc": "+20% starting army per tier.",
      "costs": [200, 400, 650], "mods": {"army_mult": 0.2}},
-    {"id": "drill_attack", "name": "Sword Drill", "desc": "+1 hero attack per tier.",
+    {"id": "drill_attack", "icon": "attack", "name": "Sword Drill", "desc": "+1 hero attack per tier.",
      "costs": [250, 600], "mods": {"hero_attack": 1}},
-    {"id": "drill_defense", "name": "Shield Drill", "desc": "+1 hero defense per tier.",
+    {"id": "drill_defense", "icon": "defense", "name": "Shield Drill", "desc": "+1 hero defense per tier.",
      "costs": [250, 600], "mods": {"hero_defense": 1}},
-    {"id": "pathfinding", "name": "Pathfinding", "desc": "+10% hero movement per tier.",
+    {"id": "pathfinding", "icon": "move", "name": "Pathfinding", "desc": "+10% hero movement per tier.",
      "costs": [300, 700], "mods": {"move_mult": 0.1}},
-    {"id": "scouting", "name": "Scouting", "desc": "+1 hero sight per tier.",
+    {"id": "scouting", "icon": "day", "name": "Scouting", "desc": "+1 hero sight per tier.",
      "costs": [120, 300], "mods": {"sight": 1}},
-    {"id": "foundations", "name": "Foundations", "desc": "The town starts with: Town Hall, then Well, then the tier 3 dwelling.",
+    {"id": "foundations", "icon": "town", "name": "Foundations", "desc": "The town starts with: Town Hall, then Well, then the tier 3 dwelling.",
      "costs": [300, 600, 1000], "prebuilt": ["town_hall", "well", "dwelling_3"]},
-    {"id": "prospecting", "name": "Prospecting", "desc": "+25% mine income per tier.",
+    {"id": "prospecting", "icon": "res:ore", "name": "Prospecting", "desc": "+25% mine income per tier.",
      "costs": [250, 600], "mods": {"mine_mult": 0.25}},
-    {"id": "scholar", "name": "Scholar", "desc": "Start each run knowing one more spell per tier.",
+    {"id": "scholar", "icon": "spellbook", "name": "Scholar", "desc": "Start each run knowing one more spell per tier.",
      "costs": [350, 800], "mods": {"extra_spells": 1}},
-    {"id": "heirloom", "name": "Heirloom", "desc": "Start each run carrying a random minor artifact per tier.",
+    {"id": "heirloom", "icon": "artifact", "name": "Heirloom", "desc": "Start each run carrying a random minor artifact per tier.",
      "costs": [400, 900], "mods": {"start_artifacts": 1}}
   ],
   "unlocks": [
-    {"id": "faction_mire", "name": "Play as the Mire", "desc": "Swamp, rot and slime. Bastion becomes the Warlord's army.",
+    {"id": "faction_mire", "icon": "school_necromancy", "name": "Play as the Mire", "desc": "Swamp, rot and slime. Bastion becomes the Warlord's army.",
      "cost": 400},
-    {"id": "school_invocation", "name": "School of Invocation", "desc": "Your heroes can learn Invocation: summon wolves and elementals.",
+    {"id": "school_invocation", "icon": "school_invocation", "name": "School of Invocation", "desc": "Your heroes can learn Invocation: summon wolves and elementals.",
      "cost": 500, "schools": ["invocation"]},
-    {"id": "school_necromancy", "name": "School of Necromancy", "desc": "Your heroes can learn Necromancy (the Mire always can).",
+    {"id": "school_necromancy", "icon": "school_necromancy", "name": "School of Necromancy", "desc": "Your heroes can learn Necromancy (the Mire always can).",
      "cost": 500, "schools": ["necromancy"]}
   ],
   "heat_renown_bonus": 0.2,
@@ -39,5 +39,9 @@
     {"desc": "The Warlord's army is 15% larger again.", "mods": {"warlord_mult": 0.15}},
     {"desc": "Your town earns 25% less gold.", "mods": {"town_income_mult": -0.25}},
     {"desc": "Two more days less before the Warlord marches.", "mods": {"day_delta": -2}}
-  ]
+  ],
+  "factions": {
+    "bastion": {"name": "Bastion", "desc": "Levies, crossbows, halberds and cavalry under the sun. Favours Enchantment."},
+    "mire": {"name": "Mire", "desc": "Imps, spitters and wyrms from the rotting fen. Favours Necromancy."}
+  }
 }
