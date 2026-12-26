@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")/.."
 DECK="${DECK:-deck@steamdeck.local}"
 DEST="${DEST:-Games/heroes-of-slop}"
-mkdir -p build/linux
+mkdir -p build/linux && touch build/.gdignore
 godot --headless --path . --import >/dev/null 2>&1 || true
 godot --headless --path . --export-debug "Linux" build/linux/heroes-of-slop.x86_64 >/dev/null 2>&1
 test -f build/linux/heroes-of-slop.pck

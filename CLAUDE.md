@@ -14,6 +14,11 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `godot --headless --path . --script res://tools/map_preview.gd -- /abs/out.png SEED` renders a generated map.
 - `tools/bot.sh N [same args]` runs the bot on all cores (16) and sums; ~50 s for 40 runs. Use it, not run_bot directly.
 - `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [wl_power=N] [wl_knowledge=N] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
+- Release: `tools/release.sh [--no-tests]` -> build/release/heroes-of-slop-<ver>-linux.tar.gz (smoke-tested in a
+  throwaway XDG_DATA_HOME) and -web.zip (single-threaded web build; needs the web export templates);
+  `tools/serve_web.sh` serves it at localhost:8060. Version = project.godot `config/version` (main menu, saved
+  in each run as `game_version`; bump it for every release). App icon / splash: `tools/art/app_icon.py`.
+  `art/` and `build/` have `.gdignore` (never imported, never exported). Web: no Exit button, no fullscreen at launch.
 - Steam Deck (steamdeck.local, user deck, SSH key set up, SteamOS Desktop Mode / Wayland):
   `tools/deploy_deck.sh [run <game args>]` exports a debug build (export_presets.cfg) to `~/Games/heroes-of-slop`
   and optionally launches it on the Deck's screen, e.g. `run --seed=7 "--script=wait:2" --screenshot=/tmp/x.png`,

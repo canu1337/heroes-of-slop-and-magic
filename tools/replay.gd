@@ -27,6 +27,7 @@ func _initialize() -> void:
 			want_battle = int(a.substr(7))
 		elif a == "quiet":
 			quiet = true
+	print("Build %s" % (src.game_version if src.game_version != "" else "unknown (before 0.1.0)"))
 	print("Run seed %d, %s, heat %d, %d actions, %s on day %d, play time %s" % [src.seed_value, src.faction,
 		int(src.mods.get("heat", 0)), src.journal.size(), ("won" if src.won else "lost") if src.over else "in progress",
 		src.day, RunState.format_time(src.play_seconds)])

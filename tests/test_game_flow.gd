@@ -37,6 +37,8 @@ func test_hub_run_hub() -> void:
 	await tree.process_frame
 	check(g.menu.visible and not g.hub.visible and not g.map_screen.visible, "starts on the main menu")
 	check_eq(g.menu.btn_play.text, "Play", "no saved run: Play")
+	var ver: Label = g.menu.find_child("Version", true, false)
+	check(ver != null and ver.text == "v" + str(ProjectSettings.get_setting("application/config/version")), "menu shows the version")
 	_click_control(g.menu.btn_play)
 	await tree.process_frame
 	await tree.process_frame

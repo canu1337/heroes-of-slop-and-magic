@@ -11,8 +11,14 @@ config_version=5
 [application]
 
 config/name="Heroes of Slop and Magic"
+config/description="A roguelite hex-strategy game played with toys on the bedroom floor."
+config/version="0.1.0"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.8")
+config/icon="res://assets/app_icon.png"
+boot_splash/bg_color=Color(0.13, 0.09, 0.06, 1)
+boot_splash/image="res://assets/splash.png"
+boot_splash/stretch_mode=4
 
 [display]
 

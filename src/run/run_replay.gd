@@ -34,5 +34,5 @@ static func snapshot(run: RunState) -> String:
 	d.erase("play_seconds")
 	d.erase("journal")
 	d.erase("recorded")  # set when the profile banks the run, after the journal ends
-	d.erase("recorded")  # set when the profile banks the run, after the journal ends
+	d.erase("game_version")  # a replay runs on today's build
 	return var_to_str(d)

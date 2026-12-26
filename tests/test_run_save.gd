@@ -69,3 +69,14 @@ func test_missing_or_bad_save() -> void:
 	f.close()
 	check(RunSave.load_run(TMP) == null, "unreadable save is ignored")
 	RunSave.delete(TMP)
+
+
+func test_runs_remember_their_build() -> void:
+	var run := RunState.create(5)
+	check(run.game_version != "" and run.game_version == str(ProjectSettings.get_setting("application/config/version")),
+		"a new run records the build (project.godot config/version)")
+	var back := RunSave.from_dict(str_to_var(var_to_str(RunSave.to_dict(run))))
+	check_eq(back.game_version, run.game_version, "kept in the save")
+	var old := RunSave.to_dict(run)
+	old.erase("game_version")
+	check_eq(RunSave.from_dict(old).game_version, "", "saves from before 0.1.0: unknown, still load")

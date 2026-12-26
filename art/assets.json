@@ -806,6 +806,11 @@
       "no_style": true,
       "size": "1536x1024",
       "prompt": "High-end 3D animated feature film render, a scene with toys that look like real store-bought toys come to life. Every figure is a chunky glossy hard-plastic action-figure toy exactly like the reference images: big head about a third of its height, stocky rounded body, short thick limbs, oversized hands and weapons, visible ball joints, thin molding seams, painted-on details, slight paint scuffs, bold simple shapes, smooth shiny plastic surfaces (not sculpted miniatures, not gritty, no fine texture). Serious, threatening faces. Low camera close to a warm wooden bedroom floor with a stitched green felt play mat. On the left, toy knights charge to the right: @Image1 the winged-helmet swordsman, @Image2 the knight on horseback with a lance, @Image3 the halberdier. On the right, swamp monster toys roar back: @Image4 the THREE-headed rot hydra (keep all three heads), @Image5 the winged marsh wyrm. A chunky plastic toy pine tree and toy rock on the mat. Bright saturated colors, warm cinematic soft daylight from a window, gentle rim light, soft shadows on the felt, shallow depth of field. The upper third of the picture is calm (out-of-focus bedroom wall), leaving room for a title. No text, no letters, no logo, no watermark, no people, no hands."
+    },
+    "icon_toy_app": {
+      "kind": "icon",
+      "toy": true,
+      "prompt": "a single chunky plastic toy knight helmet with two white feathered wings on its sides and a royal blue plume, like the helmet of the swordsman in @Image2, seen from the front three-quarter view, with a small toy sword crossed behind it"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

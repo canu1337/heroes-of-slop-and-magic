@@ -23,7 +23,7 @@ static func to_dict(run: RunState) -> Dictionary:
 		"faction": run.faction, "day": run.day, "day_limit": run.day_limit,
 		"resources": run.resources, "town_id": run.town_id, "fortress_id": run.fortress_id,
 		"pending": run.pending, "choices": run.choices, "over": run.over, "won": run.won, "stats": run.stats,
-		"mods": run.mods, "recorded": run.recorded, "play_seconds": run.play_seconds,
+		"mods": run.mods, "recorded": run.recorded, "game_version": run.game_version, "play_seconds": run.play_seconds,
 		"map": {"w": m.width, "h": m.height, "terrain": m.terrain, "road": m.road, "deco": m.deco,
 			"explored": m.explored, "next_id": m._next_id, "objects": objs},
 		"hero": {"name": h.name, "pos": h.pos, "move_points": h.move_points, "max_move_points": h.max_move_points,
@@ -59,6 +59,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	mods.merge(d["mods"], true)
 	run.mods = mods
 	run.recorded = d["recorded"]
+	run.game_version = str(d.get("game_version", ""))  # older saves: unknown
 	run.play_seconds = d["play_seconds"]
 	var md: Dictionary = d["map"]
 	var m := AdventureMap.new(md["w"], md["h"])

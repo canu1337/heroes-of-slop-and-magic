@@ -82,6 +82,18 @@ func _ready() -> void:
 	btn_exit = UiKit.button("Exit", func() -> void: quit.emit(), 260)
 	col.add_child(btn_exit)
 	add_child(col)
+	var ver := UiKit.label("v" + str(ProjectSettings.get_setting("application/config/version", "")), 13, Palette.CREAM)
+	ver.name = "Version"
+	ver.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	ver.add_theme_constant_override("outline_size", 4)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver.offset_right = -14
+	ver.offset_bottom = -10
+	add_child(ver)
+	if OS.has_feature("web"):
+		btn_exit.visible = false  # a browser tab can't quit itself
 	for b in [btn_play, btn_settings, btn_exit]:
 		b.custom_minimum_size.y = 50
 		b.add_theme_font_size_override("font_size", 22)

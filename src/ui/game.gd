@@ -44,7 +44,8 @@ func _ready() -> void:
 	var dev := _args.has("seed")
 	profile = Profile.load_from(_args.get("profile", "" if dev else Profile.DEFAULT_PATH))
 	Settings.current = Settings.load_from(_args.get("settings", "" if dev else Settings.DEFAULT_PATH))
-	Settings.current.apply(get_window())
+	# Browsers allow fullscreen only from a click: on the web the Settings dialog does it.
+	Settings.current.apply(null if OS.has_feature("web") else get_window())
 	_save_path = _args.get("save", "" if dev else RunSave.DEFAULT_PATH)
 	get_tree().set_auto_accept_quit(false)  # save the run first (see _notification)
 	map_screen = MapScreen.new()

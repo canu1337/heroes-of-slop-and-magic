@@ -73,7 +73,7 @@ static func of(action: String, pad_override := "") -> Array:
 				# Bindings are physical (key positions): name the key as the user's layout labels it
 				# (W's position is Z on AZERTY). Headless has no layout: US names.
 				var s := ""
-				if DisplayServer.get_name() != "headless":
+				if DisplayServer.get_name() != "headless" and not OS.has_feature("web"):  # (unsupported there)
 					s = OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(code))
 				if s == "":
 					s = OS.get_keycode_string(code)

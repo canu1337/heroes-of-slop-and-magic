@@ -39,6 +39,8 @@ var events: Array[Dictionary] = []
 var mods: Dictionary = Meta.default_mods()
 ## Set once the Profile has banked this run's Renown.
 var recorded := false
+## Game build that started the run (project.godot config/version), to match archived runs to builds.
+var game_version := ""
 ## Wall-clock seconds the player spent in this run (the UI adds to it; stops when the run ends).
 var play_seconds := 0.0
 
@@ -46,6 +48,7 @@ var play_seconds := 0.0
 static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunState:
 	var run := RunState.new()
 	run.seed_value = p_seed
+	run.game_version = str(ProjectSettings.get_setting("application/config/version", ""))
 	run.run_id = randi()
 	run.rng.seed = p_seed
 	run.faction = p_faction
