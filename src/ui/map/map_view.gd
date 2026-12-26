@@ -18,9 +18,9 @@ var cursor := Vector2i(-1, -1)
 var show_cursor := false
 ## Visible area in local coordinates (set by the screen), to skip off-screen tiles.
 var visible_rect := Rect2()
-## Terrain surface look: assets/terrain/<style>/<terrain>.png — "felt" (user pick 2026-12-26: craft felt
-## pieces with stitched seams where terrains meet); "" = flat colours. The rug / plastic-tile code paths
-## were tried and are kept only for comparison (their textures were removed).
+## Terrain surface: "felt" (user pick 2026-12-26) = craft felt pieces, assets/terrain/felt/<terrain>.png,
+## with rounded hand-cut corners and stitched seams where terrains meet; "" = flat colours (dev / fallback).
+## A printed rug and plastic tiles were tried and rejected.
 var terrain_style := "felt"
 static var dev_terrain_style := ""
 const TEX_SIZE := 384.0  # terrain textures cover 8 x 8 tiles
@@ -55,19 +55,16 @@ func _draw() -> void:
 	var y1 := mini(m.height - 1, ceili(visible_rect.end.y / T) + 1)
 	var font := ThemeDB.fallback_font
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	if terrain_style == "tile":
-		draw_rect(Rect2(Vector2(x0, y0) * T, Vector2(x1 - x0 + 1, y1 - y0 + 1) * T), Color("#2a2118"))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			_draw_tile(m, Vector2i(x, y))
-	if terrain_style == "rug":
+	if terrain_style == "felt":
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
-				_blend_edges(m, Vector2i(x, y))
-	elif terrain_style == "felt":
+				_felt_corners(m, Vector2i(x, y))
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
-				_stitch_edges(m, Vector2i(x, y))
+				_felt_seams(m, Vector2i(x, y))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			if m.is_road(Vector2i(x, y)):
@@ -104,30 +101,16 @@ func _terrain_tex(t: int) -> Texture2D:
 	return UnitSprites.load_path("res://assets/terrain/%s/%s.png" % [terrain_style, MapArt.terrain_name(t)])
 
 
-## Where tile p samples its terrain texture (world-aligned, so neighbours of one terrain join up;
-## plastic tiles are separate pieces, so each gets its own random patch).
+## Where tile p samples its terrain texture: world-aligned, so neighbours of one terrain join up.
 func _tex_region(p: Vector2i) -> Rect2:
-	var o := Vector2(fposmod(p.x * T, TEX_SIZE), fposmod(p.y * T, TEX_SIZE))
-	if terrain_style == "tile":
-		o = Vector2(floorf(_hash(p) * 8.0), floorf(_hash(p + Vector2i(11, 5)) * 8.0)) * T
-	return Rect2(o, Vector2(T, T))
+	return Rect2(Vector2(fposmod(p.x * T, TEX_SIZE), fposmod(p.y * T, TEX_SIZE)), Vector2(T, T))
 
 
 func _draw_tile(m: AdventureMap, p: Vector2i) -> void:
 	var r := Rect2(Vector2(p) * T, Vector2(T, T))
 	var tex: Texture2D = _terrain_tex(m.terrain_at(p)) if terrain_style != "" else null
 	if tex != null:
-		if terrain_style == "tile":
-			# A molded plastic tile: inset (dark gaps show the board), lit bevel top-left, shade bottom-right.
-			var water := m.terrain_at(p) == AdventureMap.Terrain.WATER
-			var tr := r.grow(-1.5 if not water else -2.5)
-			draw_texture_rect_region(tex, tr, _tex_region(p))
-			draw_line(tr.position, tr.position + Vector2(tr.size.x, 0), Color(1, 1, 1, 0.28), 2.0)
-			draw_line(tr.position, tr.position + Vector2(0, tr.size.y), Color(1, 1, 1, 0.2), 2.0)
-			draw_line(tr.end, tr.end - Vector2(tr.size.x, 0), Color(0, 0, 0, 0.3), 2.0)
-			draw_line(tr.end, tr.end - Vector2(0, tr.size.y), Color(0, 0, 0, 0.25), 2.0)
-		else:
-			draw_texture_rect_region(tex, r, _tex_region(p))
+		draw_texture_rect_region(tex, r, _tex_region(p))
 		return
 	var c: Color = TERRAIN_COL[m.terrain_at(p)]
 	c = c.lightened((_hash(p) - 0.5) * 0.08)
@@ -137,55 +120,125 @@ func _draw_tile(m: AdventureMap, p: Vector2i) -> void:
 		draw_line(Vector2(r.position.x + 10, y), Vector2(r.position.x + T - 14, y), c.lightened(0.25), 2.0)
 
 
-const BLEND_W := 14.0
+# --- Felt: rounded hand-cut corners and stitched seams ------------------------------------------
+
+const FELT_R := 13.0          # corner cut radius
+const STITCH_IN := 4.0        # stitch distance from the seam
+const SEAM_COL := Color(0, 0, 0, 0.3)
+const STITCH_COL := Color(1, 0.97, 0.88, 0.8)
+## Corners of a tile: offset of the corner vertex (in tiles) and the direction pointing into the tile.
+const CORNERS := [[Vector2(0, 0), Vector2(1, 1)], [Vector2(1, 0), Vector2(-1, 1)],
+	[Vector2(1, 1), Vector2(-1, -1)], [Vector2(0, 1), Vector2(1, -1)]]
 
 
-## Rug: soft printed transitions — each edge next to another terrain fades that terrain in.
-func _blend_edges(m: AdventureMap, p: Vector2i) -> void:
+## A felt piece's corner is cut round where it sticks out into one other piece: the two tiles beside
+## that corner and the diagonal one are all the same other terrain. Junctions of three or more
+## terrains (or checkerboards) stay square, or their seams would tangle. Map edges: no cut.
+func _convex(m: AdventureMap, p: Vector2i, inward: Vector2) -> bool:
+	var t := m.terrain_at(p)
+	var h := p + Vector2i(-int(inward.x), 0)
+	var v := p + Vector2i(0, -int(inward.y))
+	var dg := p + Vector2i(-int(inward.x), -int(inward.y))
+	if not (m.in_bounds(h) and m.in_bounds(v) and m.in_bounds(dg)):
+		return false
+	var o := m.terrain_at(h)
+	return o != t and m.terrain_at(v) == o and m.terrain_at(dg) == o
+
+
+## Is the grid vertex (world px) a cut corner of tile p?
+func _convex_at(m: AdventureMap, p: Vector2i, vertex: Vector2) -> bool:
+	if not m.in_bounds(p):
+		return false
+	var off := (vertex - Vector2(p) * T) / T
+	for c: Array in CORNERS:
+		if (c[0] as Vector2).is_equal_approx(off):
+			return _convex(m, p, c[1])
+	return false
+
+
+## The quarter-circle arc of a cut corner: from the tangent point on the horizontal edge to the one on
+## the vertical edge, bowing towards the corner.
+func _corner_arc(vertex: Vector2, inward: Vector2, radius: float, n := 9) -> PackedVector2Array:
+	var c := vertex + inward * FELT_R
+	var a0 := atan2(-inward.y, 0.0)
+	var a1 := atan2(0.0, -inward.x)
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := lerp_angle(a0, a1, float(i) / (n - 1))
+		pts.append(c + Vector2(cos(a), sin(a)) * radius)
+	return pts
+
+
+## Fills the cut-away part of each rounded corner with the neighbouring piece's felt.
+func _felt_corners(m: AdventureMap, p: Vector2i) -> void:
+	var origin := Vector2(p) * T
+	var reg := _tex_region(p)
+	for c: Array in CORNERS:
+		var inward: Vector2 = c[1]
+		if not _convex(m, p, inward):
+			continue
+		var tex := _terrain_tex(m.terrain_at(p + Vector2i(-int(inward.x), 0)))
+		if tex == null:
+			continue
+		var vertex := origin + (c[0] as Vector2) * T
+		var pts := PackedVector2Array([vertex])
+		pts.append_array(_corner_arc(vertex, inward, FELT_R))
+		var uvs := PackedVector2Array()
+		for q in pts:
+			uvs.append((reg.position + (q - origin)) / TEX_SIZE)
+		draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
+
+
+## Seams on this tile's side: a dark half-seam and a running stitch, straight along each edge that
+## borders another terrain (trimmed where a corner is cut) and curved around this tile's cut corners.
+func _felt_seams(m: AdventureMap, p: Vector2i) -> void:
 	var t := m.terrain_at(p)
 	var r := Rect2(Vector2(p) * T, Vector2(T, T))
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var n := p + d
 		if not m.in_bounds(n) or m.terrain_at(n) == t:
 			continue
-		var tex := _terrain_tex(m.terrain_at(n))
-		if tex == null:
-			continue
-		var reg := _tex_region(p)
-		var e0: Vector2
-		var e1: Vector2
+		var a: Vector2
+		var b: Vector2
 		match d:
-			Vector2i(1, 0): e0 = Vector2(r.end.x, r.position.y); e1 = r.end
-			Vector2i(-1, 0): e0 = r.position; e1 = Vector2(r.position.x, r.end.y)
-			Vector2i(0, 1): e0 = Vector2(r.position.x, r.end.y); e1 = r.end
-			_: e0 = r.position; e1 = Vector2(r.end.x, r.position.y)
-		var inward := -Vector2(d) * BLEND_W
-		var pts := PackedVector2Array([e0, e1, e1 + inward, e0 + inward])
-		var uvs := PackedVector2Array()
-		for q in pts:
-			uvs.append((reg.position + (q - r.position)) / TEX_SIZE)
-		var cols := PackedColorArray([Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0), Color(1, 1, 1, 0)])
-		draw_polygon(pts, cols, uvs, tex)
-
-
-## Felt: a dashed stitch along every edge where two pieces of felt (terrains) meet.
-func _stitch_edges(m: AdventureMap, p: Vector2i) -> void:
-	var t := m.terrain_at(p)
-	var r := Rect2(Vector2(p) * T, Vector2(T, T))
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
-		var n := p + d
-		if not m.in_bounds(n) or m.terrain_at(n) == t:
-			continue
-		var a: Vector2 = Vector2(r.end.x, r.position.y) if d.x == 1 else Vector2(r.position.x, r.end.y)
-		var b := r.end
-		draw_line(a, b, Color(0, 0, 0, 0.35), 3.0)  # the seam between the two pieces
-		var off := Vector2(-4, 0) if d.x == 1 else Vector2(0, -4)
+			Vector2i(1, 0): a = Vector2(r.end.x, r.position.y); b = r.end
+			Vector2i(-1, 0): a = r.position; b = Vector2(r.position.x, r.end.y)
+			Vector2i(0, 1): a = Vector2(r.position.x, r.end.y); b = r.end
+			_: a = r.position; b = Vector2(r.end.x, r.position.y)
 		var dir := (b - a).normalized()
-		var k := 3.0
-		while k < T - 3.0:
-			draw_line(a + dir * k + off, a + dir * (k + 5.0) + off, Color(1, 0.97, 0.88, 0.75), 1.5)
-			draw_line(a + dir * k - off, a + dir * (k + 5.0) - off, Color(1, 0.97, 0.88, 0.75), 1.5)
-			k += 9.0
+		var a2 := a + dir * FELT_R if _convex_at(m, p, a) or _convex_at(m, n, a) else a
+		var b2 := b - dir * FELT_R if _convex_at(m, p, b) or _convex_at(m, n, b) else b
+		var inward := -Vector2(d)
+		draw_line(a2 + inward * 0.75, b2 + inward * 0.75, SEAM_COL, 1.5)
+		_dashes(PackedVector2Array([a2 + inward * STITCH_IN, b2 + inward * STITCH_IN]))
+	for c: Array in CORNERS:
+		var inward: Vector2 = c[1]
+		if not _convex(m, p, inward):
+			continue
+		var vertex := r.position + (c[0] as Vector2) * T
+		draw_polyline(_corner_arc(vertex, inward, FELT_R), SEAM_COL, 3.0)
+		_dashes(_corner_arc(vertex, inward, FELT_R - STITCH_IN))
+		_dashes(_corner_arc(vertex, inward, FELT_R + STITCH_IN))
+
+
+## A running stitch along a polyline: 5 px stitches, 4 px gaps.
+func _dashes(pts: PackedVector2Array) -> void:
+	var on := true
+	var left := 5.0
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var seg := a.distance_to(pts[i])
+		var dir := (pts[i] - a) / maxf(seg, 0.001)
+		var pos := 0.0
+		while pos < seg:
+			var step := minf(left, seg - pos)
+			if on:
+				draw_line(a + dir * pos, a + dir * (pos + step), STITCH_COL, 1.5)
+			pos += step
+			left -= step
+			if left <= 0.0:
+				on = not on
+				left = 5.0 if on else 4.0
 
 
 func _draw_road(m: AdventureMap, p: Vector2i) -> void:
