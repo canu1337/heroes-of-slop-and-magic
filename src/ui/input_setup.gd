@@ -16,6 +16,7 @@ static func ensure() -> void:
 	_add("battle_speed", [KEY_S], [JOY_BUTTON_BACK])
 	_add("battle_spells", [KEY_B], [])
 	_add("battle_retreat", [KEY_R], [])
+	_add("battle_log", [KEY_L], [JOY_BUTTON_RIGHT_STICK])
 	_add("map_end_day", [KEY_E], [JOY_BUTTON_Y])
 	_add("map_town", [KEY_T], [JOY_BUTTON_X])
 	_add("map_center", [KEY_C], [JOY_BUTTON_BACK])

@@ -26,7 +26,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
   `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
-  `--spellbook` (open it), `--aim=SPELL` (aim a spell; combine with `--hover`).
+  `--spellbook` (open it), `--log` (battle log), `--aim=SPELL` (aim a spell; combine with `--hover`).
   Those are for the standalone battle scene (`godot --path . res://scenes/battle_screen.tscn -- ...`).
   The main scene (Game) starts on the hub; `--seed=N` skips it and uses a throwaway profile
   (add `--profile=/abs.json` / `--save=/abs.save` to use files, `--hub` to show the hub, `--faction=`, `--heat=`,

@@ -107,6 +107,12 @@ piece("tag_navy", 5, pad=0, mid=12, fill=NAVY, edge=(22, 36, 70), stitch=(200, 2
       gap=3, shadow=0, stitch_w=1.0, edge_w=1, highlight=False)
 piece("tag_red", 5, pad=0, mid=12, fill=RED, edge=(90, 22, 20), stitch=(240, 200, 190, 170), inset=2.5, dash=3,
       gap=3, shadow=0, stitch_w=1.0, edge_w=1, highlight=False)
+# Threat tags (map context card), one per rating
+for _name, _fill in [("trivial", (112, 128, 104)), ("easy", (62, 122, 46)), ("fair", (176, 132, 30)),
+                     ("hard", (196, 96, 30)), ("deadly", RED)]:
+    _edge = tuple(int(c * 0.55) for c in _fill)
+    piece("tag_" + _name, 5, pad=0, mid=12, fill=_fill, edge=_edge, stitch=(245, 235, 215, 170), inset=2.5,
+          dash=3, gap=3, shadow=0, stitch_w=1.0, edge_w=1, highlight=False)
 # Token buttons: cardboard, raised; states
 piece("btn", 10, mid=40, edge=(140, 112, 72))
 piece("btn_hover", 10, mid=40, edge=(214, 160, 40))

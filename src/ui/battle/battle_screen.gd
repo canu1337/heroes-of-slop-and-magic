@@ -44,6 +44,10 @@ var _mouse_local := Vector2(-9999, -9999)
 var _stick_cooldown := 0.0
 var _cursor_anchor_x := -1.0
 var _log_lines: Array[String] = []
+const LOG_MAX := 2000  # the whole battle, for the log view (L / R3)
+var _log_view: Control
+var _log_rows: VBoxContainer
+var _log_scroll: ScrollContainer
 var _retreat_armed := 0.0
 var _args: Dictionary = {}
 var _request: Dictionary = {}
@@ -337,6 +341,18 @@ func _projectile(from: Vector2, to: Vector2, dur: float) -> void:
 # --- Input ------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	var log_key := event.is_action_pressed("battle_log")
+	if _log_view != null and _log_view.visible:
+		if log_key or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_log()
+		elif event.is_action_pressed("pad_up") or event.is_action_pressed("pad_down"):
+			_log_scroll.scroll_vertical += 60 * (1 if event.is_action_pressed("pad_down") else -1)
+		return
+	if log_key:
+		get_viewport().set_input_as_handled()
+		_open_log()
+		return
 	var spells_key := event.is_action_pressed("battle_spells") \
 		or InputSetup.trigger_pulled(event, JOY_AXIS_TRIGGER_LEFT)
 	if _spellbook != null and _spellbook.visible:
@@ -691,6 +707,48 @@ func _open_spellbook() -> void:
 	UiKit.focus_later(first if first != null else close)
 
 
+## The whole battle so far, one line per event, rounds as headings; newest at the bottom.
+func _open_log() -> void:
+	if _log_view == null:
+		_log_view = Control.new()
+		_log_view.name = "BattleLog"
+		_log_view.z_index = 10  # above the end card too (its ribbon has z 1): the log opens from there as well
+		var col := UiKit.dialog_frame(_log_view, "Battle log", 640, _close_log)
+		_log_scroll = ScrollContainer.new()
+		_log_scroll.custom_minimum_size = Vector2(600, 440)
+		_log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_log_rows = VBoxContainer.new()
+		_log_rows.add_theme_constant_override("separation", 3)
+		_log_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_log_scroll.add_child(_log_rows)
+		col.add_child(_log_scroll)
+		var close := UiKit.button("", _close_log, 140)
+		InputHints.bind(close, "Close", InputHints.of("battle_log", "B"))
+		col.add_child(UiKit.action_row([close]))
+		_log_view.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				_close_log())
+		add_child(_log_view)
+	for c in _log_rows.get_children():
+		c.free()
+	for line in _log_lines:
+		var heading := line.begins_with("— Round")
+		var l := UiKit.label(line.trim_prefix("— ").trim_suffix(" —") if heading else line, 15 if heading else 14)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if heading:
+			l.theme_type_variation = "Title"
+		_log_rows.add_child(l)
+	_log_view.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_log_scroll.scroll_vertical = int(_log_scroll.get_v_scroll_bar().max_value)
+
+
+func _close_log() -> void:
+	if _log_view != null:
+		_log_view.visible = false
+
+
 func _close_spellbook() -> void:
 	if _spellbook != null:
 		_spellbook.visible = false
@@ -900,8 +958,8 @@ func _losses_text(side: int) -> String:
 
 func _log(line: String) -> void:
 	_log_lines.append(line)
-	if _log_lines.size() > 50:
-		_log_lines = _log_lines.slice(-50)
+	if _log_lines.size() > LOG_MAX:
+		_log_lines = _log_lines.slice(-LOG_MAX)
 	if _log_label != null:
 		_log_label.text = "\n".join(_log_lines.slice(-2))
 
@@ -968,6 +1026,13 @@ func _build_ui() -> void:
 	_log_label = UiKit.label("", 12)
 	_log_label.theme_type_variation = "Dim"
 	_log_label.clip_text = true
+	_log_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_log_label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	InputHints.bind_tooltip(_log_label, "Whole battle log", InputHints.of("battle_log"))
+	_log_label.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			_open_log())
 	mid.add_child(_log_label)
 	_preview_panel.add_child(mid)
 	add_child(_preview_panel)
@@ -1122,6 +1187,8 @@ func _take_screenshot_later(path: String, delay: float) -> void:
 	await get_tree().create_timer(delay).timeout
 	if _args.has("spellbook"):
 		_on_spells()
+	if _args.has("log"):
+		await _open_log()
 	if _args.has("aim"):
 		_pick_spell(_args["aim"])
 	if _args.has("hover"):

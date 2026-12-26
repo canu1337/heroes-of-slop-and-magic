@@ -324,3 +324,23 @@ func test_floor_is_shared_with_unexplored_tiles() -> void:
 	check_eq(scr.view._terr(run.map, Vector2i(-1, 0)), MapView.FLOOR, "off the map: floor")
 	check_eq(scr.view._terr(run.map, run.hero.pos), run.map.terrain_at(run.hero.pos))
 	scr.free()
+
+
+func test_threat_badge_on_monsters_only() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var mon: MapObject = null
+	for id in run.map.objects:
+		if run.map.objects[id].kind == "monster":
+			mon = run.map.objects[id]
+			break
+	check(mon != null, "the map has monsters")
+	run.map.explored[run.map.idx(mon.pos)] = 1
+	scr._show_context(mon.pos)
+	var rating: String = run.threat(mon.id)["rating"]
+	check(scr._threat_badge.visible, "badge shown for a monster")
+	check_eq(scr._threat_tag_label.text, rating)
+	check(scr._hover_label.text.contains("your army"), "odds spelled out next to the badge")
+	scr._show_context(run.hero.pos)
+	check(not scr._threat_badge.visible, "no badge elsewhere")
+	scr.free()

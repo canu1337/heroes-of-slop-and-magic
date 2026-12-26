@@ -38,6 +38,9 @@ var _minimap: Minimap
 var _toasts: Toasts
 var _hover_label: Label
 var _hint_label: Label
+var _threat_badge: HBoxContainer
+var _threat_tag: PanelContainer
+var _threat_tag_label: Label
 var _floor: FloorBg
 var _btn_end_day: Button
 var _btn_town: Button
@@ -510,9 +513,26 @@ func _show_encounter() -> void:
 static func threat_text(t: Dictionary) -> String:
 	if t.is_empty():
 		return ""
+	return "Threat: %s — %s." % [t["rating"], threat_odds(t)]
+
+
+## "you'd win about 50% of the time, losing ~40% of your army"
+static func threat_odds(t: Dictionary) -> String:
+	if t.is_empty():
+		return ""
 	var win := roundi(float(t["win"]) * 100)
 	var odds := "you'd almost surely lose" if win == 0 else ("you'd win about %d%% of the time" % win if win < 100 else "you should win")
-	return "Threat: %s — %s, losing ~%d%% of your army." % [t["rating"], odds, roundi(minf(1.0, float(t["loss"])) * 100)]
+	return "%s, losing ~%d%% of your army" % [odds, roundi(minf(1.0, float(t["loss"])) * 100)]
+
+
+## Shows the threat badge for a rating ({} hides it).
+func _set_threat(t: Dictionary) -> void:
+	_threat_badge.visible = not t.is_empty()
+	if t.is_empty():
+		return
+	var rating := str(t["rating"])
+	_threat_tag.add_theme_stylebox_override("panel", UiTheme.box("tag_" + rating.to_lower(), 5, 0, Vector4(7, 1, 7, 2)))
+	_threat_tag_label.text = rating
 
 
 static func _relic_line(relic: String) -> String:
@@ -587,6 +607,8 @@ func _say(msg: String) -> void:
 ## The context card under the map: what is at `p`, and what pressing / clicking does.
 func _show_context(p: Vector2i) -> void:
 	_hover_label.text = _describe_tile(p)
+	var seen := run.map.object_at(p) if run.map.in_bounds(p) and run.map.is_explored(p) else null
+	_set_threat(run.threat(seen.id) if seen != null and seen.kind == "monster" else {})
 	var hint := ""
 	if run.map.in_bounds(p) and run.map.is_explored(p):
 		if p == run.hero.pos:
@@ -611,8 +633,8 @@ func _describe_tile(p: Vector2i) -> String:
 			"monster":
 				var t := UnitDB.get_type(o.data["unit"])
 				var th := run.threat(o.id)
-				return "%s %s (%s) — threat: %s" % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name),
-					UiKit.count_range(o.data["count"]), th.get("rating", "?")]
+				return "%s %s (%s) — %s" % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name),
+					UiKit.count_range(o.data["count"]), threat_odds(th)]
 			"mine":
 				return "%s mine (%s) — +%d per day" % [o.data["res"].capitalize(), "yours" if o.data["owner"] == 0 else "unclaimed", run.mine_income(o.data["res"])]
 			"resource":
@@ -855,10 +877,27 @@ func _build_ui() -> void:
 	var bcol := VBoxContainer.new()
 	bcol.add_theme_constant_override("separation", 0)
 	bcol.alignment = BoxContainer.ALIGNMENT_CENTER
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 6)
+	# Threat badge (monsters only): warning icon + a tag coloured by the rating.
+	_threat_badge = HBoxContainer.new()
+	_threat_badge.name = "ThreatBadge"
+	_threat_badge.add_theme_constant_override("separation", 4)
+	_threat_badge.add_child(UiKit.icon("threat", 20))
+	_threat_tag = PanelContainer.new()
+	_threat_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_threat_tag_label = UiKit.label("", 13, Palette.CREAM)
+	_threat_tag_label.add_theme_font_override("font", UiTheme.font(650))
+	_threat_tag.add_child(_threat_tag_label)
+	_threat_badge.add_child(_threat_tag)
+	_threat_badge.visible = false
+	hrow.add_child(_threat_badge)
 	_hover_label = UiKit.label("", 16)
 	_hover_label.add_theme_font_override("font", UiTheme.font(600))
 	_hover_label.clip_text = true
-	bcol.add_child(_hover_label)
+	_hover_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(_hover_label)
+	bcol.add_child(hrow)
 	_hint_label = UiKit.label("", 13)
 	_hint_label.theme_type_variation = "Dim"
 	_hint_label.clip_text = true

@@ -272,3 +272,34 @@ func test_action_buttons_follow_the_device() -> void:
 	scr._on_speed()
 	check(scr._btn_speed.text.ends_with("  [S]") and not scr._btn_speed.text.begins_with("Speed 1x"), "relabel keeps the glyph")
 	scr.free()
+
+
+func _key(scr: Control, code: Key) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.keycode = code
+		ev.pressed = pressed
+		scr.get_viewport().push_input(ev, true)
+
+
+func test_battle_log_opens_with_every_line() -> void:
+	var scr := _screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in 30:
+		scr._log("line %d" % i)
+	_key(scr, KEY_L)
+	await tree.process_frame
+	check(scr._log_view != null and scr._log_view.visible, "L opens the log")
+	check_eq(scr._log_rows.get_child_count(), scr._log_lines.size(), "every line, not only the last two")
+	check(scr._log_lines.size() > 30, "battle start + the 30 lines")
+	_key(scr, KEY_ESCAPE)
+	await tree.process_frame
+	check(not scr._log_view.visible, "Esc closes it")
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_RIGHT_STICK
+	pad.pressed = true
+	scr.get_viewport().push_input(pad, true)
+	await tree.process_frame
+	check(scr._log_view.visible, "R3 opens it on a pad")
+	scr.free()
