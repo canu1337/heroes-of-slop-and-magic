@@ -34,7 +34,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Never let tests or dev runs write the real `user://profile.json` or `user://run.save`
   (in tests set `game._args = {"profile": ..., "save": ...}` before adding it to the tree).
   Game also takes `--screenshot=PATH "--script=click:x,y|key:E|pad:A|wait:1|shot:PATH"`
-  to drive the whole game with real input events (map tiles in tile coords).
+  to drive the whole game with real input events (map tiles in tile coords); script step `settings` opens Settings.
 - Prefer `--click` / pushed input events over calling handlers directly when verifying input:
   a root Control with the default mouse filter once swallowed all field clicks while code-level checks passed.
 
@@ -45,6 +45,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - Audio: `python3 tools/audio/prepare_sfx.py /abs/packs_dir` rebuilds assets/audio/sfx from the CC0 packs
   (sources in assets/audio/LICENSES.md) and rewrites data/audio.json's "sfx". I can't hear: verify with
   `--audio-log` (game or battle scene) which prints every sound / music switch; the user judges by ear.
+  Tests, headless runs, `--screenshot` runs and `--mute` are silent (no playback at all).
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
 
 ## Architecture
@@ -55,7 +56,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`,
   `Artifacts` (`data/artifacts.json`).
 - `src/town/` — `Buildings` (loads `data/buildings.json`; costs, names, dwelling → unit).
-- `src/meta/` — `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
+- `src/meta/` — `Settings` (volumes, fullscreen, battle speed; `user://settings.json`, `Settings.current`;
+  dev runs / tests use path "" unless `--settings=PATH`),
+  `Meta` (`data/meta.json`: upgrades, unlocks, difficulty; builds a run's `mods` dict),
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
 - `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView` (toy sprites via `MapArt`, data/map_art.json; vector fallback), `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,

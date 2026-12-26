@@ -104,6 +104,17 @@ static func _build() -> Theme:
 
 	t.set_stylebox("background", "ProgressBar", box("bar_bg", 7, PAD, Vector4.ZERO))
 	t.set_stylebox("fill", "ProgressBar", box("bar_mana", 7, PAD, Vector4.ZERO))
+	# Sliders: the dark felt bar as the track, filled with the blue bar, a cardboard knob.
+	var track := box("bar_bg", 7, PAD, Vector4.ZERO)
+	track.content_margin_top = 6
+	track.content_margin_bottom = 6
+	t.set_stylebox("slider", "HSlider", track)
+	t.set_stylebox("grabber_area", "HSlider", box("bar_mana", 7, PAD, Vector4.ZERO))
+	t.set_stylebox("grabber_area_highlight", "HSlider", box("bar_mana", 7, PAD, Vector4.ZERO))
+	var knob: Texture2D = load("res://assets/ui/knob.png")
+	t.set_icon("grabber", "HSlider", knob)
+	t.set_icon("grabber_highlight", "HSlider", load("res://assets/ui/knob_hl.png"))
+	t.set_icon("grabber_disabled", "HSlider", knob)
 	t.set_color("font_color", "ProgressBar", Palette.CREAM)
 
 	t.set_color("font_color", "TooltipLabel", Palette.INK)

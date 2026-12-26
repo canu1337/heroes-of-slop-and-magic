@@ -319,11 +319,13 @@ func _end_day() -> void:
 
 func _open_menu() -> void:
 	var d := Dialog.open(self, "Paused", "Your run is saved automatically after every move.",
-		["Resume", "Abandon run", "Save and quit"])
+		["Resume", "Settings", "Abandon run", "Save and quit"])
 	d.chosen.connect(func(i: int) -> void:
 		if i == 1:
-			_confirm_abandon()
+			SettingsDialog.open(self)
 		elif i == 2:
+			_confirm_abandon()
+		elif i == 3:
 			quit_requested.emit())
 
 

@@ -83,6 +83,7 @@ func _ready() -> void:
 	Audio.music("battle")
 	_request = request
 	request = {}
+	speed_idx = clampi(Settings.current.battle_speed, 0, SPEEDS.size() - 1)  # dev --speed overrides
 	if _request.is_empty():
 		_parse_args()  # dev options only when run standalone
 	_build_ui()
@@ -819,6 +820,8 @@ func _on_auto() -> void:
 
 func _on_speed() -> void:
 	speed_idx = (speed_idx + 1) % SPEEDS.size()
+	Settings.current.battle_speed = speed_idx  # the last choice becomes the default
+	Settings.current.save()
 	InputHints.relabel(_btn_speed, "Speed %s" % SPEED_NAMES[speed_idx])
 
 
@@ -1061,7 +1064,7 @@ func _build_ui() -> void:
 	_btn_defend = _button("Defend", _on_defend, "defend", "battle_defend")
 	_btn_auto = _button("Auto", _on_auto, "auto", "battle_auto")
 	_btn_auto.toggle_mode = true
-	_btn_speed = _button("Speed 1x", _on_speed, "speed", "battle_speed")
+	_btn_speed = _button("Speed %s" % SPEED_NAMES[speed_idx], _on_speed, "speed", "battle_speed")
 	_btn_retreat = _button("Retreat", _on_retreat, "retreat", "battle_retreat", "RT")
 	_btn_retreat.theme_type_variation = "RedButton"
 	for b in [_btn_wait, _btn_defend, _btn_auto, _btn_speed]:

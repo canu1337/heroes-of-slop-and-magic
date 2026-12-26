@@ -23,6 +23,7 @@ var _last := {}  # id -> ticks msec
 var _music: Array[AudioStreamPlayer] = []  # two, crossfading
 var _music_id := ""
 var _rng := RandomNumberGenerator.new()
+var _silent := false  # muted runs (tests, screenshots) don't even start playbacks
 
 
 static func ensure() -> Audio:
@@ -94,8 +95,21 @@ static func _stream(path: String) -> AudioStream:
 	return _streams[path]
 
 
+## Tests, bots and dev screenshot runs stay silent: --mute, --screenshot, or no display (headless).
+static func should_mute() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	for a in OS.get_cmdline_user_args():
+		if a == "--mute" or a.begins_with("--screenshot"):
+			return true
+	return false
+
+
 func _ready() -> void:
 	_ensure_buses()
+	_silent = should_mute()
+	if _silent:
+		AudioServer.set_bus_mute(0, true)
 	_rng.randomize()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
@@ -128,6 +142,8 @@ func _on_node_added(n: Node) -> void:
 
 
 func _play(id: String) -> void:
+	if not is_inside_tree():  # quitting: dialogs freed after us still try to play their close sound
+		return
 	var def: Dictionary = data()["sfx"].get(id, {})
 	if def.is_empty():
 		if not _last.has("?" + id):
@@ -140,7 +156,7 @@ func _play(id: String) -> void:
 	_last[id] = now
 	if log_plays:
 		print("AUDIO ", id)
-	if _players.is_empty():
+	if _players.is_empty() or _silent:
 		return
 	var files: Array = def["files"]
 	var s := _stream(str(files[_rng.randi() % files.size()]))
@@ -171,6 +187,8 @@ func _switch_music(track: String) -> void:
 		return  # not in the tree yet: _ready starts it
 	if log_plays:
 		print("AUDIO music ", track)
+	if _silent:
+		return
 	var old := _music[0]
 	var new := _music[1]
 	_music.reverse()

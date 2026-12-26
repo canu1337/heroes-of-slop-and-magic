@@ -130,4 +130,24 @@ fr.resize((72, 48), Image.LANCZOS).save(OUT / "focus.png")
 piece("bar_bg", 7, mid=16, dash=4, gap=4, fill=(90, 70, 50), edge=(60, 45, 30), highlight=False, shadow=0)
 for n, c in [("bar_mana", (70, 130, 220)), ("bar_move", (90, 170, 80)), ("bar_xp", (220, 170, 50)), ("bar_hp", (200, 60, 50))]:
     piece(n, 7, mid=16, dash=4, gap=4, fill=c, edge=tuple(int(v * 0.6) for v in c), shadow=0)
+
+
+# Slider knob: a round cardboard token (ink outline, cream face, soft shadow), plain + highlighted.
+def knob(name, face, ring):
+    K = 4
+    size = 30 * K
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    sh = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse((4 * K, 6 * K, 27 * K, 29 * K), fill=(40, 20, 5, 110))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(2 * K)))
+    d = ImageDraw.Draw(im)
+    d.ellipse((3 * K, 3 * K, 26 * K, 26 * K), fill=(58, 44, 30, 255))
+    d.ellipse((5 * K, 5 * K, 24 * K, 24 * K), fill=ring)
+    d.ellipse((8 * K, 8 * K, 21 * K, 21 * K), fill=face)
+    d.arc((9 * K, 9 * K, 20 * K, 20 * K), 200, 290, fill=(255, 255, 255, 150), width=int(1.5 * K))
+    im.resize((30, 30), Image.LANCZOS).save(OUT / f"{name}.png")
+
+
+knob("knob", (251, 241, 220, 255), (214, 190, 150, 255))
+knob("knob_hl", (251, 241, 220, 255), (214, 160, 40, 255))
 print("ok")

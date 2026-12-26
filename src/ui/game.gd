@@ -40,6 +40,8 @@ func _ready() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	var dev := _args.has("seed")
 	profile = Profile.load_from(_args.get("profile", "" if dev else Profile.DEFAULT_PATH))
+	Settings.current = Settings.load_from(_args.get("settings", "" if dev else Settings.DEFAULT_PATH))
+	Settings.current.apply(get_window())
 	_save_path = _args.get("save", "" if dev else RunSave.DEFAULT_PATH)
 	get_tree().set_auto_accept_quit(false)  # save the run first (see _notification)
 	map_screen = MapScreen.new()
@@ -184,6 +186,8 @@ func _run_script() -> void:
 				await get_tree().create_timer(float(arg)).timeout
 			"shot":
 				await _shot(arg)
+			"settings":  # open the settings dialog over whatever is showing
+				SettingsDialog.open(self)
 		await get_tree().create_timer(0.25).timeout
 	if _args.has("screenshot"):
 		await get_tree().create_timer(float(_args.get("shot-after", "0.5"))).timeout
@@ -233,6 +237,10 @@ func _press_pad(name: String) -> void:
 
 
 func _shot(path: String) -> void:
+	# Low-processor mode draws no frame while nothing changes (the hub): force one.
+	var low := OS.low_processor_usage_mode
+	set_low_cpu(false)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	set_low_cpu(low)
 	print("Screenshot saved: ", path)

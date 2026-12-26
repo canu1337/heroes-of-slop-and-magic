@@ -344,3 +344,14 @@ func test_threat_badge_on_monsters_only() -> void:
 	scr._show_context(run.hero.pos)
 	check(not scr._threat_badge.visible, "no badge elsewhere")
 	scr.free()
+
+
+func test_pause_menu_opens_settings() -> void:
+	var scr := _screen()
+	scr._open_menu()
+	var menus := scr.find_children("*", "Dialog", true, false)
+	check_eq(menus.size(), 1, "pause menu open")
+	(menus[0] as Dialog)._choose(1)
+	check_eq(scr.find_children("*", "SettingsDialog", true, false).size(), 1, "Settings opens from the pause menu")
+	check(scr._modal_open(), "and blocks map input")
+	scr.free()

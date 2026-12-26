@@ -64,6 +64,11 @@ func _build() -> void:
 	token.add_child(trow)
 	token.tooltip_text = "Renown: earned every run, won or lost. Spend it on lasting advantages."
 	head.add_child(token)
+	var gear := UiKit.button("Settings", func() -> void: SettingsDialog.open(self), 0)
+	gear.name = "SettingsButton"
+	gear.icon = UiKit.icon_texture("menu", 18)
+	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(gear)
 	root.add_child(head)
 
 	var cols := HBoxContainer.new()
