@@ -625,6 +625,31 @@
       "kind": "icon",
       "prompt": "a red exclamation-shaped warning triangle without any letter, just a triangle with a dot",
       "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_res_gold": {
+      "kind": "icon",
+      "prompt": "a small stack of three shiny gold coins",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_res_wood": {
+      "kind": "icon",
+      "prompt": "a bundle of three chopped wooden logs tied with rope, visible tree rings on the ends and brown bark",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_res_ore": {
+      "kind": "icon",
+      "prompt": "a chunky lump of grey iron ore rock with a few darker metallic flecks",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_res_crystal": {
+      "kind": "icon",
+      "prompt": "a cluster of three pointed light-blue crystals",
+      "style_ref": "art/picked/icon_attack.png"
+    },
+    "icon_res_ichor": {
+      "kind": "icon",
+      "prompt": "a small round glass potion flask filled with glowing green liquid, cork stopper",
+      "style_ref": "art/picked/icon_attack.png"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

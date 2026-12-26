@@ -84,3 +84,8 @@ func test_battle_cards_show_stack_and_side() -> void:
 	check(not ec.stats["attack"].visible, "no hero: no stats")
 	check(ec.spell_button == null, "enemy card has no spell button")
 	ec.free()
+
+
+func test_every_resource_has_an_icon() -> void:
+	for r in Economy.resources():
+		check(ResourceLoader.exists("res://assets/icons/icon_res_%s.png" % r), "icon for " + str(r))
