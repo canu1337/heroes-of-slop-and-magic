@@ -18,3 +18,9 @@ func test_figure_size_grows_with_tier_and_is_width_capped() -> void:
 	check(t5.y > t1.y, "higher tier is taller")
 	var wolf := UnitSprites.get_texture("wolf")
 	check(UnitSprites.figure_size(wolf, 5, 300.0, 90.0).x <= 90.01, "width capped")
+
+
+func test_scaled_sprite_has_exact_pixel_size_and_is_cached() -> void:
+	var t := UnitSprites.get_scaled("levy", Vector2i(57, 71))
+	check_eq(t.get_size(), Vector2(57, 71))
+	check(UnitSprites.get_scaled("levy", Vector2i(57, 71)) == t, "cached")

@@ -22,9 +22,8 @@ var _tilt := 0.0    # radians, leaning forward (attack) or falling over (death)
 
 
 func setup(p_stack: BattleStack, p_radius: float) -> void:
-	# Figures are drawn at ~30-40 % of their 256 px size: sample the mipmaps (generated on import,
-	# see [importer_defaults] in project.godot) or the downscale aliases into jagged pixels.
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Figures are pre-shrunk to their exact screen size (UnitSprites.get_scaled) and drawn 1:1.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	stack = p_stack
 	radius = p_radius
 	shown_count = stack.count
@@ -96,7 +95,11 @@ func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
 	# Pivot at the feet: flip to face the enemy, lean by _tilt (positive = forward).
 	draw_set_transform(feet, _tilt * f, Vector2(f, 1))
 	var tint := Color.WHITE.lerp(Color(2.2, 2.2, 2.2), _flash)
-	draw_texture_rect(tex, Rect2(Vector2(-size.x / 2, -size.y), size), false, tint)
+	var scale := get_screen_transform().get_scale().abs()
+	var px := Vector2i((size * scale).round())
+	tex = UnitSprites.get_scaled(stack.type.id, px)
+	size = Vector2(px) / scale
+	draw_texture_rect(tex, Rect2(Vector2(-size.x / 2, -size.y).round(), size), false, tint)
 	draw_set_transform(Vector2.ZERO)
 
 
