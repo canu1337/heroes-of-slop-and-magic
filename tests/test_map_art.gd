@@ -20,3 +20,9 @@ func test_factions_and_resources_are_covered() -> void:
 func test_unknown_variant_falls_back_to_the_kind() -> void:
 	check_eq(MapArt.sprite("tree", "lava")["path"], MapArt.sprite("tree")["path"])
 	check(MapArt.sprite("no_such_kind").is_empty(), "nothing for unknown kinds")
+
+
+func test_every_terrain_has_a_felt_texture() -> void:
+	for name: String in AdventureMap.Terrain.keys():
+		var path := "res://assets/terrain/felt/%s.png" % name.to_lower()
+		check(UnitSprites.load_path(path) != null, path)

@@ -18,8 +18,10 @@ var cursor := Vector2i(-1, -1)
 var show_cursor := false
 ## Visible area in local coordinates (set by the screen), to skip off-screen tiles.
 var visible_rect := Rect2()
-## Terrain surface look: "" = flat colours, else assets/terrain/<style>/<terrain>.png (rug | tile | felt).
-var terrain_style := ""
+## Terrain surface look: assets/terrain/<style>/<terrain>.png — "felt" (user pick 2026-12-26: craft felt
+## pieces with stitched seams where terrains meet); "" = flat colours. The rug / plastic-tile code paths
+## were tried and are kept only for comparison (their textures were removed).
+var terrain_style := "felt"
 static var dev_terrain_style := ""
 const TEX_SIZE := 384.0  # terrain textures cover 8 x 8 tiles
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
@@ -188,15 +190,32 @@ func _stitch_edges(m: AdventureMap, p: Vector2i) -> void:
 
 func _draw_road(m: AdventureMap, p: Vector2i) -> void:
 	var center := tile_center(p)
-	var rc := Color("#a8875a")
-	draw_circle(center, 6.0, rc)
+	var felt := terrain_style == "felt"
+	var rc := Color("#c9a46a") if felt else Color("#a8875a")
+	var halves: Array[Vector2] = []
 	for d in AdventureMap.DIRS:
 		var n := p + d
 		# Diagonals only when the two orthogonal tiles aren't both road (avoids thick knots).
 		if d.x != 0 and d.y != 0 and (m.is_road(p + Vector2i(d.x, 0)) or m.is_road(p + Vector2i(0, d.y))):
 			continue
 		if m.in_bounds(n) and m.is_road(n):
-			draw_line(center, (center + tile_center(n)) / 2.0, rc, 12.0)
+			halves.append((center + tile_center(n)) / 2.0)
+	if felt:
+		# A strip of tan felt: darker cut edge, then the strip, then a running stitch down the middle.
+		draw_circle(center, 8.0, rc.darkened(0.35))
+		for h in halves:
+			draw_line(center, h, rc.darkened(0.35), 15.0)
+	draw_circle(center, 6.0, rc)
+	for h in halves:
+		draw_line(center, h, rc, 11.0 if felt else 12.0)
+	if felt:
+		for h in halves:
+			var dir := (h - center).normalized()
+			var len := center.distance_to(h)
+			var k := 2.0
+			while k < len - 1.0:
+				draw_line(center + dir * k, center + dir * minf(k + 4.0, len), Color(1, 0.96, 0.85, 0.85), 1.5)
+				k += 8.0
 
 
 ## Ground point of a toy standing on tile p (the shadow's centre), a little below the tile centre.

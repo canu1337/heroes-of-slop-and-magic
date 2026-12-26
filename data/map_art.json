@@ -1,37 +1,165 @@
 {
   "_doc": "Adventure-map toy sprites. key -> [sprite id in assets/objects, height in tiles, max width in tiles]. Keys are kind, kind:variant (faction / resource / terrain); MapArt falls back from kind:variant to kind.",
   "sprites": {
-    "town:bastion": ["map_town_bastion", 1.7, 2.1],
-    "town:mire": ["map_town_mire", 1.7, 2.1],
-    "fortress": ["map_fortress", 1.9, 2.0],
-    "mine:wood": ["map_mine_wood", 1.15, 1.4],
-    "mine:ore": ["map_mine_ore", 1.15, 1.4],
-    "mine:crystal": ["map_mine_crystal", 1.15, 1.4],
-    "mine:ichor": ["map_mine_ichor", 1.15, 1.4],
-    "mine:gold": ["map_mine_gold", 1.15, 1.4],
-    "resource:wood": ["map_pile_wood", 0.62, 0.8],
-    "resource:ore": ["map_pile_ore", 0.6, 0.8],
-    "resource:crystal": ["map_pile_crystal", 0.72, 0.8],
-    "resource:ichor": ["map_pile_ichor", 0.68, 0.8],
-    "resource:gold": ["map_pile_gold", 0.62, 0.85],
-    "chest": ["map_chest", 0.66, 0.8],
-    "shrine": ["map_shrine", 1.05, 1.1],
-    "artifact": ["map_artifact", 0.95, 0.9],
-    "mage_tower": ["map_mage_tower", 1.6, 1.2],
-    "dwelling": ["map_dwelling", 1.0, 1.35],
-    "hero:bastion": ["map_hero_bastion", 1.25, 1.3],
-    "hero:mire": ["map_hero_mire", 1.25, 1.35],
-    "mountain": ["map_mountain", 1.35, 1.25],
-    "mountain:snow": ["map_mountain_snow", 1.35, 1.25],
-    "mountain:sand": ["map_mountain_desert", 1.15, 1.3],
-    "tree": ["prop_oak", 0.95, 0.9],
-    "tree:grass": ["prop_pine", 0.95, 0.8],
-    "tree:snow": ["prop_snowpine", 0.95, 0.8],
-    "tree:swamp": ["prop_deadtree", 0.95, 0.9],
-    "tree:sand": ["prop_palm", 0.95, 0.9],
-    "rock": ["prop_boulder", 0.55, 0.75],
-    "rock:snow": ["prop_icerock", 0.6, 0.75],
-    "rock:swamp": ["prop_mossrock", 0.55, 0.75],
-    "rock:sand": ["prop_sandstone", 0.6, 0.8]
+    "town:bastion": [
+      "map_town_bastion",
+      1.7,
+      2.1
+    ],
+    "town:mire": [
+      "map_town_mire",
+      1.7,
+      2.1
+    ],
+    "fortress": [
+      "map_fortress",
+      1.9,
+      2.0
+    ],
+    "mine:wood": [
+      "map_mine_wood",
+      1.15,
+      1.4
+    ],
+    "mine:ore": [
+      "map_mine_ore",
+      1.15,
+      1.4
+    ],
+    "mine:crystal": [
+      "map_mine_crystal",
+      1.15,
+      1.4
+    ],
+    "mine:ichor": [
+      "map_mine_ichor",
+      1.15,
+      1.4
+    ],
+    "mine:gold": [
+      "map_mine_gold",
+      1.15,
+      1.4
+    ],
+    "resource:wood": [
+      "map_pile_wood",
+      0.62,
+      0.8
+    ],
+    "resource:ore": [
+      "map_pile_ore",
+      0.6,
+      0.8
+    ],
+    "resource:crystal": [
+      "map_pile_crystal",
+      0.72,
+      0.8
+    ],
+    "resource:ichor": [
+      "map_pile_ichor",
+      0.68,
+      0.8
+    ],
+    "resource:gold": [
+      "map_pile_gold",
+      0.62,
+      0.85
+    ],
+    "chest": [
+      "map_chest",
+      0.66,
+      0.8
+    ],
+    "shrine": [
+      "map_shrine",
+      1.05,
+      1.1
+    ],
+    "artifact": [
+      "map_artifact",
+      0.95,
+      0.9
+    ],
+    "mage_tower": [
+      "map_mage_tower",
+      1.6,
+      1.2
+    ],
+    "dwelling": [
+      "map_dwelling",
+      1.0,
+      1.35
+    ],
+    "hero:bastion": [
+      "map_hero_bastion",
+      1.25,
+      1.3
+    ],
+    "hero:mire": [
+      "map_hero_mire",
+      1.25,
+      1.35
+    ],
+    "mountain": [
+      "map_mountain",
+      1.35,
+      1.25
+    ],
+    "mountain:snow": [
+      "map_mountain_snow",
+      1.35,
+      1.25
+    ],
+    "mountain:sand": [
+      "map_mountain_desert",
+      0.9,
+      1.02
+    ],
+    "tree": [
+      "prop_oak",
+      0.95,
+      0.9
+    ],
+    "tree:grass": [
+      "prop_pine",
+      0.95,
+      0.8
+    ],
+    "tree:snow": [
+      "prop_snowpine",
+      0.95,
+      0.8
+    ],
+    "tree:swamp": [
+      "prop_deadtree",
+      0.95,
+      0.9
+    ],
+    "tree:sand": [
+      "prop_palm",
+      0.95,
+      0.9
+    ],
+    "rock": [
+      "prop_boulder",
+      0.55,
+      0.75
+    ],
+    "rock:snow": [
+      "prop_icerock",
+      0.6,
+      0.75
+    ],
+    "rock:swamp": [
+      "prop_mossrock",
+      0.55,
+      0.75
+    ],
+    "rock:sand": [
+      "prop_sandstone",
+      0.6,
+      0.8
+    ]
   }
 }

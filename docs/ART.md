@@ -29,4 +29,8 @@ UI wish for the redo: keep the floorboards / rug visible as part of the UI (fram
 ## Adventure map
 Objects are `map_*` toys (assets/objects/), mapped in `data/map_art.json` (kind[:faction|resource|terrain] ->
 sprite, height / max width in tiles). Trees / rocks reuse the battle props per terrain; mountains have grass,
-snow and desert versions. Monsters on the map are their unit sprite. Terrain tiles are still flat colours.
+snow and desert versions. Monsters on the map are their unit sprite.
+Terrain (user pick 2026-12-26): **felt patchwork** — `assets/terrain/felt/<terrain>.png` (tex_felt_* in assets.json,
+made tileable by `tools/art/seamless.py in out 384`; one texture covers 8x8 tiles), stitched seams where terrains
+meet, the road a stitched tan felt strip. Rug and plastic-tile looks were tested and rejected. The user may want
+felt for battlefields too.
