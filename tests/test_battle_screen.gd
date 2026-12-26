@@ -217,9 +217,9 @@ func test_untargeted_spell_and_cancel() -> void:
 	scr.free()
 
 
-func _trigger(scr: Control, v: float) -> void:
+func _trigger(scr: Control, v: float, axis := JOY_AXIS_TRIGGER_LEFT) -> void:
 	var ev := InputEventJoypadMotion.new()
-	ev.axis = JOY_AXIS_TRIGGER_LEFT
+	ev.axis = axis
 	ev.axis_value = v
 	scr.get_viewport().push_input(ev, true)
 
@@ -239,4 +239,36 @@ func test_left_trigger_toggles_spellbook_once_per_pull() -> void:
 	check(not scr._spellbook.visible, "second pull closes it")
 	for v in [0.1, 0.0]:
 		_trigger(scr, v)
+	scr.free()
+
+
+## Pads had no way to retreat: RT arms it (the button asks to confirm), a second pull retreats.
+func test_right_trigger_retreats_after_confirm() -> void:
+	var scr := _magic_screen()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	check(scr.battle.can_retreat(scr.battle.current.side), "the hero's side may retreat")
+	for v in [0.4, 0.8, 1.0, 0.2, 0.0]:
+		_trigger(scr, v, JOY_AXIS_TRIGGER_RIGHT)
+	check(scr._retreat_armed > 0.0, "first pull asks to confirm")
+	check_eq(scr._btn_retreat.text, "Confirm retreat?  [RT]")
+	for v in [0.9, 0.1]:
+		_trigger(scr, v, JOY_AXIS_TRIGGER_RIGHT)
+	check(scr.battle.is_over(), "second pull retreats")
+	scr.free()
+
+
+func test_action_buttons_follow_the_device() -> void:
+	var scr := _screen()
+	InputHints.set_pad(true)
+	check_eq(scr._btn_wait.text, "Wait  [Y]")
+	check_eq(scr._btn_retreat.text, "Retreat  [RT]")
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in 3:
+		await tree.process_frame
+	check(scr._actions.position.x + scr._actions.size.x <= scr.size.x + 0.5, "longer pad hints still fit on screen")
+	InputHints.set_pad(false)
+	check_eq(scr._btn_wait.text, "Wait  [W]")
+	check_eq(scr._btn_speed.text, "Speed 1x  [S]")
+	scr._on_speed()
+	check(scr._btn_speed.text.ends_with("  [S]") and not scr._btn_speed.text.begins_with("Speed 1x"), "relabel keeps the glyph")
 	scr.free()

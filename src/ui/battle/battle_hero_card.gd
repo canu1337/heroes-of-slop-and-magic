@@ -49,7 +49,8 @@ func _init(p_side: int, on_spells: Callable) -> void:
 	_extra.autowrap_mode = TextServer.AUTOWRAP_WORD
 	col.add_child(_extra)
 	if side == 0:
-		spell_button = UiKit.button("Spells [B/LT]", on_spells, 0, false)
+		spell_button = UiKit.button("", on_spells, 0, false)
+		InputHints.bind(spell_button, "Spells", ["B", "LT"])
 		spell_button.icon = UiKit.icon_texture("spellbook", 20)
 		col.add_child(spell_button)
 

@@ -198,6 +198,7 @@ func _set_pad_mode(on: bool) -> void:
 	if _pad_mode == on:
 		return
 	_pad_mode = on
+	InputHints.set_pad(on)
 	view.show_cursor = on
 	if on and not run.map.in_bounds(view.cursor):
 		view.cursor = run.hero.pos
@@ -785,7 +786,7 @@ func _build_ui() -> void:
 	top_row.add_child(_time_label)
 	var menu := UiKit.button("Menu", _open_menu, 0, false)
 	menu.icon = UiKit.icon_texture("menu", 18)
-	menu.tooltip_text = "Save, settings, quit  [Esc / Start]"
+	InputHints.bind_tooltip(menu, "Save, settings, quit", InputHints.of("map_menu"))
 	top_row.add_child(menu)
 	top.add_child(top_row)
 	add_child(top)
@@ -818,7 +819,8 @@ func _build_ui() -> void:
 	_hero_card = HeroCard.new()
 	_hero_card.open_hero.connect(_open_hero)
 	side.add_child(_hero_card)
-	var hero_btn := UiKit.button("Hero & army  [H / LB]", _open_hero, 0, false)
+	var hero_btn := UiKit.button("", _open_hero, 0, false)
+	InputHints.bind(hero_btn, "Hero & army", InputHints.of("map_hero"))
 	hero_btn.icon = UiKit.icon_texture("army", 20)
 	side.add_child(hero_btn)
 	var mm := UiKit.panel()
@@ -832,9 +834,11 @@ func _build_ui() -> void:
 	side.add_child(mm)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", GAP)
-	_btn_town = UiKit.button("Town [T/X]", _open_town, 0, false)
+	_btn_town = UiKit.button("", _open_town, 0, false)
+	InputHints.bind(_btn_town, "Town", InputHints.of("map_town"))
 	_btn_town.icon = UiKit.icon_texture("town", 22)
-	_btn_end_day = UiKit.button("End day [E/Y]", _end_day, 0, false)
+	_btn_end_day = UiKit.button("", _end_day, 0, false)
+	InputHints.bind(_btn_end_day, "End day", InputHints.of("map_end_day"))
 	_btn_end_day.icon = UiKit.icon_texture("day", 22)
 	_btn_end_day.theme_type_variation = "RedButton"
 	for b in [_btn_town, _btn_end_day]:

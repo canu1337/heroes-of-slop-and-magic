@@ -65,7 +65,8 @@ func _build() -> void:
 	_btn_market = _tab_button("Market", "market", group)
 	for b in [_btn_build, _btn_recruit, _btn_market]:
 		tabs.add_child(b)
-	var hint := UiKit.label("LB / RB to switch", 12)
+	var hint := UiKit.label("", 12)
+	InputHints.bind_either(hint, "Q / E to switch", "LB / RB to switch")
 	hint.theme_type_variation = "Dim"
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tabs.add_child(hint)

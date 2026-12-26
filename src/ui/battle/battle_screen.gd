@@ -374,7 +374,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_auto()
 	elif event.is_action_pressed("battle_speed"):
 		_on_speed()
-	elif event.is_action_pressed("battle_retreat"):
+	elif event.is_action_pressed("battle_retreat") or InputSetup.trigger_pulled(event, JOY_AXIS_TRIGGER_RIGHT):
 		_on_retreat()
 	elif event.is_action_pressed("pad_confirm"):
 		if _end_overlay.visible:
@@ -402,7 +402,7 @@ func _process(delta: float) -> void:
 	if _retreat_armed > 0.0:
 		_retreat_armed -= delta
 		if _retreat_armed <= 0.0:
-			_btn_retreat.text = "Retreat [R]"
+			InputHints.relabel(_btn_retreat, "Retreat")
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
 		return
@@ -427,6 +427,7 @@ func _set_pad_mode(on: bool) -> void:
 	if _pad_mode == on:
 		return
 	_pad_mode = on
+	InputHints.set_pad(on)
 	if on and battle != null and battle.current != null and not battle.in_bounds(field.cursor):
 		field.cursor = battle.current.pos
 		_cursor_anchor_x = BattleField.hex_center(field.cursor).x
@@ -683,7 +684,8 @@ func _open_spellbook() -> void:
 		_spell_rows.add_child(row)
 		if first == null and not b.disabled:
 			first = b
-	var close := UiKit.button("Close [B]", _close_spellbook, 140)
+	var close := UiKit.button("", _close_spellbook, 140)
+	InputHints.bind(close, "Close", ["Esc", "B"])
 	_spell_rows.add_child(UiKit.action_row([close]))
 	_spellbook.visible = true
 	UiKit.focus_later(first if first != null else close)
@@ -744,7 +746,7 @@ func _on_auto() -> void:
 
 func _on_speed() -> void:
 	speed_idx = (speed_idx + 1) % SPEEDS.size()
-	_btn_speed.text = "Speed %s [S]" % SPEED_NAMES[speed_idx]
+	InputHints.relabel(_btn_speed, "Speed %s" % SPEED_NAMES[speed_idx])
 
 
 func _on_retreat() -> void:
@@ -752,10 +754,10 @@ func _on_retreat() -> void:
 		return
 	if _retreat_armed <= 0.0:
 		_retreat_armed = 3.0
-		_btn_retreat.text = "Confirm retreat?"
+		InputHints.relabel(_btn_retreat, "Confirm retreat?")
 		return
 	_retreat_armed = 0.0
-	_btn_retreat.text = "Retreat [R]"
+	InputHints.relabel(_btn_retreat, "Retreat")
 	_busy = true
 	_clear_highlights()
 	battle.retreat(battle.current.side)
@@ -974,18 +976,20 @@ func _build_ui() -> void:
 	_actions.columns = 3
 	_actions.add_theme_constant_override("h_separation", 6)
 	_actions.add_theme_constant_override("v_separation", 6)
-	_btn_wait = _button("Wait [W]", _on_wait, "wait")
-	_btn_defend = _button("Defend [D]", _on_defend, "defend")
-	_btn_auto = _button("Auto [A]", _on_auto, "auto")
+	_btn_wait = _button("Wait", _on_wait, "wait", "battle_wait")
+	_btn_defend = _button("Defend", _on_defend, "defend", "battle_defend")
+	_btn_auto = _button("Auto", _on_auto, "auto", "battle_auto")
 	_btn_auto.toggle_mode = true
-	_btn_speed = _button("Speed 1x [S]", _on_speed, "speed")
-	_btn_retreat = _button("Retreat [R]", _on_retreat, "retreat")
+	_btn_speed = _button("Speed 1x", _on_speed, "speed", "battle_speed")
+	_btn_retreat = _button("Retreat", _on_retreat, "retreat", "battle_retreat", "RT")
 	_btn_retreat.theme_type_variation = "RedButton"
 	for b in [_btn_wait, _btn_defend, _btn_auto, _btn_speed]:
 		_actions.add_child(b)
 	_actions.add_child(Control.new())
 	_actions.add_child(_btn_retreat)
 	add_child(_actions)
+	# Hints change length with the device ("Auto [A]" / "Auto [Menu]"): lay out again.
+	_actions.minimum_size_changed.connect(func() -> void: _layout.call_deferred())
 
 	_end_overlay = Control.new()
 	var ebox := UiKit.dialog_frame(_end_overlay, "", 520)
@@ -1054,9 +1058,13 @@ func _panel() -> PanelContainer:
 	return UiKit.panel()
 
 
-func _button(text: String, cb: Callable, icon_name := "") -> Button:
+## A battle action button; `action` (InputMap) gives its key / pad hint, `pad` overrides the pad one.
+func _button(text: String, cb: Callable, icon_name := "", action := "", pad := "") -> Button:
 	var b := Button.new()
-	b.text = text
+	if action != "":
+		InputHints.bind(b, text, InputHints.of(action, pad))
+	else:
+		b.text = text
 	if icon_name != "" and ResourceLoader.exists("res://assets/icons/icon_%s.png" % icon_name):
 		b.icon = UiKit.icon_texture(icon_name, 18)
 	b.custom_minimum_size = Vector2(0, 34)

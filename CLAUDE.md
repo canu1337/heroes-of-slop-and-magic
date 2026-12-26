@@ -61,7 +61,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Inset / Selected / RibbonNavy / RibbonRed / NavyButton / RedButton / Title / Header / Dim), `StatBar`, `Pips`, `Toasts`,
   `HeroCard` / `Minimap` (map HUD), `BattleHeroCard` / `UnitCard` (battle HUD), `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
   (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (toy sprites, Lanczos-scaled to screen px), `ToyDraw` (sprite + grounded shadows, shared by map and battle), `BattlefieldArt` (data/battlefields.json: felt-mat background + `PropToken` obstacles per terrain; dev `--terrain=`),
-  `InputSetup` (actions registered in code), `Palette`.
+  `InputSetup` (actions registered in code), `InputHints` (last device used; `bind` / `bind_tooltip` button hints
+  that relabel on device change: never hard-code "[E/Y]" in a label), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.
 

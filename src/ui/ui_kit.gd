@@ -160,7 +160,7 @@ static func dialog_frame(owner: Control, title: String, width: float, on_close :
 	card.add_child(box)
 	if on_close.is_valid():
 		var x := button("×", on_close, 0, false)
-		x.tooltip_text = "Close  [Esc / B]"
+		InputHints.bind_tooltip(x, "Close", ["Esc", "B"])
 		x.custom_minimum_size = Vector2(34, 30)
 		x.add_theme_font_size_override("font_size", 20)
 		x.name = "Close"

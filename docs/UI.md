@@ -2,7 +2,8 @@
 
 Implemented: UiTheme + assets/ui pieces (tools/art/ui_pieces.py), 25 icons (art.py kind "icon", assets/icons),
 map HUD, battle HUD, dialog frame, town tabs, hero screen, hub. Unexplored map tiles show the wooden floor.
-Not done yet: full battle log on a key, keyboard-vs-pad glyph switching on buttons, threat badge icon in the
+Button hints follow the device in use (InputHints: keyboard glyphs after keys / mouse, pad glyphs after a
+pad; key names follow the keyboard layout). Not done yet: full battle log on a key, threat badge icon in the
 map context card.
 
 Style: board-game components with a touch of felt (user pick): cream cardboard cards with stitched edges,
