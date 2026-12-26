@@ -20,7 +20,7 @@ var spell_area: Array[Vector2i] = []  # hexes the aimed spell would affect
 var show_cursor := true
 ## Battle terrain (BattlefieldArt): picks the obstacle props. Set before bind().
 var terrain := BattlefieldArt.DEFAULT
-## Play-rug picture under the grid (the grid is then drawn as thin printed lines); null = flat hexes.
+## Felt-mat picture under the grid (the grid is then drawn as thin lines); null = flat hexes.
 var background: Texture2D
 var _props: Array[PropToken] = []
 ## How far the background extends past the field on each side (shows the board's rim / table).

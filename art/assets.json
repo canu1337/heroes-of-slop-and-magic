@@ -166,36 +166,6 @@
       "no_style": true,
       "prompt": "A child's bedroom floor used as a battlefield for toys: a soft green play rug with a gentle printed grass pattern and a winding printed dirt path, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     },
-    "bf_grass": {
-      "kind": "battlefield",
-      "size": "1536x1088",
-      "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed green grass meadow pattern with a winding printed dirt path and a few tiny flowers, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
-    },
-    "bf_dirt": {
-      "kind": "battlefield",
-      "size": "1536x1088",
-      "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed dry brown earth and trampled dirt pattern with sparse tufts of yellowed grass and small printed pebbles, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
-    },
-    "bf_sand": {
-      "kind": "battlefield",
-      "size": "1536x1088",
-      "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed golden desert sand dunes pattern with faint ripples and a few printed sandstone pebbles, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
-    },
-    "bf_swamp": {
-      "kind": "battlefield",
-      "size": "1536x1088",
-      "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed murky swamp pattern: dark olive mud, small printed puddles of greenish water and reed tufts, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
-    },
-    "bf_snow": {
-      "kind": "battlefield",
-      "size": "1536x1088",
-      "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a soft play rug with a gentle printed snowy field pattern: white and pale blue snow with soft drifts, faint printed footprints and a few frozen grass tufts, warm wooden floorboards visible around the rug edges, afternoon window light. Seen from directly above (top-down), filling the whole frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely empty: no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
-    },
     "prop_oak": {
       "kind": "object",
       "prop": true,
@@ -458,36 +428,31 @@
       "kind": "battlefield",
       "size": "1536x1088",
       "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing a green grass meadow with a winding tan felt dirt path , made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text.",
-      "out_dir": "assets/battlefields/felt"
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing a green grass meadow with a winding tan felt dirt path , made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     },
     "bff_dirt": {
       "kind": "battlefield",
       "size": "1536x1088",
       "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing dry brown earth with patches of trampled dirt and paler felt patches, made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text.",
-      "out_dir": "assets/battlefields/felt"
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing dry brown earth with patches of trampled dirt and paler felt patches, made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     },
     "bff_sand": {
       "kind": "battlefield",
       "size": "1536x1088",
       "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing golden desert sand dunes with stitched ripple lines, made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text.",
-      "out_dir": "assets/battlefields/felt"
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing golden desert sand dunes with stitched ripple lines, made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     },
     "bff_swamp": {
       "kind": "battlefield",
       "size": "1536x1088",
       "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing murky olive swamp mud with small greenish felt puddles, made only of flat ground patterns sewn from felt (colour patches, paths, puddles, drifts), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text.",
-      "out_dir": "assets/battlefields/felt"
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing murky olive swamp mud with small greenish felt puddles, made only of flat ground patterns sewn from felt (colour patches, paths, puddles, drifts), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     },
     "bff_snow": {
       "kind": "battlefield",
       "size": "1536x1088",
       "no_style": true,
-      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing a white snowy field with pale blue felt drifts, made only of flat ground patterns sewn from felt (colour patches, paths, puddles, drifts), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text.",
-      "out_dir": "assets/battlefields/felt"
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing a white snowy field with pale blue felt drifts, made only of flat ground patterns sewn from felt (colour patches, paths, puddles, drifts), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate."

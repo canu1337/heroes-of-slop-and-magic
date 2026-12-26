@@ -1069,8 +1069,6 @@ func _parse_args() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	if _args.has("autoplay"):
 		auto_play = true
-	if _args.has("battle-style"):  # dev: compare battlefield looks
-		BattlefieldArt.style = _args["battle-style"]
 	if _args.has("speed"):
 		speed_idx = clampi(int(_args["speed"]), 0, SPEEDS.size() - 1)
 

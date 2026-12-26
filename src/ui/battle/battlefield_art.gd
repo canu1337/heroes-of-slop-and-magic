@@ -1,6 +1,6 @@
 class_name BattlefieldArt
 extends RefCounted
-## Battle terrain looks (data/battlefields.json): the play-rug background for a terrain and which
+## Battle terrain looks (data/battlefields.json): the felt-mat background for a terrain and which
 ## toy prop stands on each obstacle hex (stable per hex, so a battle always looks the same).
 
 const DEFAULT := "grass"
@@ -23,13 +23,9 @@ static func normalize(terrain: String) -> String:
 	return terrain if (_data["terrains"] as Dictionary).has(terrain) else DEFAULT
 
 
-## "" = printed rug (assets/battlefields/<terrain>.png), "felt" = felt mat (assets/battlefields/felt/).
-static var style := ""
-
-
+## The felt play mat for a terrain (user pick 2026-12-26, matching the felt map; a printed rug was tried).
 static func background(terrain: String) -> Texture2D:
-	var dir := "res://assets/battlefields/" + (style + "/" if style != "" else "")
-	return UnitSprites.load_path(dir + "%s.png" % normalize(terrain))
+	return UnitSprites.load_path("res://assets/battlefields/%s.png" % normalize(terrain))
 
 
 static func prop_for(terrain: String, hex: Vector2i) -> String:

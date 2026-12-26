@@ -19,6 +19,8 @@ under each figure (StackToken), not by the plastic.
 New unit = add its prompt to assets.json, `gen`, `sheet`, `pick`, `process` (test_unit_sprites checks every unit has one).
 
 ## Battlefields
+**Now felt mats** (user, 2026-12-26: `bff_*` in assets.json, flat felt patterns only — no sewn-on trees/rocks/ponds,
+which read as obstacles), same floorboards. The printed-rug version below was the first pick and is gone.
 Style B (user pick 2026-12-26): toy battle on a kid's bedroom floor — a play rug printed with the terrain
 (grass, dirt, sand, swamp, snow; `assets/battlefields/<terrain>.png`, `bf_*` in assets.json), wooden
 floorboards around it, plus **fantasy toy props** on obstacle hexes (`prop_*`, assets/objects/), not household
