@@ -453,6 +453,42 @@
       "size": "1536x1088",
       "no_style": true,
       "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing a white snowy field with pale blue felt drifts, made only of flat ground patterns sewn from felt (colour patches, paths, puddles, drifts), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "ui_mock_wood": {
+      "kind": "misc",
+      "size": "1536x960",
+      "no_style": true,
+      "prompt": "Redesign the user interface of the strategy game screenshot @Image1 as a polished final game UI mockup, keeping the same layout (turn-order bar of unit portraits at the top, hero stats panel on the left and the enemy's on the right, unit info and combat log at the bottom left, action buttons bottom right) and keeping the felt battle mat with the toy figures in the middle exactly as they are. The game's theme is toys come to life on a child's bedroom floor, warm wooden floorboards around the mat. UI style: painted wooden toy-box UI: panels are rounded wooden boards and planks with visible grain, painted edges and small brass tacks, chunky wooden buttons, warm colors. Clear readable text with a chunky rounded friendly font, good contrast, uncluttered, consistent, high-end indie game quality, 16:10 screen."
+    },
+    "ui_mock_felt": {
+      "kind": "misc",
+      "size": "1536x960",
+      "no_style": true,
+      "prompt": "Redesign the user interface of the strategy game screenshot @Image1 as a polished final game UI mockup, keeping the same layout (turn-order bar of unit portraits at the top, hero stats panel on the left and the enemy's on the right, unit info and combat log at the bottom left, action buttons bottom right) and keeping the felt battle mat with the toy figures in the middle exactly as they are. The game's theme is toys come to life on a child's bedroom floor, warm wooden floorboards around the mat. UI style: felt and craft UI: panels are felt patches with stitched borders, labels are sewn fabric tags, buttons look like big sewn-on buttons and felt badges, soft cozy colors. Clear readable text with a chunky rounded friendly font, good contrast, uncluttered, consistent, high-end indie game quality, 16:10 screen."
+    },
+    "ui_mock_card": {
+      "kind": "misc",
+      "size": "1536x960",
+      "no_style": true,
+      "prompt": "Redesign the user interface of the strategy game screenshot @Image1 as a polished final game UI mockup, keeping the same layout (turn-order bar of unit portraits at the top, hero stats panel on the left and the enemy's on the right, unit info and combat log at the bottom left, action buttons bottom right) and keeping the felt battle mat with the toy figures in the middle exactly as they are. The game's theme is toys come to life on a child's bedroom floor, warm wooden floorboards around the mat. UI style: board-game components UI: panels are thick printed cardboard cards and tiles with illustrated frames and rounded corners, buttons are round cardboard tokens, unit portraits in the turn order are small cards, printed ink look. Clear readable text with a chunky rounded friendly font, good contrast, uncluttered, consistent, high-end indie game quality, 16:10 screen."
+    },
+    "ui_mock_plastic": {
+      "kind": "misc",
+      "size": "1536x960",
+      "no_style": true,
+      "prompt": "Redesign the user interface of the strategy game screenshot @Image1 as a polished final game UI mockup, keeping the same layout (turn-order bar of unit portraits at the top, hero stats panel on the left and the enemy's on the right, unit info and combat log at the bottom left, action buttons bottom right) and keeping the felt battle mat with the toy figures in the middle exactly as they are. The game's theme is toys come to life on a child's bedroom floor, warm wooden floorboards around the mat. UI style: glossy toy plastic UI: panels and buttons are chunky rounded molded plastic pieces with soft highlights like a polished mobile game, bright candy colors with blue and red team accents. Clear readable text with a chunky rounded friendly font, good contrast, uncluttered, consistent, high-end indie game quality, 16:10 screen."
+    },
+    "ui_mix_battle": {
+      "kind": "misc",
+      "size": "1536x960",
+      "no_style": true,
+      "prompt": "Redesign the user interface of the strategy game screenshot @Image1 as a polished final game UI mockup, keeping the same layout (turn-order bar of unit cards at the top, hero panels left and right, unit info and combat log bottom left, action buttons bottom right) and keeping the felt battle mat with the toy figures in the middle exactly as they are. The theme is toys come to life on a child's bedroom floor. UI style: board-game components with a touch of felt craft: panels are thick printed cream cardboard cards with rounded corners and illustrated frames, faction headers in navy blue (player) and deep red (enemy), buttons are cardboard tokens and tiles, some panels have a stitched felt edge or a felt ribbon tab, small round cardboard tokens for counters, crisp dark ink text in a chunky rounded friendly font, simple flat icons. The UI pieces look like board-game parts lying on the wooden floor; a few toy objects around the edges (a die, a crayon) are fine but nothing covers the play area. Uncluttered, very readable, high-end indie game quality, 16:10 screen."
+    },
+    "ui_mix_map": {
+      "kind": "misc",
+      "size": "1536x960",
+      "no_style": true,
+      "prompt": "Redesign the user interface of the adventure-map screenshot @Image1 as a polished final game UI mockup, keeping the same layout (resource bar with gold, wood, ore, crystal and ichor at the top with the day counter, hero panel with stats and army on the right with a minimap and Town / End day buttons, message line at the bottom) and keeping the felt map with its toy castles, mines, trees and mountains exactly as it is. The theme is toys come to life on a child's bedroom floor. UI style: board-game components with a touch of felt craft: panels are thick printed cream cardboard cards with rounded corners and illustrated frames, faction headers in navy blue (player) and deep red (enemy), buttons are cardboard tokens and tiles, some panels have a stitched felt edge or a felt ribbon tab, small round cardboard tokens for counters, crisp dark ink text in a chunky rounded friendly font, simple flat icons. The UI pieces look like board-game parts lying on the wooden floor; a few toy objects around the edges (a die, a crayon) are fine but nothing covers the play area. Uncluttered, very readable, high-end indie game quality, 16:10 screen."
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate."
