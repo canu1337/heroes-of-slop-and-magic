@@ -221,6 +221,9 @@ func _play_event(e: Dictionary) -> void:
 			_log("%s %s %s: %d damage%s" % [_stack_name(a, at.shown_count), verb, dname,
 				e["damage"], (", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
 			var dur := _scaled(ATTACK_TIME)
+			at.face_toward(dt.position)
+			if not e["ranged"]:
+				dt.face_toward(at.position)  # melee: the two stacks fight face to face
 			if e["ranged"]:
 				await _projectile(at.position, dt.position, dur)
 			else:

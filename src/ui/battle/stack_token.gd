@@ -19,6 +19,7 @@ var _lunge := Vector2.ZERO
 var _flash := 0.0
 var _hop := 0.0     # px above the ground while hopping along a path
 var _tilt := 0.0    # radians, leaning forward (attack) or falling over (death)
+var _face := 0.0    # +1 right / -1 left while turned (walking, fighting); 0 = the side's default
 
 
 func setup(p_stack: BattleStack, p_radius: float) -> void:
@@ -35,8 +36,22 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+## Which way the figure looks: +1 right, -1 left.
 func facing() -> float:
+	return _face if _face != 0.0 else side_facing()
+
+
+## The side's resting direction: towards the enemy's starting edge.
+func side_facing() -> float:
 	return 1.0 if stack.side == 0 else -1.0
+
+
+## Turns to look at a point (an enemy in melee, a shot's target). Stays turned until the next move.
+func face_toward(point: Vector2) -> void:
+	var dx := point.x - position.x
+	if absf(dx) > 1.0:
+		_face = signf(dx)
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -67,7 +82,7 @@ func _draw() -> void:
 	var txt := str(shown_count)
 	var fs := 14
 	var w := maxf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10, 24)
-	var badge := Rect2(Vector2(radius * 0.18 * facing() - w / 2 + radius * 0.25 * facing(), FOOT_Y - 2), Vector2(w, 18))
+	var badge := Rect2(Vector2(radius * 0.18 * side_facing() - w / 2 + radius * 0.25 * side_facing(), FOOT_Y - 2), Vector2(w, 18))
 	draw_rect(badge, dark)
 	draw_rect(badge, side_col.lightened(0.3), false, 1.5)
 	draw_string(font, badge.position + Vector2(0, 14), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Palette.TEXT)
@@ -169,6 +184,7 @@ func _draw_ellipse_outline(c: Vector2, r: Vector2, col: Color, w: float) -> void
 func move_along(points: Array[Vector2], per_step: float) -> void:
 	if per_step <= 0.0:
 		position = points[-1]
+		_face = 0.0
 		return
 	var tw := create_tween()
 	for i in range(1, points.size()):
@@ -177,11 +193,14 @@ func move_along(points: Array[Vector2], per_step: float) -> void:
 		tw.tween_method(func(t: float) -> void: _step(a, b, t), 0.0, 1.0, per_step)
 	await tw.finished
 	_hop = 0.0
+	_face = 0.0
 	queue_redraw()
 
 
 ## One hop from a to b: a small arc, like a toy picked up and set down on the next hex.
 func _step(a: Vector2, b: Vector2, t: float) -> void:
+	if t == 0.0 and absf(b.x - a.x) > 1.0:
+		_face = signf(b.x - a.x)  # look where it walks
 	position = a.lerp(b, t)
 	_hop = sin(t * PI) * radius * 0.22
 	queue_redraw()
