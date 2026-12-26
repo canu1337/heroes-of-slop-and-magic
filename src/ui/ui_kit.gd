@@ -127,6 +127,16 @@ static func dialog_frame(owner: Control, title: String, width: float, on_close :
 		ribbon := "RibbonNavy") -> VBoxContainer:
 	owner.set_anchors_preset(Control.PRESET_FULL_RECT)
 	owner.mouse_filter = Control.MOUSE_FILTER_STOP
+	# A card slides out when the dialog shows, and is put down when it goes.
+	owner.tree_entered.connect(func() -> void:
+		if owner.visible:
+			Audio.play("ui_open"))
+	owner.visibility_changed.connect(func() -> void:
+		if owner.is_inside_tree():
+			Audio.play("ui_open" if owner.visible else "ui_close"))
+	owner.tree_exiting.connect(func() -> void:  # closed by freeing it (most dialogs)
+		if owner.visible and owner.is_visible_in_tree():
+			Audio.play("ui_close"))
 	var dim := ColorRect.new()
 	dim.color = Color(0.08, 0.04, 0.0, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)

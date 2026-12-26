@@ -32,6 +32,7 @@ var _save_timer := 0.0
 func _ready() -> void:
 	set_low_cpu(true)
 	InputSetup.ensure()
+	Audio.ensure()
 	UiTheme.apply(get_window())
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for a in OS.get_cmdline_user_args():
@@ -103,7 +104,7 @@ func autosave() -> void:
 
 func quit_game() -> void:
 	autosave()
-	get_tree().quit()
+	Audio.quit(get_tree())
 
 
 func _notification(what: int) -> void:
@@ -128,6 +129,7 @@ func show_hub() -> void:
 	map_screen.visible = false
 	hub.visible = true
 	hub.setup(profile)
+	Audio.music("hub")
 
 
 func new_run(faction := "bastion", heat := 0) -> void:
@@ -141,6 +143,7 @@ func _begin(p_run: RunState, resumed: bool) -> void:
 	hub.visible = false
 	map_screen.visible = true
 	map_screen.start(run, resumed)
+	Audio.music("map")
 
 
 func _on_battle_requested(req: Dictionary) -> void:
@@ -156,6 +159,7 @@ func _on_battle_finished(result: Dictionary) -> void:
 	battle_screen.queue_free()
 	battle_screen = null
 	set_low_cpu(true)
+	Audio.music("map")
 	map_screen.visible = true
 	map_screen.battle_finished(result)
 
@@ -184,7 +188,7 @@ func _run_script() -> void:
 	if _args.has("screenshot"):
 		await get_tree().create_timer(float(_args.get("shot-after", "0.5"))).timeout
 		await _shot(_args["screenshot"])
-		get_tree().quit()
+		Audio.quit(get_tree())
 
 
 func _click_tile(p: Vector2i) -> void:

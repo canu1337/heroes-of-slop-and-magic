@@ -240,6 +240,7 @@ func description(id: String) -> String:
 func _build_building(id: String) -> void:
 	_focus_id = id
 	run.build(id)
+	Audio.play("buy")
 	_refresh()
 
 

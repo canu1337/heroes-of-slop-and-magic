@@ -1,0 +1,301 @@
+{
+  "sfx": {
+    "ui_click": {
+      "files": [
+        "res://assets/audio/sfx/ui_click_1.ogg",
+        "res://assets/audio/sfx/ui_click_2.ogg",
+        "res://assets/audio/sfx/ui_click_3.ogg"
+      ],
+      "volume_db": -8,
+      "pitch_jitter": 0.06
+    },
+    "ui_open": {
+      "files": [
+        "res://assets/audio/sfx/ui_open_1.ogg",
+        "res://assets/audio/sfx/ui_open_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.05
+    },
+    "ui_close": {
+      "files": [
+        "res://assets/audio/sfx/ui_close_1.ogg",
+        "res://assets/audio/sfx/ui_close_2.ogg"
+      ],
+      "volume_db": -8,
+      "pitch_jitter": 0.05
+    },
+    "ui_tab": {
+      "files": [
+        "res://assets/audio/sfx/ui_tab_1.ogg",
+        "res://assets/audio/sfx/ui_tab_2.ogg"
+      ],
+      "volume_db": -8,
+      "pitch_jitter": 0.05
+    },
+    "ui_error": {
+      "files": [
+        "res://assets/audio/sfx/ui_error_1.ogg"
+      ],
+      "volume_db": -10,
+      "pitch_jitter": 0.0
+    },
+    "buy": {
+      "files": [
+        "res://assets/audio/sfx/buy_1.ogg",
+        "res://assets/audio/sfx/buy_2.ogg",
+        "res://assets/audio/sfx/buy_3.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.06
+    },
+    "hero_step": {
+      "files": [
+        "res://assets/audio/sfx/hero_step_1.ogg",
+        "res://assets/audio/sfx/hero_step_2.ogg",
+        "res://assets/audio/sfx/hero_step_3.ogg"
+      ],
+      "volume_db": -14,
+      "pitch_jitter": 0.08
+    },
+    "pickup_gold": {
+      "files": [
+        "res://assets/audio/sfx/pickup_gold_1.ogg",
+        "res://assets/audio/sfx/pickup_gold_2.ogg",
+        "res://assets/audio/sfx/pickup_gold_3.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.05
+    },
+    "pickup_wood": {
+      "files": [
+        "res://assets/audio/sfx/pickup_wood_1.ogg",
+        "res://assets/audio/sfx/pickup_wood_2.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.05
+    },
+    "pickup_ore": {
+      "files": [
+        "res://assets/audio/sfx/pickup_ore_1.ogg",
+        "res://assets/audio/sfx/pickup_ore_2.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.05
+    },
+    "pickup_gem": {
+      "files": [
+        "res://assets/audio/sfx/pickup_gem_1.ogg",
+        "res://assets/audio/sfx/pickup_gem_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.05
+    },
+    "flag_mine": {
+      "files": [
+        "res://assets/audio/sfx/flag_mine_1.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.03
+    },
+    "chest": {
+      "files": [
+        "res://assets/audio/sfx/chest_1.ogg",
+        "res://assets/audio/sfx/chest_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.04
+    },
+    "shrine": {
+      "files": [
+        "res://assets/audio/sfx/shrine_1.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.03
+    },
+    "learn_spell": {
+      "files": [
+        "res://assets/audio/sfx/learn_spell_1.ogg",
+        "res://assets/audio/sfx/learn_spell_2.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.04
+    },
+    "encounter": {
+      "files": [
+        "res://assets/audio/sfx/encounter_1.ogg",
+        "res://assets/audio/sfx/encounter_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.04
+    },
+    "back_off": {
+      "files": [
+        "res://assets/audio/sfx/back_off_1.ogg",
+        "res://assets/audio/sfx/back_off_2.ogg"
+      ],
+      "volume_db": -8,
+      "pitch_jitter": 0.05
+    },
+    "new_day": {
+      "files": [
+        "res://assets/audio/sfx/new_day_1.ogg",
+        "res://assets/audio/sfx/new_day_2.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.04
+    },
+    "units_joined": {
+      "files": [
+        "res://assets/audio/sfx/units_joined_1.ogg",
+        "res://assets/audio/sfx/units_joined_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.05
+    },
+    "new_week": {
+      "files": [
+        "res://assets/audio/sfx/new_week_1.ogg"
+      ],
+      "volume_db": -4,
+      "pitch_jitter": 0.0
+    },
+    "level_up": {
+      "files": [
+        "res://assets/audio/sfx/level_up_1.ogg"
+      ],
+      "volume_db": -4,
+      "pitch_jitter": 0.0
+    },
+    "artifact": {
+      "files": [
+        "res://assets/audio/sfx/artifact_1.ogg"
+      ],
+      "volume_db": -4,
+      "pitch_jitter": 0.0
+    },
+    "victory": {
+      "files": [
+        "res://assets/audio/sfx/victory_1.ogg"
+      ],
+      "volume_db": -2,
+      "pitch_jitter": 0.0
+    },
+    "defeat": {
+      "files": [
+        "res://assets/audio/sfx/defeat_1.ogg"
+      ],
+      "volume_db": -2,
+      "pitch_jitter": 0.0
+    },
+    "unit_move": {
+      "files": [
+        "res://assets/audio/sfx/unit_move_1.ogg",
+        "res://assets/audio/sfx/unit_move_2.ogg"
+      ],
+      "volume_db": -12,
+      "pitch_jitter": 0.08
+    },
+    "melee": {
+      "files": [
+        "res://assets/audio/sfx/melee_1.ogg",
+        "res://assets/audio/sfx/melee_2.ogg",
+        "res://assets/audio/sfx/melee_3.ogg",
+        "res://assets/audio/sfx/melee_4.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.07
+    },
+    "shoot": {
+      "files": [
+        "res://assets/audio/sfx/shoot_1.ogg",
+        "res://assets/audio/sfx/shoot_2.ogg"
+      ],
+      "volume_db": -8,
+      "pitch_jitter": 0.06
+    },
+    "hit": {
+      "files": [
+        "res://assets/audio/sfx/hit_1.ogg",
+        "res://assets/audio/sfx/hit_2.ogg"
+      ],
+      "volume_db": -7,
+      "pitch_jitter": 0.07
+    },
+    "death": {
+      "files": [
+        "res://assets/audio/sfx/death_1.ogg",
+        "res://assets/audio/sfx/death_2.ogg",
+        "res://assets/audio/sfx/death_3.ogg"
+      ],
+      "volume_db": -5,
+      "pitch_jitter": 0.06
+    },
+    "cast": {
+      "files": [
+        "res://assets/audio/sfx/cast_1.ogg",
+        "res://assets/audio/sfx/cast_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.04
+    },
+    "cast_fire": {
+      "files": [
+        "res://assets/audio/sfx/cast_fire_1.ogg",
+        "res://assets/audio/sfx/cast_fire_2.ogg"
+      ],
+      "volume_db": -6,
+      "pitch_jitter": 0.04
+    },
+    "buff": {
+      "files": [
+        "res://assets/audio/sfx/buff_1.ogg",
+        "res://assets/audio/sfx/buff_2.ogg"
+      ],
+      "volume_db": -9,
+      "pitch_jitter": 0.04
+    },
+    "defend": {
+      "files": [
+        "res://assets/audio/sfx/defend_1.ogg"
+      ],
+      "volume_db": -7,
+      "pitch_jitter": 0.04
+    },
+    "wait": {
+      "files": [
+        "res://assets/audio/sfx/wait_1.ogg"
+      ],
+      "volume_db": -10,
+      "pitch_jitter": 0.03
+    },
+    "round": {
+      "files": [
+        "res://assets/audio/sfx/round_1.ogg"
+      ],
+      "volume_db": -9,
+      "pitch_jitter": 0.03
+    },
+    "retreat": {
+      "files": [
+        "res://assets/audio/sfx/retreat_1.ogg"
+      ],
+      "volume_db": -7,
+      "pitch_jitter": 0.04
+    }
+  },
+  "music": {
+    "hub": {
+      "file": "res://assets/audio/music/hub.ogg",
+      "volume_db": -8
+    },
+    "map": {
+      "file": "res://assets/audio/music/map.ogg",
+      "volume_db": -10
+    },
+    "battle": {
+      "file": "res://assets/audio/music/battle.ogg",
+      "volume_db": -10
+    }
+  }
+}

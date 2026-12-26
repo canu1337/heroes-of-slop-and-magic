@@ -42,6 +42,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   prints frames drawn/s, draw calls/frame and which nodes redrew while idling on the map.
   Hub and map run in low-processor mode (`Game.set_low_cpu`: frames only on change; off in battles).
   Draw many small untextured shapes through `TriBatch` (one draw call), not one draw_* call each.
+- Audio: `python3 tools/audio/prepare_sfx.py /abs/packs_dir` rebuilds assets/audio/sfx from the CC0 packs
+  (sources in assets/audio/LICENSES.md) and rewrites data/audio.json's "sfx". I can't hear: verify with
+  `--audio-log` (game or battle scene) which prints every sound / music switch; the user judges by ear.
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
 
 ## Architecture
@@ -61,7 +64,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Inset / Selected / RibbonNavy / RibbonRed / NavyButton / RedButton / Title / Header / Dim), `StatBar`, `Pips`, `Toasts`,
   `HeroCard` / `Minimap` (map HUD), `BattleHeroCard` / `UnitCard` (battle HUD), `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
   (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (toy sprites, Lanczos-scaled to screen px), `ToyDraw` (sprite + grounded shadows, shared by map and battle), `BattlefieldArt` (data/battlefields.json: felt-mat background + `PropToken` obstacles per terrain; dev `--terrain=`),
-  `InputSetup` (actions registered in code), `InputHints` (last device used; `bind` / `bind_tooltip` button hints
+  `InputSetup` (actions registered in code), `Audio` (Audio.play(id) / Audio.music(track); ids in data/audio.json;
+  buttons click automatically; quit via Audio.quit(tree)), `InputHints` (last device used; `bind` / `bind_tooltip` button hints
   that relabel on device change: never hard-code "[E/Y]" in a label), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.
 - Content lives in `data/*.json`, not code.

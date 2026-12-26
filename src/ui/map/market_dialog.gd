@@ -93,6 +93,7 @@ func _trade(res: String, n: int) -> void:
 		run.market_sell(res, -n)
 	else:
 		run.market_buy(res, n)
+	Audio.play("buy")
 	_refresh()
 
 

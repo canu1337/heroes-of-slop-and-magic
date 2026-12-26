@@ -156,6 +156,7 @@ func _change(u: String, delta: int) -> void:
 
 func _buy(u: String) -> void:
 	run.recruit(object_id, u, _amounts.get(u, 0))
+	Audio.play("buy")
 	_amounts.erase(u)
 	_refresh()
 

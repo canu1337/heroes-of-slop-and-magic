@@ -80,6 +80,7 @@ var _actions: GridContainer
 func _ready() -> void:
 	InputSetup.ensure()
 	UiTheme.apply(get_window())
+	Audio.music("battle")
 	_request = request
 	request = {}
 	if _request.is_empty():
@@ -211,6 +212,7 @@ func _play_event(e: Dictionary) -> void:
 			var pts: Array[Vector2] = []
 			for p: Vector2i in e["path"]:
 				pts.append(BattleField.hex_center(p))
+			Audio.play("unit_move")
 			if e["flying"]:
 				pts = [pts[0], pts[-1]]
 				await tok.move_along(pts, _scaled(STEP_TIME * 3.0))
@@ -233,9 +235,12 @@ func _play_event(e: Dictionary) -> void:
 			if not e["ranged"]:
 				dt.face_toward(at.position)  # melee: the two stacks fight face to face
 			if e["ranged"]:
+				Audio.play("shoot")
 				await _projectile(at.position, dt.position, dur)
+				Audio.play("hit")
 			else:
 				await at.lunge_toward(dt.position, dur)
+				Audio.play("melee")
 			dt.flash(dur)
 			dt.shown_count = maxi(0, dt.shown_count - int(e["kills"]))
 			dt.queue_redraw()
@@ -251,16 +256,20 @@ func _play_event(e: Dictionary) -> void:
 				_log("The %s are wiped out." % _plural(s.type.name))
 			else:
 				_log("The %s is slain." % s.type.name)
+			Audio.play("death")
 			await field.tokens[s.id].fade_out(_scaled(0.35))
 		"wait":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			field.float_text(field.tokens[s.id].position, "Wait", Palette.TEXT_DIM, _scaled(0.8))
+			Audio.play("wait")
 		"defend":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			field.float_text(field.tokens[s.id].position, "Defend", Color("#9fd3ff"), _scaled(0.8))
+			Audio.play("defend")
 		"cast":
 			var sp := Spells.get_def(e["spell"])
 			_log("%s casts %s." % ["Your hero" if e["side"] == 0 else titles[e["side"]], sp["name"]])
+			Audio.play("cast_fire" if sp["school"] == "blast" else "cast")
 			var at: Vector2 = BattleField.hex_center(e["target"]) if battle.in_bounds(e["target"]) \
 				else BattleField.hex_center(Vector2i(0 if e["side"] == 0 else Battle.COLS - 1, Battle.ROWS / 2))
 			field.float_text(at + Vector2(0, -40), sp["name"], Palette.SCHOOL.get(sp["school"], Palette.SPELL), _scaled(1.0))
@@ -277,6 +286,7 @@ func _play_event(e: Dictionary) -> void:
 			if e["kills"] > 0:
 				txt += "  ☠%d" % e["kills"]
 			field.float_text(tok.position, txt, Palette.SPELL.lightened(0.3), _scaled(1.2))
+			Audio.play("hit")
 			_log("%s: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
 				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
 		"buff":
@@ -284,6 +294,7 @@ func _play_event(e: Dictionary) -> void:
 			var sp := Spells.get_def(e["spell"])
 			field.tokens[s.id].queue_redraw()
 			field.float_text(field.tokens[s.id].position, sp["name"], Palette.SCHOOL[sp["school"]], _scaled(1.0))
+			Audio.play("buff")
 		"expire":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			if field.tokens.has(s.id):
@@ -298,6 +309,7 @@ func _play_event(e: Dictionary) -> void:
 				txt += "  +%d" % e["revived"]
 				_log("%d %s rise again." % [e["revived"], _plural(s.type.name) if e["revived"] > 1 else s.type.name])
 			field.float_text(tok.position, txt, Color("#8ae07a"), _scaled(1.2))
+			Audio.play("buff")
 		"summon":
 			field.ensure_tokens()
 			var s: BattleStack = battle.stacks[e["stack"]]
@@ -312,9 +324,12 @@ func _play_event(e: Dictionary) -> void:
 			field.tokens[s.id].queue_redraw()
 		"round":
 			_log("— Round %d —" % e["round"])
+			if e["round"] > 1:
+				Audio.play("round")
 			_refresh_side_panels()
 		"retreat":
 			_log("%s retreat!" % titles[e["side"]])
+			Audio.play("retreat")
 		"turn":
 			field.sync_tokens()
 			_refresh_hud()
@@ -946,6 +961,7 @@ func _show_end() -> void:
 	_end_label.text = txt
 	_end_overlay.visible = true
 	_clear_highlights()
+	Audio.play("victory" if battle.winner == 0 and battle.retreated != 0 else "defeat")
 
 
 func _losses_text(side: int) -> String:
@@ -1205,7 +1221,7 @@ func _take_screenshot_later(path: String, delay: float) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("Screenshot saved: ", path)
-	get_tree().quit()
+	Audio.quit(get_tree())
 
 
 ## Sends a mouse move + click through the full OS input path (window coordinates).

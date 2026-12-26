@@ -287,6 +287,7 @@ func _go(dest: Vector2i) -> void:
 			steps.append(run.events[i]["pos"])
 	for p in steps:
 		var tw := create_tween()
+		Audio.play("hero_step")
 		tw.tween_property(view, "hero_draw_pos", MapView.tile_center(p), STEP_TIME)
 		tw.tween_callback(view.queue_redraw)
 		await tw.finished
@@ -360,6 +361,30 @@ func _open_recruit(o: MapObject) -> void:
 
 
 ## Reads new run events: messages, then dialogs for encounters / visits / end of run.
+## Which sound a run event makes ("" = none). new_week replaces new_day's dice that morning.
+func event_sound(e: Dictionary) -> String:
+	match e["type"]:
+		"pickup":
+			match str(e["res"]):
+				"gold": return "pickup_gold"
+				"wood": return "pickup_wood"
+				"ore": return "pickup_ore"
+				_: return "pickup_gem"
+		"flag_mine": return "flag_mine"
+		"shrine": return "shrine"
+		"new_day": return "" if run.day > 1 and run.day_of_week() == 1 else "new_day"
+		"new_week": return "new_week"
+		"encounter": return "encounter"
+		"level_up": return "level_up"
+		"artifact": return "artifact"
+		"units_joined": return "units_joined"
+		"learn_spell": return "learn_spell"
+		"chest_xp": return "chest"
+		"backed_off", "retreated": return "back_off"
+		# run_over: silent; every run ends in a battle, whose end card already played the jingle.
+	return ""
+
+
 func _process_events() -> void:
 	var encounter := false
 	var visit := -1
@@ -368,6 +393,9 @@ func _process_events() -> void:
 	while _event_idx < run.events.size():
 		var e: Dictionary = run.events[_event_idx]
 		_event_idx += 1
+		var snd := event_sound(e)
+		if snd != "":
+			Audio.play(snd)
 		match e["type"]:
 			"pickup":
 				_say("Found %d %s%s." % [e["amount"], e["res"], " in a treasure chest" if e.get("chest", false) else ""])

@@ -232,6 +232,6 @@ Unit stats live in `data/units.json`.
 3. ✅ Battle screen (placeholder art), playable against AI
 4. ✅ Adventure map logic + generation + screen
 5. ✅ Town & economy (buildings, growth, income, market)
-6. Run loop: time limit, Warlord, scoring
+6. ✅ Run loop: time limit, Warlord, scoring
 7. ✅ Meta hub (profile, upgrades, Mire unlock, difficulty levels)
-8. Art, audio, gamepad / Steam Deck polish, packaging
+8. Art ✅, audio (sound effects ✅, music: provisional picks), gamepad / Steam Deck polish, settings, packaging
