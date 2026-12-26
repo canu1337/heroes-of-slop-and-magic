@@ -23,7 +23,7 @@ var visible_rect := Rect2()
 ## A printed rug and plastic tiles were tried and rejected.
 var terrain_style := "felt"
 static var dev_terrain_style := ""
-const FLOOR_SIZE := 960  # the floor under unexplored tiles repeats every 20 tiles
+const FLOOR := -1  # pseudo-terrain: no felt here (unexplored / off the map), the floor shows
 const TEX_SIZE := 576.0  # terrain textures cover 12 x 12 tiles (a multiple of T: regions never wrap)
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
 var _hero_last_x := 0.0
@@ -38,6 +38,7 @@ static func pixel_to_tile(local: Vector2) -> Vector2i:
 
 
 func bind(p_run: RunState) -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # floor UVs in felt corners run past 1
 	run = p_run
 	if dev_terrain_style != "":
 		terrain_style = dev_terrain_style
@@ -56,19 +57,28 @@ func _draw() -> void:
 	var y1 := mini(m.height - 1, ceili(visible_rect.end.y / T) + 1)
 	var font := ThemeDB.fallback_font
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Unexplored tiles are not drawn: the wooden floor behind the map (FloorBg, world-aligned) shows
+	# through, as if the felt map were laid out as you explore.
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			_draw_tile(m, Vector2i(x, y))
+			if m.is_explored(Vector2i(x, y)):
+				_draw_tile(m, Vector2i(x, y))
 	if terrain_style == "felt":
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
-				_felt_corners(m, Vector2i(x, y))
+				if m.is_explored(Vector2i(x, y)):
+					_felt_corners(m, Vector2i(x, y))
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
-				_felt_seams(m, Vector2i(x, y))
+				if m.is_explored(Vector2i(x, y)):
+					_felt_seams(m, Vector2i(x, y))
+	for y in range(y0 - 1, y1 + 2):
+		for x in range(x0 - 1, x1 + 2):
+			if not _explored(m, Vector2i(x, y)):
+				_floor_shadow(m, Vector2i(x, y))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			if m.is_road(Vector2i(x, y)):
+			if m.is_road(Vector2i(x, y)) and m.is_explored(Vector2i(x, y)):
 				_draw_road(m, Vector2i(x, y))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
@@ -83,14 +93,6 @@ func _draw() -> void:
 				_draw_object(o, font)
 	_draw_path()
 	_draw_hero()
-	# Fog on top: unexplored tiles show the bare wooden floor (the felt map is laid out as you
-	# explore), with the felt's shadow where it meets the floor.
-	var floor_tex := UnitSprites.get_scaled_path("res://assets/ui/floor.png", Vector2i(FLOOR_SIZE, FLOOR_SIZE))
-	for y in range(y0, y1 + 1):
-		for x in range(x0, x1 + 1):
-			var p := Vector2i(x, y)
-			if not m.is_explored(p):
-				_draw_floor_tile(m, p, floor_tex)
 	if show_cursor and m.in_bounds(cursor):
 		draw_rect(Rect2(Vector2(cursor) * T + Vector2(2, 2), Vector2(T - 4, T - 4)), Color.WHITE, false, 2.5)
 
@@ -105,25 +107,46 @@ func _terrain_tex(t: int) -> Texture2D:
 
 
 ## Where tile p samples its terrain texture: world-aligned, so neighbours of one terrain join up.
-func _draw_floor_tile(m: AdventureMap, p: Vector2i, tex: Texture2D) -> void:
+func _explored(m: AdventureMap, p: Vector2i) -> bool:
+	return m.in_bounds(p) and m.is_explored(p)
+
+
+## Felt terrain at p, or FLOOR where the map is not laid out (unexplored or off the map).
+func _terr(m: AdventureMap, p: Vector2i) -> int:
+	return m.terrain_at(p) if _explored(m, p) else FLOOR
+
+
+## Shadow cast onto the floor tile p by the felt around it (light from the upper left: strongest
+## below and right of the felt), including the outside of the felt's corners.
+func _floor_shadow(m: AdventureMap, p: Vector2i) -> void:
 	var r := Rect2(Vector2(p) * T, Vector2(T, T))
-	draw_texture_rect_region(tex, r, Rect2(Vector2(fposmod(p.x * T, FLOOR_SIZE), fposmod(p.y * T, FLOOR_SIZE)), Vector2(T, T)))
-	for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
-		var q: Vector2i = p + d
-		if not m.in_bounds(q) or not m.is_explored(q):
+	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+		if not _explored(m, p + d):
 			continue
-		# Shadow cast onto the floor by the felt edge (stronger below / right: light from the upper left).
-		var k := 1.0 if d.y < 0 or d.x < 0 else 0.6
+		var k := 1.0 if d.y < 0 or d.x < 0 else 0.45
 		for i in 3:
-			var w := 7.0 - i * 2.0
-			var a := (0.14 + i * 0.1) * k
-			var strip: Rect2
+			var w := 8.0 - i * 2.5
+			var col := Color(0.12, 0.06, 0.02, (0.12 + i * 0.08) * k)
 			match d:
-				Vector2i(0, -1): strip = Rect2(r.position, Vector2(T, w))
-				Vector2i(0, 1): strip = Rect2(r.position + Vector2(0, T - w), Vector2(T, w))
-				Vector2i(-1, 0): strip = Rect2(r.position, Vector2(w, T))
-				_: strip = Rect2(r.position + Vector2(T - w, 0), Vector2(w, T))
-			draw_rect(strip, Color(0.12, 0.06, 0.02, a))
+				Vector2i(0, -1): draw_rect(Rect2(r.position, Vector2(T, w)), col)
+				Vector2i(0, 1): draw_rect(Rect2(r.position + Vector2(0, T - w), Vector2(T, w)), col)
+				Vector2i(-1, 0): draw_rect(Rect2(r.position, Vector2(w, T)), col)
+				_: draw_rect(Rect2(r.position + Vector2(T - w, 0), Vector2(w, T)), col)
+	# Outside corners: the felt touches this tile only diagonally.
+	for c: Array in CORNERS:
+		var inward: Vector2 = c[1]
+		var dg := p - Vector2i(int(inward.x), int(inward.y))
+		if not _explored(m, dg) or _explored(m, p - Vector2i(int(inward.x), 0)) or _explored(m, p - Vector2i(0, int(inward.y))):
+			continue
+		var k := 1.0 if inward.x > 0 or inward.y > 0 else 0.45
+		var vertex := r.position + (c[0] as Vector2) * T
+		for i in 3:
+			var rad := 8.0 - i * 2.5
+			var pts := PackedVector2Array([vertex])
+			for j in 7:
+				var a := lerpf(0.0, PI / 2, j / 6.0)
+				pts.append(vertex + Vector2(cos(a) * inward.x, sin(a) * inward.y) * rad)
+			draw_colored_polygon(pts, Color(0.12, 0.06, 0.02, (0.12 + i * 0.08) * k))
 
 
 func _tex_region(p: Vector2i) -> Rect2:
@@ -149,7 +172,8 @@ func _draw_tile(m: AdventureMap, p: Vector2i) -> void:
 const FELT_R := 13.0          # corner cut radius
 const STITCH_IN := 4.0        # stitch distance from the seam
 const SEAM_COL := Color(0, 0, 0, 0.3)
-const STITCH_COL := Color(1, 0.97, 0.88, 0.8)
+const STITCH_COL := Color(1, 0.97, 0.88, 0.85)
+const STITCH_SHADOW := Color(0, 0, 0, 0.22)
 ## Corners of a tile: offset of the corner vertex (in tiles) and the direction pointing into the tile.
 const CORNERS := [[Vector2(0, 0), Vector2(1, 1)], [Vector2(1, 0), Vector2(-1, 1)],
 	[Vector2(1, 1), Vector2(-1, -1)], [Vector2(0, 1), Vector2(1, -1)]]
@@ -159,19 +183,17 @@ const CORNERS := [[Vector2(0, 0), Vector2(1, 1)], [Vector2(1, 0), Vector2(-1, 1)
 ## that corner and the diagonal one are all the same other terrain. Junctions of three or more
 ## terrains (or checkerboards) stay square, or their seams would tangle. Map edges: no cut.
 func _convex(m: AdventureMap, p: Vector2i, inward: Vector2) -> bool:
-	var t := m.terrain_at(p)
+	var t := _terr(m, p)
 	var h := p + Vector2i(-int(inward.x), 0)
 	var v := p + Vector2i(0, -int(inward.y))
 	var dg := p + Vector2i(-int(inward.x), -int(inward.y))
-	if not (m.in_bounds(h) and m.in_bounds(v) and m.in_bounds(dg)):
-		return false
-	var o := m.terrain_at(h)
-	return o != t and m.terrain_at(v) == o and m.terrain_at(dg) == o
+	var o := _terr(m, h)
+	return o != t and _terr(m, v) == o and _terr(m, dg) == o
 
 
 ## Is the grid vertex (world px) a cut corner of tile p?
 func _convex_at(m: AdventureMap, p: Vector2i, vertex: Vector2) -> bool:
-	if not m.in_bounds(p):
+	if not _explored(m, p):
 		return false
 	var off := (vertex - Vector2(p) * T) / T
 	for c: Array in CORNERS:
@@ -201,26 +223,34 @@ func _felt_corners(m: AdventureMap, p: Vector2i) -> void:
 		var inward: Vector2 = c[1]
 		if not _convex(m, p, inward):
 			continue
-		var tex := _terrain_tex(m.terrain_at(p + Vector2i(-int(inward.x), 0)))
-		if tex == null:
-			continue
+		var other := _terr(m, p + Vector2i(-int(inward.x), 0))
 		var vertex := origin + (c[0] as Vector2) * T
 		var pts := PackedVector2Array([vertex])
 		pts.append_array(_corner_arc(vertex, inward, FELT_R))
 		var uvs := PackedVector2Array()
-		for q in pts:
-			uvs.append((reg.position + (q - origin)) / TEX_SIZE)
+		var tex: Texture2D
+		if other == FLOOR:  # the floor, aligned with FloorBg (world px / texture size; texture repeat on)
+			tex = UiTheme.floor_texture()
+			for q in pts:
+				uvs.append(q / Vector2(tex.get_size()))
+		else:
+			tex = _terrain_tex(other)
+			for q in pts:
+				uvs.append((reg.position + (q - origin)) / TEX_SIZE)
+		if tex == null:
+			continue
 		draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
 
 
 ## Seams on this tile's side: a dark half-seam and a running stitch, straight along each edge that
 ## borders another terrain (trimmed where a corner is cut) and curved around this tile's cut corners.
 func _felt_seams(m: AdventureMap, p: Vector2i) -> void:
-	var t := m.terrain_at(p)
+	var t := _terr(m, p)
 	var r := Rect2(Vector2(p) * T, Vector2(T, T))
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var n := p + d
-		if not m.in_bounds(n) or m.terrain_at(n) == t:
+		var nt := _terr(m, n)
+		if nt == t:
 			continue
 		var a: Vector2
 		var b: Vector2
@@ -233,16 +263,17 @@ func _felt_seams(m: AdventureMap, p: Vector2i) -> void:
 		var a2 := a + dir * FELT_R if _convex_at(m, p, a) or _convex_at(m, n, a) else a
 		var b2 := b - dir * FELT_R if _convex_at(m, p, b) or _convex_at(m, n, b) else b
 		var inward := -Vector2(d)
-		draw_line(a2 + inward * 0.75, b2 + inward * 0.75, SEAM_COL, 1.5)
+		draw_line(a2 + inward * 1.0, b2 + inward * 1.0, SEAM_COL, 2.0, true)
 		_dashes(PackedVector2Array([a2 + inward * STITCH_IN, b2 + inward * STITCH_IN]))
 	for c: Array in CORNERS:
 		var inward: Vector2 = c[1]
 		if not _convex(m, p, inward):
 			continue
 		var vertex := r.position + (c[0] as Vector2) * T
-		draw_polyline(_corner_arc(vertex, inward, FELT_R), SEAM_COL, 3.0)
+		draw_polyline(_corner_arc(vertex, inward, FELT_R), SEAM_COL, 2.5, true)
 		_dashes(_corner_arc(vertex, inward, FELT_R - STITCH_IN))
-		_dashes(_corner_arc(vertex, inward, FELT_R + STITCH_IN))
+		if _terr(m, p + Vector2i(-int(inward.x), 0)) != FLOOR:  # no stitches on the floor
+			_dashes(_corner_arc(vertex, inward, FELT_R + STITCH_IN))
 
 
 ## A running stitch along a polyline: 5 px stitches, 4 px gaps.
@@ -257,7 +288,10 @@ func _dashes(pts: PackedVector2Array) -> void:
 		while pos < seg:
 			var step := minf(left, seg - pos)
 			if on:
-				draw_line(a + dir * pos, a + dir * (pos + step), STITCH_COL, 1.5)
+				var s0 := a + dir * pos
+				var s1 := a + dir * (pos + step)
+				draw_line(s0 + Vector2(0.6, 0.8), s1 + Vector2(0.6, 0.8), STITCH_SHADOW, 2.0, true)
+				draw_line(s0, s1, STITCH_COL, 2.0, true)
 			pos += step
 			left -= step
 			if left <= 0.0:
@@ -275,7 +309,7 @@ func _draw_road(m: AdventureMap, p: Vector2i) -> void:
 		# Diagonals only when the two orthogonal tiles aren't both road (avoids thick knots).
 		if d.x != 0 and d.y != 0 and (m.is_road(p + Vector2i(d.x, 0)) or m.is_road(p + Vector2i(0, d.y))):
 			continue
-		if m.in_bounds(n) and m.is_road(n):
+		if _explored(m, n) and m.is_road(n):
 			halves.append((center + tile_center(n)) / 2.0)
 	if felt:
 		# A strip of tan felt: darker cut edge, then the strip, then a running stitch down the middle.
@@ -285,14 +319,6 @@ func _draw_road(m: AdventureMap, p: Vector2i) -> void:
 	draw_circle(center, 6.0, rc)
 	for h in halves:
 		draw_line(center, h, rc, 11.0 if felt else 12.0)
-	if felt:
-		for h in halves:
-			var dir := (h - center).normalized()
-			var len := center.distance_to(h)
-			var k := 2.0
-			while k < len - 1.0:
-				draw_line(center + dir * k, center + dir * minf(k + 4.0, len), Color(1, 0.96, 0.85, 0.85), 1.5)
-				k += 8.0
 
 
 ## Ground point of a toy standing on tile p (the shadow's centre), a little below the tile centre.
@@ -470,14 +496,16 @@ func _draw_hero() -> void:
 func _draw_path() -> void:
 	if path.size() < 2:
 		return
+	# Cardboard tokens: green for steps you reach today, red-brown for later days; the destination
+	# token shows how many more days it takes.
 	var mp := run.hero.move_points
+	var daily := maxi(1, run.hero.daily_move())
 	for i in range(1, path.size()):
 		var today := path_costs[i] <= mp
-		var col := Color("#7de07d") if today else Color("#e07d7d")
+		var col := Color("#a6d97e") if today else Color("#e59a7c")
 		var c := tile_center(path[i])
 		if i == path.size() - 1:
-			draw_circle(c, 9.0, Color.BLACK)
-			draw_circle(c, 7.0, col)
+			var days := 0 if today else ceili(float(path_costs[i] - mp) / daily)
+			BoardMarks.token(self, c, 10.0, col, "" if days == 0 else str(days), 13)
 		else:
-			draw_circle(c, 5.0, Color.BLACK)
-			draw_circle(c, 4.0, col)
+			BoardMarks.token(self, c, 4.5, col)

@@ -15,9 +15,11 @@ signal quit_requested  ## "Save and quit" from the pause menu
 ## Layout (docs/UI.md): top strip, map on the floor, right column (hero card, minimap, actions),
 ## context card under the map. Sizes in canvas px at 1280x800.
 const SIDE_W := 292.0
-const TOP_H := 58.0
-const BOTTOM_H := 62.0
-const GAP := 10.0
+const TOP_H := 54.0      # top strip (incl. its top margin)
+const BOTTOM_H := 56.0   # context card (incl. its bottom margin)
+const GAP := 10.0        # between cards in the right column
+const PAD_X := 18.0      # floor margin left / right of the map and between map and column
+const PAD_Y := 7.0       # floor margin above / below the map
 const STEP_TIME := 0.07
 const SCROLL_SPEED := 900.0
 const STICK_DEADZONE := 0.5
@@ -36,6 +38,7 @@ var _minimap: Minimap
 var _toasts: Toasts
 var _hover_label: Label
 var _hint_label: Label
+var _floor: FloorBg
 var _btn_end_day: Button
 var _btn_town: Button
 var _event_idx := 0
@@ -705,6 +708,7 @@ func _apply_camera() -> void:
 	_cam.y = clampf(_cam.y, half.y, maxf(half.y, world.y - half.y))
 	view.position = (half - _cam).round()
 	view.visible_rect = Rect2(_cam - half, _area.size)
+	_floor.origin = _area.position + view.position  # one floor: under the map and around the cards
 	if _minimap != null:
 		_minimap.view_tiles = Rect2((_cam - half) / MapView.T, _area.size / MapView.T)
 		_minimap.queue_redraw()
@@ -750,7 +754,8 @@ func _day_transition(new_week: bool) -> void:
 
 
 func _build_ui() -> void:
-	add_child(UiKit.floor_bg())
+	_floor = UiKit.floor_bg()
+	add_child(_floor)
 	_area = Control.new()
 	_area.clip_contents = true
 	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -863,22 +868,21 @@ func _layout() -> void:
 		return
 	var w := size.x
 	var h := size.y
-	var g := GAP
 	var top: Control = get_node("Top")
-	top.position = Vector2(g, g)
-	top.size = Vector2(w - 2 * g, TOP_H - g)
+	top.position = Vector2(PAD_X, PAD_Y)
+	top.size = Vector2(w - 2 * PAD_X, TOP_H - PAD_Y)
 	var ribbon: Control = get_node("Day")
 	ribbon.size = ribbon.get_combined_minimum_size() + Vector2(40, 0)
-	ribbon.position = Vector2(((w - SIDE_W - g) - ribbon.size.x) / 2.0, 4)
+	ribbon.position = Vector2(((w - SIDE_W - PAD_X) - ribbon.size.x) / 2.0, 3)
 	var side: Control = get_node("Side")
-	side.position = Vector2(w - SIDE_W - g, TOP_H + g)
-	side.size = Vector2(SIDE_W, h - TOP_H - 2 * g)
-	var map_w := w - SIDE_W - 3 * g
+	side.position = Vector2(w - SIDE_W - PAD_X, TOP_H + PAD_Y)
+	side.size = Vector2(SIDE_W, h - TOP_H - 2 * PAD_Y)
+	var map_w := w - SIDE_W - 3 * PAD_X
 	var bottom: Control = get_node("Bottom")
-	bottom.position = Vector2(g, h - BOTTOM_H)
-	bottom.size = Vector2(map_w, BOTTOM_H - g)
-	_area.position = Vector2(g, TOP_H + g)
-	_area.size = Vector2(map_w, h - TOP_H - BOTTOM_H - 2 * g)
+	bottom.position = Vector2(PAD_X, h - BOTTOM_H)
+	bottom.size = Vector2(map_w, BOTTOM_H - PAD_Y)
+	_area.position = Vector2(PAD_X, TOP_H + PAD_Y)
+	_area.size = Vector2(map_w, h - TOP_H - BOTTOM_H - 2 * PAD_Y)
 	_toasts.position = _area.position + Vector2(_area.size.x - 320, 10)
 	_toasts.size = Vector2(310, 0)
 	_apply_camera()

@@ -837,34 +837,36 @@ func _turn_hint() -> String:
 
 func _turn_card(s: BattleStack, is_current: bool) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box("card_selected" if is_current else "card_inset", 10, 0, Vector4(3, 2, 3, 2)))
-	p.custom_minimum_size = Vector2(64, 66 if is_current else 58)
+	p.add_theme_stylebox_override("panel", UiTheme.box("card_small_current" if is_current else "card_small", 8, 0,
+		Vector4(4, 4, 4, 4)))
+	p.custom_minimum_size = Vector2(64, 68 if is_current else 60)
 	p.size_flags_vertical = Control.SIZE_SHRINK_END
 	p.tooltip_text = "%s ×%d" % [s.type.name, s.count]
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -2)
+	col.add_theme_constant_override("separation", 2)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(col)
-	var band := ColorRect.new()
-	band.color = Palette.NAVY if s.side == 0 else Palette.RED
-	band.custom_minimum_size = Vector2(0, 5)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(band)
 	var img := TextureRect.new()
 	img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	img.custom_minimum_size = Vector2(56, 38 if is_current else 32)
+	img.custom_minimum_size = Vector2(52, 34 if is_current else 28)
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tex := UnitSprites.get_texture(s.type.id)
 	if tex != null:
-		var k := minf(54.0 / tex.get_width(), img.custom_minimum_size.y / tex.get_height())
+		var k := minf(50.0 / tex.get_width(), img.custom_minimum_size.y / tex.get_height())
 		img.texture = UnitSprites.get_scaled(s.type.id, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
 		img.flip_h = s.side == 1
 	col.add_child(img)
-	var l := UiKit.label("×%d" % s.count, 13)
-	l.add_theme_font_override("font", UiTheme.font(650))
+	# The count on a small ribbon in the side's colour.
+	var rib := PanelContainer.new()
+	rib.add_theme_stylebox_override("panel", UiTheme.box("tag_navy" if s.side == 0 else "tag_red", 5, 0,
+		Vector4(4, 1, 4, 2)))
+	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UiKit.label("%d" % s.count, 13)
+	l.theme_type_variation = "Header"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(l)
+	rib.add_child(l)
+	col.add_child(rib)
 	return p
 
 

@@ -16,7 +16,7 @@ var _extra: Label
 
 func _init(p_side: int, on_spells: Callable) -> void:
 	side = p_side
-	add_theme_constant_override("separation", -6)
+	add_theme_constant_override("separation", 6)
 	var rib := UiKit.panel("RibbonNavy" if side == 0 else "RibbonRed")
 	rib.z_index = 1
 	header = UiKit.label("", 16)
@@ -26,7 +26,7 @@ func _init(p_side: int, on_spells: Callable) -> void:
 	rib.add_child(header)
 	add_child(rib)
 	_body = UiKit.panel()
-	_body.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(12, 16, 12, 12)))
+	_body.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(12, 12, 12, 12)))
 	_body.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_body)
 	var col := VBoxContainer.new()

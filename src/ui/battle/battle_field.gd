@@ -176,7 +176,7 @@ func _draw() -> void:
 			_draw_rock(hex_center(p))
 	# Path preview
 	for i in range(1, path.size()):
-		draw_circle(hex_center(path[i]), 4.0, Palette.ATTACK_FROM.darkened(0.2))
+		BoardMarks.token(self, hex_center(path[i]), 5.0 if i < path.size() - 1 else 7.0, Color("#f6e7c4"))
 	for p in targets:
 		_outline(p, Palette.TARGET, 3.0)
 	for p in spell_area:
@@ -197,21 +197,14 @@ func _draw_overlay() -> void:
 		return
 	var a := hex_center(attack_from)
 	var b := hex_center(attack_target)
-	var tip := a.lerp(b, 0.6)
-	var dir := (b - a).normalized()
-	var tail := a.lerp(b, 0.2)
-	_fx.draw_line(tail, tip, Color.BLACK, 7.0)
-	_fx.draw_line(tail, tip, Palette.ATTACK_FROM, 4.0)
-	var tri := PackedVector2Array([tip + dir * 12, tip + dir.orthogonal() * 9, tip - dir.orthogonal() * 9])
-	_fx.draw_colored_polygon(tri, Palette.ATTACK_FROM)
-	tri.append(tri[0])
-	_fx.draw_polyline(tri, Color.BLACK, 1.5)
+	BoardMarks.arrow(_fx, a.lerp(b, 0.15), a.lerp(b, 0.68), Color("#f2c14e"))
 
 
 func _outline(p: Vector2i, col: Color, w: float) -> void:
 	var pts := hex_corners(hex_center(p), R - 3.0)
 	pts.append(pts[0])
-	draw_polyline(pts, col, w)
+	draw_polyline(pts, Color(BoardMarks.OUTLINE, 0.55), w + 2.0, true)
+	draw_polyline(pts, col, w, true)
 
 
 func _draw_rock(c: Vector2) -> void:

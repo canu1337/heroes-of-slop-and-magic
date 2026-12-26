@@ -49,6 +49,9 @@ static func box(piece: String, r: int, pad: int, content := Vector4(12, 10, 12, 
 	sb.texture = load(DIR + piece + ".png")
 	sb.set_texture_margin_all(pad + r + 2)
 	sb.set_expand_margin_all(pad)
+	# The middle band is a whole number of stitch periods (ui_pieces.py): tile it, never stretch dashes.
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	sb.content_margin_left = content.x
 	sb.content_margin_top = content.y
 	sb.content_margin_right = content.z

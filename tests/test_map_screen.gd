@@ -303,3 +303,24 @@ func test_back_off_button() -> void:
 		check_eq(run.hero.pos, start)
 		await tree.process_frame
 	scr.free()
+
+
+func test_floor_is_shared_with_unexplored_tiles() -> void:
+	var scr := _screen()
+	var run := scr.run
+	# The floor behind the UI is anchored on the map's world origin, so it lines up with the floor
+	# showing through unexplored tiles, also after scrolling.
+	check_eq(scr._floor.origin, scr._area.position + scr.view.position)
+	scr._cam += Vector2(150, 90)
+	scr._apply_camera()
+	check_eq(scr._floor.origin, scr._area.position + scr.view.position)
+	var hidden := Vector2i(-1, -1)
+	for y in run.map.height:
+		for x in run.map.width:
+			if not run.map.is_explored(Vector2i(x, y)):
+				hidden = Vector2i(x, y)
+	check(hidden.x >= 0, "some tile is unexplored at the start")
+	check_eq(scr.view._terr(run.map, hidden), MapView.FLOOR)
+	check_eq(scr.view._terr(run.map, Vector2i(-1, 0)), MapView.FLOOR, "off the map: floor")
+	check_eq(scr.view._terr(run.map, run.hero.pos), run.map.terrain_at(run.hero.pos))
+	scr.free()

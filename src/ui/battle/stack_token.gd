@@ -54,6 +54,9 @@ func face_toward(point: Vector2) -> void:
 		queue_redraw()
 
 
+static var _tags: Array[StyleBox] = []
+
+
 func _draw() -> void:
 	var side_col: Color = Palette.SIDE[stack.side]
 	var dark: Color = Palette.SIDE_DARK[stack.side]
@@ -77,24 +80,26 @@ func _draw() -> void:
 
 	_draw_figure(o, side_col, dark)
 
-	# Count badge
-	var font := ThemeDB.fallback_font
+	# Count badge: a stitched tag in the side's colour (same piece as the turn-order cards).
+	var font := UiTheme.font(650)
 	var txt := str(shown_count)
 	var fs := 14
-	var w := maxf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10, 24)
-	var badge := Rect2(Vector2(radius * 0.18 * side_facing() - w / 2 + radius * 0.25 * side_facing(), FOOT_Y - 2), Vector2(w, 18))
-	draw_rect(badge, dark)
-	draw_rect(badge, side_col.lightened(0.3), false, 1.5)
-	draw_string(font, badge.position + Vector2(0, 14), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Palette.TEXT)
-	# Spell effects: one lettered dot each, coloured by school. Summons get a halo.
+	var w := maxf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12, 26)
+	var badge := Rect2(Vector2(radius * 0.18 * side_facing() - w / 2 + radius * 0.25 * side_facing(), FOOT_Y - 3), Vector2(w, 19))
+	if _tags.is_empty():
+		_tags = [UiTheme.box("tag_navy", 5, 0, Vector4.ZERO), UiTheme.box("tag_red", 5, 0, Vector4.ZERO)]
+	draw_style_box(_tags[stack.side], badge)
+	draw_string(font, badge.position + Vector2(0, 14.5), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Palette.CREAM)
+	# Spell effects: one school icon each, on a small cardboard token. Summons get a halo.
 	var x := -radius * 0.55
 	for id in stack.effects:
 		var sp := Spells.get_def(id)
-		var col: Color = Palette.SCHOOL.get(sp["school"], Palette.SPELL)
 		var at := Vector2(x, -radius * 0.95)
-		draw_circle(at, 7.0, col.darkened(0.3))
-		draw_string(font, at + Vector2(-7, 5), str(sp["name"]).substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, 14, 11, Palette.TEXT)
-		x += 16.0
+		BoardMarks.token(self, at, 8.0, Palette.CREAM)
+		var ic := UiKit.icon_texture("school_" + str(sp["school"]), 12)
+		if ic != null:
+			draw_texture(ic, at - Vector2(6, 6))
+		x += 18.0
 	if stack.summoned:
 		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.72, radius * 0.31), Color(Palette.SPELL, 0.8), 1.5)
 

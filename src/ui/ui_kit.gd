@@ -11,14 +11,8 @@ static func panel(variation := "") -> PanelContainer:
 
 
 ## The wooden bedroom floor, tiled, filling its parent (behind every screen).
-static func floor_bg() -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = UiTheme.floor_texture()
-	r.stretch_mode = TextureRect.STRETCH_TILE
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
+static func floor_bg() -> FloorBg:
+	return FloorBg.new()
 
 
 ## `col` overrides the theme colour (leave it out to keep the theme's / the type variation's).

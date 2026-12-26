@@ -7,7 +7,7 @@ extends PanelContainer
 signal open_hero
 
 const PORTRAIT := 60
-const SLOT := Vector2(44, 58)
+const SLOT := Vector2(46, 64)
 
 var title: Label
 var xp_bar: StatBar
@@ -80,7 +80,7 @@ func _init() -> void:
 	for i in Hero.ARMY_SLOTS:
 		var p := PanelContainer.new()
 		p.custom_minimum_size = SLOT
-		p.add_theme_stylebox_override("panel", UiTheme.box("card_inset", 10, 0, Vector4(2, 2, 2, 2)))
+		p.add_theme_stylebox_override("panel", UiTheme.box("card_small", 8, 0, Vector4(3, 4, 3, 3)))
 		p.mouse_filter = Control.MOUSE_FILTER_PASS
 		arow.add_child(p)
 		_slots.append(p)
@@ -143,16 +143,16 @@ func _fill_slot(p: PanelContainer, e: Variant) -> void:
 	var t := UnitDB.get_type(e["unit"])
 	p.tooltip_text = "%s ×%d" % [t.name, e["count"]]
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", -4)
+	box.add_theme_constant_override("separation", 3)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(box)
 	var tex := UnitSprites.get_texture(t.id)
 	var img := TextureRect.new()
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	img.custom_minimum_size = Vector2(SLOT.x - 4, SLOT.y - 20)
+	img.custom_minimum_size = Vector2(SLOT.x - 8, SLOT.y - 27)
 	if tex != null:
-		var s := minf((SLOT.x - 6) / tex.get_width(), (SLOT.y - 20) / tex.get_height())
+		var s := minf((SLOT.x - 10) / tex.get_width(), (SLOT.y - 27) / tex.get_height())
 		img.texture = UnitSprites.get_scaled(t.id, Vector2i(roundi(tex.get_width() * s), roundi(tex.get_height() * s)))
 	box.add_child(img)
 	var l := UiKit.label("%d" % e["count"], 13)
