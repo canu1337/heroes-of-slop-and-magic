@@ -52,7 +52,10 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
 - `src/ui/` — `Game` (scenes/game.tscn, main scene: hub <-> map <-> battle; banks finished runs), `HubScreen` (War Council), `MapScreen`/`MapView` (toy sprites via `MapArt`, data/map_art.json; vector fallback), `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
-  `Dialog`, `UiKit`, `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
+  `Dialog`, `UiKit` (labels, buttons, icons from assets/icons, `dialog_frame` = the standard dialog look, `floor_bg`),
+  `UiTheme` (global Theme from assets/ui pieces built by tools/art/ui_pieces.py; Fredoka font; type variations
+  Inset / Selected / RibbonNavy / RibbonRed / NavyButton / RedButton / Title / Header / Dim), `StatBar`, `Pips`, `Toasts`,
+  `HeroCard` / `Minimap` (map HUD), `BattleHeroCard` / `UnitCard` (battle HUD), `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`
   (icon + amount rows: top bar, costs, income), `BattleScreen` (scenes/battle_screen.tscn; standalone = random dev battles), `BattleField` (grid + highlights), `StackToken` (unit figure on a team disc; hop / tilt / topple tweens), `UnitSprites` (toy sprites, Lanczos-scaled to screen px), `ToyDraw` (sprite + grounded shadows, shared by map and battle), `BattlefieldArt` (data/battlefields.json: felt-mat background + `PropToken` obstacles per terrain; dev `--terrain=`),
   `InputSetup` (actions registered in code), `Palette`.
 - Logic never touches nodes/rendering. UI (later, `src/ui/`) reads state and replays `Battle.events`.

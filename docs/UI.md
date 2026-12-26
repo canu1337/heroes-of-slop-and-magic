@@ -1,4 +1,9 @@
-# UI layout and style (proposal 2026-12-26, under review with the user)
+# UI layout and style (approved by the user 2026-12-26; implemented)
+
+Implemented: UiTheme + assets/ui pieces (tools/art/ui_pieces.py), 25 icons (art.py kind "icon", assets/icons),
+map HUD, battle HUD, dialog frame, town tabs, hero screen, hub. Unexplored map tiles show the wooden floor.
+Not done yet: full battle log on a key, keyboard-vs-pad glyph switching on buttons, threat badge icon in the
+map context card.
 
 Style: board-game components with a touch of felt (user pick): cream cardboard cards with stitched edges,
 navy headers for the player, deep red for the enemy, token-shaped buttons, a chunky rounded font.
@@ -32,7 +37,8 @@ The UI pieces lie on the wooden bedroom floor that frames the play area. **No de
 ## Battle
 - Top: Round token + turn order as unit cards (sprite + count, side colour header), current card raised;
   hovering a card highlights the stack on the mat and vice versa.
-- Sides: slim hero cards (portrait, ATK/DEF/POW/KNW, mana bar, Spellbook button on ours; enemy spells on hover).
+- Sides: slim hero cards (portrait, ATK/DEF/POW, mana bar, Spellbook button on ours; enemy spells on hover).
+  Spells are not listed on the side cards (user, 2026-12-26): only in the spellbook (B / LT).
   The whole mat and its floor frame stay visible.
 - Bottom: unit card (hovered or active: stats, HP bar, effects) | **action preview, large**: damage, kills,
   retaliation, free hits; last log line, full log on L | action tokens Wait / Defend / Spells / Auto / Speed,
