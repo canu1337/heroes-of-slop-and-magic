@@ -23,7 +23,7 @@ var visible_rect := Rect2()
 ## A printed rug and plastic tiles were tried and rejected.
 var terrain_style := "felt"
 static var dev_terrain_style := ""
-const TEX_SIZE := 384.0  # terrain textures cover 8 x 8 tiles
+const TEX_SIZE := 576.0  # terrain textures cover 12 x 12 tiles (a multiple of T: regions never wrap)
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
 var _hero_last_x := 0.0
 

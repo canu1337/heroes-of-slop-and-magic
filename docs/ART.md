@@ -30,7 +30,7 @@ UI wish for the redo: keep the floorboards / rug visible as part of the UI (fram
 Objects are `map_*` toys (assets/objects/), mapped in `data/map_art.json` (kind[:faction|resource|terrain] ->
 sprite, height / max width in tiles). Trees / rocks reuse the battle props per terrain; mountains have grass,
 snow and desert versions. Monsters on the map are their unit sprite.
-Terrain (user pick 2026-12-26): **felt patchwork** — `assets/terrain/felt/<terrain>.png` (tex_felt_* in assets.json,
-made tileable by `tools/art/seamless.py in out 384`; one texture covers 8x8 tiles), stitched seams where terrains
-meet, the road a stitched tan felt strip. Rug and plastic-tile looks were tested and rejected. The user may want
+Terrain (user pick 2026-12-26): **felt patchwork** — `assets/terrain/felt/<terrain>.png` (tex2_felt_* in assets.json, 2048 px,
+made tileable by `tools/art/seamless.py in out 576`; one texture covers 12x12 tiles = MapView.TEX_SIZE), stitched
+seams where terrains meet, rounded hand-cut corners where one piece wraps around another, the road a stitched tan felt strip. Rug and plastic-tile looks were tested and rejected. The user may want
 felt for battlefields too.

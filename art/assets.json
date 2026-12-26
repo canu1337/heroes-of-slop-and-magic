@@ -418,41 +418,41 @@
       "prompt": "A grim swamp warlord riding a chunky giant swamp lizard, mossy bone armor, holding a crooked staff with a green-glowing skull, snarling.",
       "out_dir": "assets/objects"
     },
-    "tex_felt_grass": {
+    "tex2_felt_grass": {
       "kind": "misc",
-      "size": "1024x1024",
+      "size": "2048x2048",
       "no_style": true,
-      "prompt": "Seamless tileable texture, seen from directly above, of soft felt fabric representing soft green grass meadow: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing soft green grass meadow: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
-    "tex_felt_dirt": {
+    "tex2_felt_dirt": {
       "kind": "misc",
-      "size": "1024x1024",
+      "size": "2048x2048",
       "no_style": true,
-      "prompt": "Seamless tileable texture, seen from directly above, of soft felt fabric representing trampled brown earth with tiny pebbles: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing trampled brown earth with tiny pebbles: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
-    "tex_felt_sand": {
+    "tex2_felt_sand": {
       "kind": "misc",
-      "size": "1024x1024",
+      "size": "2048x2048",
       "no_style": true,
-      "prompt": "Seamless tileable texture, seen from directly above, of soft felt fabric representing golden desert sand with faint ripples: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing golden desert sand with faint ripples: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
-    "tex_felt_swamp": {
+    "tex2_felt_swamp": {
       "kind": "misc",
-      "size": "1024x1024",
+      "size": "2048x2048",
       "no_style": true,
-      "prompt": "Seamless tileable texture, seen from directly above, of soft felt fabric representing murky olive swamp mud with small greenish puddles and reed tufts: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing murky olive swamp mud with small greenish puddles and reed tufts: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
-    "tex_felt_snow": {
+    "tex2_felt_snow": {
       "kind": "misc",
-      "size": "1024x1024",
+      "size": "2048x2048",
       "no_style": true,
-      "prompt": "Seamless tileable texture, seen from directly above, of soft felt fabric representing white snow with soft blue shading: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing white snow with soft blue shading: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
-    "tex_felt_water": {
+    "tex2_felt_water": {
       "kind": "misc",
-      "size": "1024x1024",
+      "size": "2048x2048",
       "no_style": true,
-      "prompt": "Seamless tileable texture, seen from directly above, of soft felt fabric representing blue water with gentle wave patterns: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing blue water with gentle wave patterns: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate."
