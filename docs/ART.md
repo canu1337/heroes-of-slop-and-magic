@@ -1,6 +1,8 @@
 # Art
 
-Style (picked by the user, 2026-12-25): **painted plastic toy miniatures, no base** — glossy factory paint,
+Style (user, 2026-12-26): **animated-film action-figure toys** — chunky proportions (big head, stocky body),
+glossy plastic with ball joints and seams, serious / threatening faces (no smiles), no base. (Painted miniatures
+were tried first and rejected: busy and unreadable when small.) Previously: glossy factory paint,
 chunky proportions, three-quarter view facing right. Team colour is shown in game by a coloured disc
 under each figure (StackToken), not by the plastic.
 
