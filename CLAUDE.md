@@ -38,6 +38,10 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - Prefer `--click` / pushed input events over calling handlers directly when verifying input:
   a root Control with the default mouse filter once swallowed all field clicks while code-level checks passed.
 
+- Idle cost: `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 --script res://tools/perf_idle.gd -- [secs=6] [lowcpu] [off=scripts|map|side|all]`
+  prints frames drawn/s, draw calls/frame and which nodes redrew while idling on the map.
+  Hub and map run in low-processor mode (`Game.set_low_cpu`: frames only on change; off in battles).
+  Draw many small untextured shapes through `TriBatch` (one draw call), not one draw_* call each.
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
 
 ## Architecture

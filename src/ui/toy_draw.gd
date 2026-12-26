@@ -7,9 +7,15 @@ extends RefCounted
 ## bottom goes in the front half of the shadow: `foot` is the shadow's centre.
 
 
+## What draw() paints: everything, or only the shadows / only the sprite. A scene full of toys draws
+## all shadows first, then all sprites: shadows lie under every toy (also the neighbours'), and the
+## renderer batches runs of untextured shadows / same-texture sprites into few draw calls.
+enum { ALL, SHADOWS, SPRITES }
+
+
 ## Returns the drawn size in local units.
 static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max_w: float,
-		tint := Color.WHITE, flip := false, shadow := true) -> Vector2:
+		tint := Color.WHITE, flip := false, shadow := true, parts := ALL, batch: TriBatch = null) -> Vector2:
 	var tex := UnitSprites.load_path(path)
 	if tex == null:
 		return Vector2.ZERO
@@ -19,9 +25,11 @@ static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max
 	size = Vector2(px) / scale
 	var ry := clampf(size.x * 0.16, 3.0, 12.0)
 	var bottom := foot + Vector2(0, ry * 0.55)
-	if shadow:
-		ellipse(ci, foot + Vector2(size.x * 0.06, -ry * 0.15), Vector2(size.x * 0.48, ry * 1.05), Color(0, 0, 0, 0.26))
-		ellipse(ci, bottom - Vector2(0, ry * 0.35), Vector2(size.x * 0.34, ry * 0.5), Color(0, 0, 0, 0.3))
+	if shadow and parts != SPRITES:
+		ellipse(ci, foot + Vector2(size.x * 0.06, -ry * 0.15), Vector2(size.x * 0.48, ry * 1.05), Color(0, 0, 0, 0.26), batch)
+		ellipse(ci, bottom - Vector2(0, ry * 0.35), Vector2(size.x * 0.34, ry * 0.5), Color(0, 0, 0, 0.3), batch)
+	if parts == SHADOWS:
+		return size
 	var fx := UnitSprites.foot_x(path)
 	var f := -1.0 if flip else 1.0
 	ci.draw_set_transform(bottom.round(), 0.0, Vector2(f, 1))
@@ -30,9 +38,13 @@ static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max
 	return size
 
 
-static func ellipse(ci: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void:
+## A filled ellipse; added to `batch` instead when given (drawn later in one call).
+static func ellipse(ci: CanvasItem, c: Vector2, r: Vector2, col: Color, batch: TriBatch = null) -> void:
 	var pts := PackedVector2Array()
 	for i in 24:
 		var a := TAU * i / 24
 		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
-	ci.draw_colored_polygon(pts, col)
+	if batch != null:
+		batch.polygon(pts, col)
+	else:
+		ci.draw_colored_polygon(pts, col)

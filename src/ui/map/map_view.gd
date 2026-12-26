@@ -23,6 +23,8 @@ var visible_rect := Rect2()
 ## A printed rug and plastic tiles were tried and rejected.
 var terrain_style := "felt"
 static var dev_terrain_style := ""
+var _tb := TriBatch.new()  # untextured shapes of the current pass, drawn in one call (TriBatch)
+var _pass := ToyDraw.ALL  # which part of the toys _draw is painting (see ToyDraw)
 const FLOOR := -1  # pseudo-terrain: no felt here (unexplored / off the map), the floor shows
 const TEX_SIZE := 576.0  # terrain textures cover 12 x 12 tiles (a multiple of T: regions never wrap)
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
@@ -59,10 +61,19 @@ func _draw() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# Unexplored tiles are not drawn: the wooden floor behind the map (FloorBg, world-aligned) shows
 	# through, as if the felt map were laid out as you explore.
+	# Tiles grouped by terrain: consecutive draws of one texture batch into one draw call.
+	var by_terrain := {}
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			if m.is_explored(Vector2i(x, y)):
-				_draw_tile(m, Vector2i(x, y))
+			var p := Vector2i(x, y)
+			if m.is_explored(p):
+				var t := m.terrain_at(p)
+				if not by_terrain.has(t):
+					by_terrain[t] = []
+				by_terrain[t].append(p)
+	for t in by_terrain:
+		for p: Vector2i in by_terrain[t]:
+			_draw_tile(m, p)
 	if terrain_style == "felt":
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
@@ -72,25 +83,32 @@ func _draw() -> void:
 			for x in range(x0, x1 + 1):
 				if m.is_explored(Vector2i(x, y)):
 					_felt_seams(m, Vector2i(x, y))
+		_tb.flush(self)
 	for y in range(y0 - 1, y1 + 2):
 		for x in range(x0 - 1, x1 + 2):
 			if not _explored(m, Vector2i(x, y)):
 				_floor_shadow(m, Vector2i(x, y))
+	_tb.flush(self)
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			if m.is_road(Vector2i(x, y)) and m.is_explored(Vector2i(x, y)):
 				_draw_road(m, Vector2i(x, y))
-	for y in range(y0, y1 + 1):
-		for x in range(x0, x1 + 1):
-			var p := Vector2i(x, y)
-			if not m.is_explored(p):
-				continue
-			var d := m.deco[m.idx(p)]
-			if d != AdventureMap.Deco.NONE:
-				_draw_deco(p, d)
-			var o := m.object_at(p)
-			if o != null:
-				_draw_object(o, font)
+	# Toys in two passes: every ground shadow, then every sprite (row by row, so nearer ones overlap).
+	for pass_i: int in [ToyDraw.SHADOWS, ToyDraw.SPRITES]:
+		_pass = pass_i
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var p := Vector2i(x, y)
+				if not m.is_explored(p):
+					continue
+				var d := m.deco[m.idx(p)]
+				if d != AdventureMap.Deco.NONE:
+					_draw_deco(p, d)
+				var o := m.object_at(p)
+				if o != null:
+					_draw_object(o, font)
+		_tb.flush(self)
+	_pass = ToyDraw.ALL
 	_draw_path()
 	_draw_hero()
 	if show_cursor and m.in_bounds(cursor):
@@ -128,10 +146,10 @@ func _floor_shadow(m: AdventureMap, p: Vector2i) -> void:
 			var w := 8.0 - i * 2.5
 			var col := Color(0.12, 0.06, 0.02, (0.12 + i * 0.08) * k)
 			match d:
-				Vector2i(0, -1): draw_rect(Rect2(r.position, Vector2(T, w)), col)
-				Vector2i(0, 1): draw_rect(Rect2(r.position + Vector2(0, T - w), Vector2(T, w)), col)
-				Vector2i(-1, 0): draw_rect(Rect2(r.position, Vector2(w, T)), col)
-				_: draw_rect(Rect2(r.position + Vector2(T - w, 0), Vector2(w, T)), col)
+				Vector2i(0, -1): _tb.rect(Rect2(r.position, Vector2(T, w)), col)
+				Vector2i(0, 1): _tb.rect(Rect2(r.position + Vector2(0, T - w), Vector2(T, w)), col)
+				Vector2i(-1, 0): _tb.rect(Rect2(r.position, Vector2(w, T)), col)
+				_: _tb.rect(Rect2(r.position + Vector2(T - w, 0), Vector2(w, T)), col)
 	# Outside corners: the felt touches this tile only diagonally.
 	for c: Array in CORNERS:
 		var inward: Vector2 = c[1]
@@ -146,7 +164,7 @@ func _floor_shadow(m: AdventureMap, p: Vector2i) -> void:
 			for j in 7:
 				var a := lerpf(0.0, PI / 2, j / 6.0)
 				pts.append(vertex + Vector2(cos(a) * inward.x, sin(a) * inward.y) * rad)
-			draw_colored_polygon(pts, Color(0.12, 0.06, 0.02, (0.12 + i * 0.08) * k))
+			_tb.polygon(pts, Color(0.12, 0.06, 0.02, (0.12 + i * 0.08) * k))
 
 
 func _tex_region(p: Vector2i) -> Rect2:
@@ -263,14 +281,14 @@ func _felt_seams(m: AdventureMap, p: Vector2i) -> void:
 		var a2 := a + dir * FELT_R if _convex_at(m, p, a) or _convex_at(m, n, a) else a
 		var b2 := b - dir * FELT_R if _convex_at(m, p, b) or _convex_at(m, n, b) else b
 		var inward := -Vector2(d)
-		draw_line(a2 + inward * 1.0, b2 + inward * 1.0, SEAM_COL, 2.0, true)
+		_tb.line(a2 + inward * 1.0, b2 + inward * 1.0, SEAM_COL, 2.0)
 		_dashes(PackedVector2Array([a2 + inward * STITCH_IN, b2 + inward * STITCH_IN]))
 	for c: Array in CORNERS:
 		var inward: Vector2 = c[1]
 		if not _convex(m, p, inward):
 			continue
 		var vertex := r.position + (c[0] as Vector2) * T
-		draw_polyline(_corner_arc(vertex, inward, FELT_R), SEAM_COL, 2.5, true)
+		_tb.polyline(_corner_arc(vertex, inward, FELT_R), SEAM_COL, 2.5)
 		_dashes(_corner_arc(vertex, inward, FELT_R - STITCH_IN))
 		if _terr(m, p + Vector2i(-int(inward.x), 0)) != FLOOR:  # no stitches on the floor
 			_dashes(_corner_arc(vertex, inward, FELT_R + STITCH_IN))
@@ -290,8 +308,8 @@ func _dashes(pts: PackedVector2Array) -> void:
 			if on:
 				var s0 := a + dir * pos
 				var s1 := a + dir * (pos + step)
-				draw_line(s0 + Vector2(0.6, 0.8), s1 + Vector2(0.6, 0.8), STITCH_SHADOW, 2.0, true)
-				draw_line(s0, s1, STITCH_COL, 2.0, true)
+				_tb.line(s0 + Vector2(0.6, 0.8), s1 + Vector2(0.6, 0.8), STITCH_SHADOW, 2.0)
+				_tb.line(s0, s1, STITCH_COL, 2.0)
 			pos += step
 			left -= step
 			if left <= 0.0:
@@ -331,7 +349,7 @@ func _toy(kind: String, variant: String, p: Vector2i, tint := Color.WHITE, flip 
 	var spr := MapArt.sprite(kind, variant)
 	if spr.is_empty():
 		return false
-	ToyDraw.draw(self, spr["path"], tile_foot(p) + offset, spr["h"] * T * scale, spr["w"] * T * scale, tint, flip)
+	ToyDraw.draw(self, spr["path"], tile_foot(p) + offset, spr["h"] * T * scale, spr["w"] * T * scale, tint, flip, true, _pass, _tb)
 	return true
 
 
@@ -354,6 +372,8 @@ func _draw_deco(p: Vector2i, d: int) -> void:
 		AdventureMap.Deco.ROCK:
 			if _toy("rock", tn, p, Color.WHITE, _hash(p) > 0.5, Vector2.ZERO, 0.85 + 0.3 * _hash(p + Vector2i(4, 4))):
 				return
+	if _pass == ToyDraw.SHADOWS:  # vector fallbacks (no sprite) are drawn whole in the sprite pass
+		return
 	match d:
 		AdventureMap.Deco.TREE:
 			for i in 3:
@@ -372,7 +392,7 @@ func _draw_deco(p: Vector2i, d: int) -> void:
 
 func _draw_object(o: MapObject, font: Font) -> void:
 	var c := tile_center(o.pos)
-	if _draw_object_toy(o):
+	if _draw_object_toy(o) or _pass == ToyDraw.SHADOWS:
 		return
 	match o.kind:
 		"town":
@@ -397,7 +417,7 @@ func _draw_object(o: MapObject, font: Font) -> void:
 			draw_arc(c + Vector2(0, 10), 14.0, PI, TAU, 12, Color("#3a3028"), 8.0)
 			draw_rect(Rect2(c + Vector2(-10, 4), Vector2(20, 10)), Color("#151210"))
 			ResourceIcons.draw(self, o.data["res"], c + Vector2(0, -12), 18.0)
-			if o.data["owner"] == 0:
+			if o.data["owner"] == 0 and _pass != ToyDraw.SHADOWS:
 				_flag(c + Vector2(14, -14), Palette.SIDE[0])
 		"resource":
 			draw_circle(c + Vector2(0, 10), 13.0, Color(0, 0, 0, 0.25))
@@ -454,7 +474,8 @@ func _draw_object_toy(o: MapObject) -> bool:
 			var rar: String = Artifacts.get_def(o.data["artifact"])["rarity"]
 			if MapArt.sprite("artifact").is_empty():
 				return false
-			ToyDraw.ellipse(self, tile_foot(o.pos), Vector2(T * 0.42, T * 0.16), Color(Palette.RARITY[rar], 0.55))
+			if _pass != ToyDraw.SPRITES:
+				ToyDraw.ellipse(self, tile_foot(o.pos), Vector2(T * 0.42, T * 0.16), Color(Palette.RARITY[rar], 0.55), _tb)
 			return _toy("artifact", "", o.pos)
 		"monster":
 			var t := UnitDB.get_type(o.data["unit"])
@@ -462,7 +483,7 @@ func _draw_object_toy(o: MapObject) -> bool:
 			if UnitSprites.load_path(path) == null:
 				return false
 			# Monster stacks face left (towards the hero's side of most approaches) and grow with tier.
-			ToyDraw.draw(self, path, tile_foot(o.pos), T * (0.85 + 0.08 * t.tier), T * 1.3, Color.WHITE, true)
+			ToyDraw.draw(self, path, tile_foot(o.pos), T * (0.85 + 0.08 * t.tier), T * 1.3, Color.WHITE, true, true, _pass, _tb)
 			return true
 	return false
 

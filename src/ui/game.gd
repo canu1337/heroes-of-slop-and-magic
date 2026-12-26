@@ -30,6 +30,7 @@ var _save_timer := 0.0
 
 
 func _ready() -> void:
+	set_low_cpu(true)
 	InputSetup.ensure()
 	UiTheme.apply(get_window())
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,6 +111,17 @@ func _notification(what: int) -> void:
 		quit_game()
 
 
+## Low-processor mode: the engine renders a frame only when something on screen changed, so the hub
+## and the map cost ~nothing while you think. Battles animate all the time (the active stack pulses),
+## so there it is off: frames are paced by vsync alone, without the mode's sleep between iterations.
+static func set_low_cpu(on: bool) -> void:
+	OS.low_processor_usage_mode = on
+
+
+func _exit_tree() -> void:
+	set_low_cpu(false)  # tests create and free Games: don't leave the engine sleeping between frames
+
+
 func show_hub() -> void:
 	if run != null and run.over:
 		profile.record_run(run)
@@ -136,12 +148,14 @@ func _on_battle_requested(req: Dictionary) -> void:
 	battle_screen = BATTLE_SCENE.instantiate()
 	battle_screen.finished.connect(_on_battle_finished)
 	map_screen.visible = false
+	set_low_cpu(false)
 	add_child(battle_screen)
 
 
 func _on_battle_finished(result: Dictionary) -> void:
 	battle_screen.queue_free()
 	battle_screen = null
+	set_low_cpu(true)
 	map_screen.visible = true
 	map_screen.battle_finished(result)
 

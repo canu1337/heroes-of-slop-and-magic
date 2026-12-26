@@ -89,3 +89,17 @@ func test_quit_and_resume() -> void:
 	check_eq(g3.profile.runs, 1, "not banked twice")
 	g3.free()
 	_clean()
+
+
+func test_low_cpu_on_map_off_in_battle() -> void:
+	_clean()
+	var tree := Engine.get_main_loop() as SceneTree
+	var g := _game()
+	await tree.process_frame
+	check(OS.low_processor_usage_mode, "hub / map: frames only when something changes")
+	g._on_battle_requested({})  # empty request: a random dev battle
+	await tree.process_frame
+	check(not OS.low_processor_usage_mode, "battles animate constantly: normal frame pacing")
+	g.free()
+	check(not OS.low_processor_usage_mode, "a freed Game leaves the engine as it found it")
+	_clean()
