@@ -16,7 +16,7 @@ signal quit_requested  ## "Save and quit" from the pause menu
 ## context card under the map. Sizes in canvas px at 1280x800.
 const SIDE_W := 292.0
 const TOP_H := 54.0      # top strip (incl. its top margin)
-const BOTTOM_H := 56.0   # context card (incl. its bottom margin)
+const BOTTOM_H := 64.0   # context card (incl. its bottom margin)
 const GAP := 10.0        # between cards in the right column
 const PAD_X := 18.0      # floor margin left / right of the map and between map and column
 const PAD_Y := 7.0       # floor margin above / below the map
@@ -531,7 +531,7 @@ func _set_threat(t: Dictionary) -> void:
 	if t.is_empty():
 		return
 	var rating := str(t["rating"])
-	_threat_tag.add_theme_stylebox_override("panel", UiTheme.box("tag_" + rating.to_lower(), 5, 0, Vector4(7, 1, 7, 2)))
+	_threat_tag.add_theme_stylebox_override("panel", UiTheme.box("tag_" + rating.to_lower(), 5, 0, Vector4(8, 2, 8, 3)))
 	_threat_tag_label.text = rating
 
 
@@ -873,7 +873,7 @@ func _build_ui() -> void:
 	# Context card under the map.
 	var bottom := UiKit.panel()
 	bottom.name = "Bottom"
-	bottom.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(16, 6, 16, 6)))
+	bottom.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(16, 9, 16, 9)))
 	var bcol := VBoxContainer.new()
 	bcol.add_theme_constant_override("separation", 0)
 	bcol.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -886,7 +886,7 @@ func _build_ui() -> void:
 	_threat_badge.add_child(UiKit.icon("threat", 20))
 	_threat_tag = PanelContainer.new()
 	_threat_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_threat_tag_label = UiKit.label("", 13, Palette.CREAM)
+	_threat_tag_label = UiKit.label("", 12, Palette.CREAM)
 	_threat_tag_label.add_theme_font_override("font", UiTheme.font(650))
 	_threat_tag.add_child(_threat_tag_label)
 	_threat_badge.add_child(_threat_tag)
