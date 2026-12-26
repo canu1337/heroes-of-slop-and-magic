@@ -18,6 +18,10 @@ var path: Array[Vector2i] = []
 var spell_targets: Dictionary = {}  # Vector2i -> true (valid targets while aiming a spell)
 var spell_area: Array[Vector2i] = []  # hexes the aimed spell would affect
 var show_cursor := true
+## Optional toy-board picture under the grid (the grid is then drawn as thin printed lines).
+var background: Texture2D
+## How far the background extends past the field on each side (shows the board's rim / table).
+const BG_MARGIN := Vector2(46, 34)
 
 var _units: Node2D
 var _fx: Node2D
@@ -124,17 +128,24 @@ func _draw() -> void:
 	if battle == null:
 		return
 	_fx.queue_redraw()
-	draw_rect(Rect2(Vector2(-8, -8), field_size() + Vector2(16, 16)), Palette.BG.darkened(0.3))
+	if background != null:
+		draw_texture_rect(background, Rect2(-BG_MARGIN, field_size() + BG_MARGIN * 2.0), false)
+	else:
+		draw_rect(Rect2(Vector2(-8, -8), field_size() + Vector2(16, 16)), Palette.BG.darkened(0.3))
 	for c in Battle.COLS:
 		for r in Battle.ROWS:
 			var p := Vector2i(c, r)
 			var center := hex_center(p)
 			var pts := hex_corners(center, R - 1.0)
-			draw_colored_polygon(pts, Palette.HEX_FILL if (c + r) % 2 == 0 else Palette.HEX_FILL_ALT)
+			if background == null:
+				draw_colored_polygon(pts, Palette.HEX_FILL if (c + r) % 2 == 0 else Palette.HEX_FILL_ALT)
 			if reach.has(p):
 				draw_colored_polygon(pts, Palette.REACH)
 			pts.append(pts[0])
-			draw_polyline(pts, Palette.HEX_LINE, 1.5)
+			if background == null:
+				draw_polyline(pts, Palette.HEX_LINE, 1.5)
+			else:
+				draw_polyline(pts, Color(0.12, 0.1, 0.05, 0.28), 1.5)
 	for p in battle.obstacles:
 		_draw_rock(hex_center(p))
 	# Path preview

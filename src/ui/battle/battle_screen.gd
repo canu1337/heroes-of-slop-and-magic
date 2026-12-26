@@ -79,6 +79,10 @@ func _ready() -> void:
 	if _request.is_empty():
 		_parse_args()  # dev options only when run standalone
 	_build_ui()
+	if _args.has("battle-bg"):  # dev: try a battlefield background image (absolute path)
+		var img := Image.load_from_file(_args["battle-bg"])
+		if img != null:
+			field.background = ImageTexture.create_from_image(img)
 	resized.connect(_layout)
 	_start(_request if not _request.is_empty() else _dev_request())
 	if _args.has("screenshot"):
