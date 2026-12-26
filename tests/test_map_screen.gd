@@ -118,27 +118,27 @@ func test_market_and_recruit_from_town() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	await tree.process_frame
 	await tree.process_frame
-	check(town._btn_market.visible, "market button shown once built")
+	check(town._btn_market.visible, "market tab shown once built")
 	_click_control(town._btn_market)
-	var market: MarketDialog = null
-	for c in town.get_children():
-		if c is MarketDialog:
-			market = c
-	check(market != null, "market opens")
-	if market != null:
+	await tree.process_frame
+	var found := town.find_children("*", "MarketDialog", true, false)
+	check_eq(found.size(), 1, "market tab opens inside the town")
+	if found.size() == 1:
+		var market: MarketDialog = found[0]
 		await tree.process_frame
 		await tree.process_frame
 		var gold: int = run.resources["gold"]
 		_click_control(_find_button(market._rows.get_child(0), "Sell 5"))
 		check_eq(run.resources["wood"], 10, "20 - 5 (market) - 5 sold")
 		check_eq(run.resources["gold"], gold + 500)
-		_key(scr, KEY_ESCAPE)
-		check(market.is_queued_for_deletion(), "Escape closes only the market")
-		check(not town.is_queued_for_deletion())
-		await tree.process_frame
 	_click_control(town._btn_recruit)
-	var rec := town.get_children().filter(func(c): return c is RecruitDialog)
-	check_eq(rec.size(), 1, "recruit opens (hero starts next to the town)")
+	await tree.process_frame
+	check_eq(town.find_children("*", "RecruitDialog", true, false).size(), 1, "recruit tab (hero starts next to the town)")
+	check_eq(town.find_children("*", "MarketDialog", true, false).filter(func(c): return not c.is_queued_for_deletion()).size(), 0, "one page at a time")
+	_key(scr, KEY_E)
+	check_eq(town.tab, "market", "E / RB: next tab")
+	_key(scr, KEY_ESCAPE)
+	check(town.is_queued_for_deletion(), "Escape closes the town from any tab")
 	scr.free()
 
 

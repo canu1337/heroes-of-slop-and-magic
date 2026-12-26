@@ -1,15 +1,21 @@
 class_name RecruitDialog
 extends Control
 ## Recruit creatures from a town or dwelling. Emits `closed` and frees itself.
+## `open()` shows it as a dialog (dwellings on the map); `page()` builds it as a tab page inside
+## another dialog (the town's Recruit tab): no frame, no Done button, no own Escape handling.
 
 signal closed
 
+const SPRITE := Vector2(64, 64)
+
 var run: RunState
 var object_id: int
+var embedded := false
 var _amounts: Dictionary = {}  # unit -> chosen amount
 var _rows: VBoxContainer
 var _res_label: ResourceBar
 var _title: String
+var _box: VBoxContainer
 
 
 static func open(parent: Node, p_run: RunState, p_object_id: int, title: String) -> RecruitDialog:
@@ -22,83 +28,125 @@ static func open(parent: Node, p_run: RunState, p_object_id: int, title: String)
 	return d
 
 
+static func page(p_run: RunState, p_object_id: int) -> RecruitDialog:
+	var d := RecruitDialog.new()
+	d.run = p_run
+	d.object_id = p_object_id
+	d.embedded = true
+	d._build()
+	return d
+
+
+func _get_minimum_size() -> Vector2:
+	return _box.get_combined_minimum_size() if embedded and _box != null else Vector2.ZERO
+
+
 func _build() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var p := UiKit.panel()
-	p.custom_minimum_size = Vector2(820, 0)
-	center.add_child(p)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	p.add_child(box)
-	var t := UiKit.label(_title, 22, Palette.TITLE)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	_res_label = ResourceBar.new(14, Palette.INK_DIM)
-	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(_res_label)
+	if embedded:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_box = VBoxContainer.new()
+		_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_box.add_theme_constant_override("separation", 10)
+		_box.minimum_size_changed.connect(update_minimum_size)
+		add_child(_box)
+	else:
+		_box = UiKit.dialog_frame(self, _title, 820, _close)
+		_res_label = ResourceBar.new(15)
+		_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
+		_box.add_child(_res_label)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
-	box.add_child(_rows)
-	var close := UiKit.button("Done", _close, 140)
-	var crow := HBoxContainer.new()
-	crow.alignment = BoxContainer.ALIGNMENT_CENTER
-	crow.add_child(close)
-	box.add_child(crow)
+	_box.add_child(_rows)
+	if not embedded:
+		_box.add_child(UiKit.action_row([UiKit.button("Done", _close, 140)]))
 	_refresh()
 
 
 func _refresh() -> void:
 	for c in _rows.get_children():
 		c.queue_free()
-	_res_label.show_values(run.resources)
+	if _res_label != null:
+		_res_label.show_values(run.resources)
 	var pool := run.recruit_pool(object_id)
 	var units := pool.keys()
 	units.sort_custom(func(a, b): return UnitDB.get_type(a).tier < UnitDB.get_type(b).tier)
 	var first_focus: Control = null
 	for u in units:
-		var t := UnitDB.get_type(u)
-		var maxn := run.max_recruitable(object_id, u)
-		var amount: int = clampi(_amounts.get(u, maxn), 0, maxn)
-		_amounts[u] = amount
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var info := UiKit.label("%s  (T%d)\nAtt %d  Def %d  Dmg %d–%d  HP %d  Spd %d%s" % [
-			t.name, t.tier, t.attack, t.defense, t.dmg_min, t.dmg_max, t.hp, t.speed,
-			("  Shots %d" % t.shots) if t.shots > 0 else ""], 14)
-		info.custom_minimum_size = Vector2(300, 0)
-		row.add_child(info)
-		var cost := VBoxContainer.new()
-		cost.custom_minimum_size = Vector2(170, 0)
-		cost.add_theme_constant_override("separation", 0)
-		var price := ResourceBar.new(14, Palette.INK_DIM)
-		price.show_values(run.unit_cost(u), false)
-		cost.add_child(price)
-		cost.add_child(UiKit.label("Available: %d" % pool[u], 14, Palette.INK_DIM))
-		row.add_child(cost)
-		var minus := UiKit.button("−", _change.bind(u, -1), 34)
-		var amt := UiKit.label(str(amount), 16)
-		amt.custom_minimum_size = Vector2(40, 0)
-		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var plus := UiKit.button("+", _change.bind(u, 1), 34)
-		var buy := UiKit.button("Recruit", _buy.bind(u), 100)
-		buy.disabled = amount <= 0
-		for c in [minus, amt, plus, buy]:
-			row.add_child(c)
+		var row := _row(u, pool[u])
 		_rows.add_child(row)
+		var buy: Button = row.get_meta("buy")
 		if first_focus == null and not buy.disabled:
 			first_focus = buy
 	if units.is_empty():
-		_rows.add_child(UiKit.label("Nothing to recruit here.", 15, Palette.INK_DIM))
-	if first_focus != null:
+		var l := UiKit.label("Nothing to recruit here.", 15)
+		l.theme_type_variation = "Dim"
+		_rows.add_child(l)
+	if first_focus != null and is_visible_in_tree():
 		UiKit.focus_later(first_focus)
+
+
+func _row(u: String, available: int) -> Control:
+	var t := UnitDB.get_type(u)
+	var maxn := run.max_recruitable(object_id, u)
+	var amount: int = clampi(_amounts.get(u, maxn), 0, maxn)
+	_amounts[u] = amount
+	var card := UiKit.panel("Inset")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var img := TextureRect.new()
+	img.custom_minimum_size = SPRITE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	var tex := UnitSprites.get_texture(u)
+	if tex != null:
+		var k := minf(SPRITE.x / tex.get_width(), SPRITE.y / tex.get_height())
+		img.texture = UnitSprites.get_scaled(u, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+	row.add_child(img)
+	var info := VBoxContainer.new()
+	info.custom_minimum_size = Vector2(250, 0)
+	info.add_theme_constant_override("separation", 2)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	var name_l := UiKit.label("%s  · tier %d" % [t.name, t.tier], 16)
+	name_l.theme_type_variation = "Title"
+	info.add_child(name_l)
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 8)
+	stats.add_child(UiKit.stat("attack", str(t.attack), "Attack", 13))
+	stats.add_child(UiKit.stat("defense", str(t.defense), "Defense", 13))
+	stats.add_child(UiKit.stat("damage", "%d–%d" % [t.dmg_min, t.dmg_max], "Damage", 13))
+	stats.add_child(UiKit.stat("hp", str(t.hp), "Health", 13))
+	stats.add_child(UiKit.stat("speed", str(t.speed), "Speed", 13))
+	info.add_child(stats)
+	if t.shots > 0 or not t.abilities.is_empty():
+		var tags := ([("%d shots" % t.shots)] if t.shots > 0 else []) + Array(t.abilities).map(func(a): return str(a).replace("_", " "))
+		var tl := UiKit.label(" · ".join(tags), 12)
+		tl.theme_type_variation = "Dim"
+		info.add_child(tl)
+	row.add_child(info)
+	var cost := VBoxContainer.new()
+	cost.custom_minimum_size = Vector2(150, 0)
+	cost.alignment = BoxContainer.ALIGNMENT_CENTER
+	cost.add_theme_constant_override("separation", 2)
+	var price := ResourceBar.new(14)
+	price.show_values(run.unit_cost(u), false)
+	cost.add_child(price)
+	var av := UiKit.label("%d available" % available, 13)
+	av.theme_type_variation = "Dim"
+	cost.add_child(av)
+	row.add_child(cost)
+	var minus := UiKit.button("−", _change.bind(u, -1), 36)
+	var amt := UiKit.label(str(amount), 18)
+	amt.custom_minimum_size = Vector2(42, 0)
+	amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var plus := UiKit.button("+", _change.bind(u, 1), 36)
+	var buy := UiKit.button("Recruit", _buy.bind(u), 110)
+	buy.theme_type_variation = "NavyButton"
+	buy.disabled = amount <= 0
+	for c in [minus, amt, plus, buy]:
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(c)
+	card.set_meta("buy", buy)
+	return card
 
 
 func _change(u: String, delta: int) -> void:
@@ -118,6 +166,8 @@ func _close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if embedded:
+		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()

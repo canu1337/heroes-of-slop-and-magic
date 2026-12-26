@@ -1,15 +1,24 @@
 class_name TownDialog
 extends Control
-## The town screen: build (one building per day, from anywhere), recruit (hero at town),
-## trade (Marketplace). Emits `closed` and frees itself.
+## The town screen, one dialog with tabs (docs/UI.md): Build (one building per day, from anywhere),
+## Recruit (hero at the town), Market (once built). LB / RB or Q / E switch tabs. Emits `closed`.
+## Build: the five dwellings in a row (tier 1 → 5, with the creature each one recruits), the economy
+## and growth buildings below; every card shows what it gives, its cost (missing resources in red)
+## and what it still needs.
 
 signal closed
 
+const TABS := ["build", "recruit", "market"]
+const CARD := Vector2(196, 228)
+
 var run: RunState
+var tab := "build"
 var _res_label: ResourceBar
-var _info_label: Label
 var _income_bar: ResourceBar
+var _build_token: Label
 var _grid: GridContainer
+var _page: VBoxContainer
+var _btn_build: Button
 var _btn_recruit: Button
 var _btn_market: Button
 var _focus_id := ""  # building to keep focused across refreshes
@@ -30,61 +39,106 @@ func hero_at_town() -> bool:
 
 
 func _build() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var p := UiKit.panel()
-	p.custom_minimum_size = Vector2(900, 0)
-	center.add_child(p)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	p.add_child(box)
-	var t := UiKit.label("Town — %s" % run.faction.capitalize(), 22, Palette.TITLE)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	_res_label = ResourceBar.new(14, Palette.INK_DIM)
-	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(_res_label)
-	var info_row := HBoxContainer.new()
-	info_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	info_row.add_theme_constant_override("separation", 6)
-	info_row.add_child(UiKit.label("Income", 14))
+	var box := UiKit.dialog_frame(self, "%s town" % run.faction.capitalize(), 1060, _close,
+		"RibbonNavy")
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 10)
+	_res_label = ResourceBar.new(16)
+	strip.add_child(_res_label)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.add_child(gap)
+	strip.add_child(UiKit.label("Income", 14))
 	_income_bar = ResourceBar.new(14)
-	info_row.add_child(_income_bar)
-	_info_label = UiKit.label("", 14)
-	info_row.add_child(_info_label)
-	box.add_child(info_row)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", 8)
-	_grid.add_theme_constant_override("v_separation", 6)
-	box.add_child(_grid)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	_btn_recruit = UiKit.button("Recruit", _open_recruit, 160)
-	_btn_market = UiKit.button("Marketplace", _open_market, 160)
-	row.add_child(_btn_recruit)
-	row.add_child(_btn_market)
-	row.add_child(UiKit.button("Done", _close, 140))
-	box.add_child(row)
+	strip.add_child(_income_bar)
+	strip.add_child(UiKit.label("per day", 14))
+	_build_token = UiKit.label("", 14)
+	_build_token.add_theme_font_override("font", UiTheme.font(600))
+	strip.add_child(_build_token)
+	box.add_child(strip)
+
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	var group := ButtonGroup.new()
+	_btn_build = _tab_button("Build", "build", group)
+	_btn_recruit = _tab_button("Recruit", "recruit", group)
+	_btn_market = _tab_button("Market", "market", group)
+	for b in [_btn_build, _btn_recruit, _btn_market]:
+		tabs.add_child(b)
+	var hint := UiKit.label("LB / RB to switch", 12)
+	hint.theme_type_variation = "Dim"
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tabs.add_child(hint)
+	box.add_child(tabs)
+	box.add_child(HSeparator.new())
+
+	_page = VBoxContainer.new()
+	_page.custom_minimum_size = Vector2(0, CARD.y * 2 + 10)
+	box.add_child(_page)
+	box.add_child(UiKit.action_row([UiKit.button("Done", _close, 140)]))
+	_show_tab("build")
+
+
+func _tab_button(text: String, id: String, group: ButtonGroup) -> Button:
+	var b := UiKit.button(text, _show_tab.bind(id), 130)
+	b.toggle_mode = true
+	b.button_group = group
+	b.name = "Tab_" + id
+	return b
+
+
+func _show_tab(id: String) -> void:
+	if id == "recruit" and not hero_at_town():
+		id = "build"
+	if id == "market" and not run.is_built("market"):
+		id = "build"
+	tab = id
+	for c in _page.get_children():
+		_page.remove_child(c)
+		c.queue_free()
+	_grid = null
+	match id:
+		"build":
+			_grid = GridContainer.new()
+			_grid.columns = 5
+			_grid.add_theme_constant_override("h_separation", 8)
+			_grid.add_theme_constant_override("v_separation", 10)
+			_page.add_child(_grid)
+		"recruit":
+			var r := RecruitDialog.page(run, run.town_id)
+			_page.add_child(r)
+		"market":
+			var m := MarketDialog.page(run)
+			_page.add_child(m)
 	_refresh()
 
 
+func _cycle_tab(step: int) -> void:
+	var open := TABS.filter(func(t: String) -> bool:
+		return t == "build" or (t == "recruit" and hero_at_town()) or (t == "market" and run.is_built("market")))
+	var i := open.find(tab)
+	_show_tab(open[posmod(i + step, open.size())])
+
+
 func _refresh() -> void:
-	for c in _grid.get_children():
-		c.queue_free()
 	_res_label.show_values(run.resources)
-	var income := run.town_income()
-	_income_bar.show_values(income, false)
-	_info_label.text = "per day.   %s" % [
-		"You have already built today." if run.built_today() else "You can build one building per day."]
+	_income_bar.show_values(run.town_income(), false)
+	var can_build := not run.built_today()
+	_build_token.text = "●  You can build today" if can_build else "○  Built today: more tomorrow"
+	_build_token.add_theme_color_override("font_color", Palette.GOOD if can_build else Palette.INK_DIM)
+	_btn_recruit.disabled = not hero_at_town()
+	_btn_recruit.tooltip_text = "" if hero_at_town() else "Your hero must be at the town to recruit."
+	_btn_recruit.text = "Recruit" if hero_at_town() else "Recruit (hero away)"
+	_btn_market.visible = run.is_built("market")
+	var tab_buttons := {"build": _btn_build, "recruit": _btn_recruit, "market": _btn_market}
+	for k in tab_buttons:
+		tab_buttons[k].set_pressed_no_signal(k == tab)
+		tab_buttons[k].theme_type_variation = "NavyButton" if k == tab else ""
+	if _grid == null:
+		return
+	for c in _grid.get_children():
+		_grid.remove_child(c)
+		c.queue_free()
 	var focus: Control = null
 	var first_buildable: Control = null
 	for id in Buildings.all_ids():
@@ -95,10 +149,6 @@ func _refresh() -> void:
 			focus = btn
 		if first_buildable == null and not btn.disabled:
 			first_buildable = btn
-	_btn_recruit.disabled = not hero_at_town()
-	_btn_recruit.tooltip_text = "" if hero_at_town() else "Your hero must be at the town to recruit."
-	_btn_recruit.text = "Recruit" if hero_at_town() else "Recruit (hero away)"
-	_btn_market.visible = run.is_built("market")
 	if focus == null or focus.disabled:
 		focus = first_buildable
 	if focus == null:
@@ -111,53 +161,78 @@ func _card(id: String) -> Control:
 	var reason := run.build_block_reason(id)
 	var built := reason == "built"
 	var card := UiKit.panel("Selected" if built else "Inset")
-	card.custom_minimum_size = Vector2(436, 0)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	card.add_child(row)
+	card.custom_minimum_size = CARD
 	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 0)
-	col.add_child(UiKit.label(Buildings.display_name(id, run.faction), 15,
-		Palette.TITLE if built else Palette.INK))
-	var desc := UiKit.label(description(id), 12, Palette.INK_DIM)
+	col.add_theme_constant_override("separation", 3)
+	card.add_child(col)
+	var name_l := UiKit.label(Buildings.display_name(id, run.faction) + ("  ✓" if built else ""), 15)
+	name_l.theme_type_variation = "Title" if built else ""
+	name_l.add_theme_font_override("font", UiTheme.font(600))
+	name_l.clip_text = true
+	col.add_child(name_l)
+	var u := Buildings.dwelling_unit(id, run.faction)
+	if u != "":
+		var img := TextureRect.new()
+		img.custom_minimum_size = Vector2(0, 76)
+		img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		var tex := UnitSprites.get_texture(u)
+		if tex != null:
+			var k := minf(90.0 / tex.get_width(), 74.0 / tex.get_height())
+			img.texture = UnitSprites.get_scaled(u, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+		if reason == "requires":
+			img.modulate = Color(1, 1, 1, 0.45)
+		col.add_child(img)
+	var desc := UiKit.label(description(id), 12)
+	desc.theme_type_variation = "Dim"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(290, 0)
+	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(desc)
 	if reason == "requires":
-		col.add_child(UiKit.label("Requires " + _missing(id), 12, Palette.BAD))
+		var req := UiKit.label("Needs " + _missing_chain(id), 12, Palette.BAD)
+		req.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(req)
 	if not built:
 		var cost := Buildings.cost_for(id, run.faction)
-		var cl := ResourceBar.new(12)
+		var cl := ResourceBar.new(13)
 		for r in cost:
 			if run.resources.get(r, 0) < int(cost[r]):
 				cl.short[r] = true
 		cl.show_values(cost, false)
 		col.add_child(cl)
-	row.add_child(col)
 	var label: String = {"": "Build", "built": "Built", "today": "Tomorrow", "cost": "Can't afford",
 		"busy": "Build", "requires": "Locked"}[reason]
-	var btn := UiKit.button(label, _build_building.bind(id), 120)
+	var btn := UiKit.button(label, _build_building.bind(id), 0)
+	if reason == "":
+		btn.theme_type_variation = "NavyButton"
 	btn.disabled = reason != ""
-	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.clip_text = true
-	row.add_child(btn)
+	col.add_child(btn)
 	card.set_meta("button", btn)
 	return card
 
 
-func _missing(id: String) -> String:
-	for r in Buildings.get_def(id)["requires"]:
-		if not run.is_built(r):
-			return Buildings.display_name(r, run.faction)
-	return ""
+## The missing requirements, nearest first: "Barracks → Stables".
+func _missing_chain(id: String) -> String:
+	var chain: Array[String] = []
+	var cur := id
+	for _i in 8:
+		var miss := ""
+		for r in Buildings.get_def(cur)["requires"]:
+			if not run.is_built(r):
+				miss = r
+				break
+		if miss == "":
+			break
+		chain.push_front(Buildings.display_name(miss, run.faction))
+		cur = miss
+	return " → ".join(chain)
 
 
 func description(id: String) -> String:
 	var u := Buildings.dwelling_unit(id, run.faction)
 	if u != "":
 		var t := UnitDB.get_type(u)
-		return "Recruit %s (tier %d): %d per week." % [UiKit.plural(t.name), t.tier, run.growth_of(u)]
+		return "%s, tier %d: %d per week." % [UiKit.plural(t.name), t.tier, run.growth_of(u)]
 	return Buildings.get_def(id).get("desc", "")
 
 
@@ -165,16 +240,6 @@ func _build_building(id: String) -> void:
 	_focus_id = id
 	run.build(id)
 	_refresh()
-
-
-func _open_recruit() -> void:
-	var d := RecruitDialog.open(self, run, run.town_id, "Recruit")
-	d.closed.connect(_refresh)
-
-
-func _open_market() -> void:
-	var d := MarketDialog.open(self, run)
-	d.closed.connect(_refresh)
 
 
 func _close() -> void:
@@ -186,3 +251,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
+	elif (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_LEFT_SHOULDER) \
+			or (event is InputEventKey and event.pressed and event.keycode == KEY_Q):
+		get_viewport().set_input_as_handled()
+		_cycle_tab(-1)
+	elif (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_SHOULDER) \
+			or (event is InputEventKey and event.pressed and event.keycode == KEY_E):
+		get_viewport().set_input_as_handled()
+		_cycle_tab(1)

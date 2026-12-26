@@ -8,6 +8,8 @@ var run: RunState
 var _res_label: ResourceBar
 var _rows: VBoxContainer
 var _focus_key := ""
+var embedded := false
+var _box: VBoxContainer
 
 
 static func open(parent: Node, p_run: RunState) -> MarketDialog:
@@ -19,39 +21,42 @@ static func open(parent: Node, p_run: RunState) -> MarketDialog:
 	return d
 
 
+## Built as a tab page inside another dialog (the town's Market tab).
+static func page(p_run: RunState) -> MarketDialog:
+	var d := MarketDialog.new()
+	d.run = p_run
+	d.embedded = true
+	d._build()
+	return d
+
+
+func _get_minimum_size() -> Vector2:
+	return _box.get_combined_minimum_size() if embedded and _box != null else Vector2.ZERO
+
+
 func _build() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var p := UiKit.panel()
-	p.custom_minimum_size = Vector2(640, 0)
-	center.add_child(p)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	p.add_child(box)
-	var t := UiKit.label("Marketplace", 22, Palette.TITLE)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
+	if embedded:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_box = VBoxContainer.new()
+		_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_box.add_theme_constant_override("separation", 10)
+		_box.minimum_size_changed.connect(update_minimum_size)
+		add_child(_box)
+	else:
+		_box = UiKit.dialog_frame(self, "Marketplace", 640, _close)
 	var rates := Buildings.market_rates()
-	var sub := UiKit.label("Sell for %d gold, buy for %d gold." % [rates["sell"], rates["buy"]], 14, Palette.INK_DIM)
+	var sub := UiKit.label("Sell any resource for %d gold, buy one for %d gold." % [rates["sell"], rates["buy"]], 14)
+	sub.theme_type_variation = "Dim"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
-	_res_label = ResourceBar.new(14)
+	_box.add_child(sub)
+	_res_label = ResourceBar.new(15)
 	_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(_res_label)
+	_box.add_child(_res_label)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
-	box.add_child(_rows)
-	var crow := HBoxContainer.new()
-	crow.alignment = BoxContainer.ALIGNMENT_CENTER
-	crow.add_child(UiKit.button("Done", _close, 140))
-	box.add_child(crow)
+	_box.add_child(_rows)
+	if not embedded:
+		_box.add_child(UiKit.action_row([UiKit.button("Done", _close, 140)]))
 	_refresh()
 
 
@@ -78,7 +83,7 @@ func _refresh() -> void:
 			if "%s%d" % [r, n] == _focus_key:
 				focus = b
 		_rows.add_child(row)
-	if focus != null and not focus.disabled:
+	if focus != null and not focus.disabled and is_visible_in_tree():
 		UiKit.focus_later(focus)
 
 
@@ -97,6 +102,8 @@ func _close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if embedded:
+		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()

@@ -18,24 +18,8 @@ static func open(parent: Node, title: String, text: String, options: Array, vert
 
 
 func _build(title: String, text: String, options: Array, vertical := false) -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var p := UiKit.panel()
-	p.custom_minimum_size = Vector2(460, 0)
-	center.add_child(p)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	p.add_child(box)
-	var t := UiKit.label(title, 22, Palette.TITLE)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
+	var box := UiKit.dialog_frame(self, title, 480)
+	box.add_theme_constant_override("separation", 14)
 	var body := UiKit.label(text, 16)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -49,6 +33,8 @@ func _build(title: String, text: String, options: Array, vertical := false) -> v
 		var b := UiKit.button(options[i], _choose.bind(i), 140)
 		if vertical:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if i == 0 and options.size() > 1 and not vertical:
+			b.theme_type_variation = "NavyButton"
 		row.add_child(b)
 		if i == 0:
 			_first = b

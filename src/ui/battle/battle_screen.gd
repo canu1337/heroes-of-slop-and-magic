@@ -68,6 +68,7 @@ var _btn_speed: Button
 var _btn_spells: Button
 var _end_overlay: Control
 var _end_label: Label
+var _end_title: Label
 var _preview_panel: PanelContainer
 var _actions: GridContainer
 
@@ -185,7 +186,7 @@ func _clear_highlights() -> void:
 	field.path = []
 	field.attack_from = Vector2i(-1, -1)
 	field.attack_target = Vector2i(-1, -1)
-	_preview_label.text = ""
+	_set_preview("")
 	field.queue_redraw()
 
 
@@ -670,9 +671,10 @@ func _open_spellbook() -> void:
 		var power := battle.spell_power(side, id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var b := UiKit.button("%s (%d)" % [sp["name"], int(sp["cost"])], _pick_spell.bind(id), 190)
+		var b := UiKit.button("%s (%d)" % [sp["name"], int(sp["cost"])], _pick_spell.bind(id), 200)
+		b.icon = UiKit.icon_texture("school_" + str(sp["school"]), 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = battle.spell_targets(side, id).is_empty()
-		b.add_theme_color_override("font_color", Palette.SCHOOL[sp["school"]])
 		row.add_child(b)
 		var d := UiKit.label("%s %d — %s" % [Spells.school_name(sp["school"]), int(sp["level"]), Spells.describe(id, power)], 13)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -682,7 +684,7 @@ func _open_spellbook() -> void:
 		if first == null and not b.disabled:
 			first = b
 	var close := UiKit.button("Close [B]", _close_spellbook, 140)
-	_spell_rows.add_child(close)
+	_spell_rows.add_child(UiKit.action_row([close]))
 	_spellbook.visible = true
 	UiKit.focus_later(first if first != null else close)
 
@@ -874,10 +876,11 @@ func _show_end() -> void:
 		title = "Victory!"
 	else:
 		title = "Defeat"
-	var txt := title + "\n\n"
+	_end_title.text = title
+	var txt := ""
 	for side in 2:
 		txt += "%s lost: %s\n" % [titles[side], _losses_text(side)]
-	txt += "\n[Continue]  (click / A)"
+	txt += "\nClick or press A to continue"
 	_end_label.text = txt
 	_end_overlay.visible = true
 	_clear_highlights()
@@ -982,45 +985,28 @@ func _build_ui() -> void:
 	_actions.add_child(_btn_retreat)
 	add_child(_actions)
 
-	_end_overlay = ColorRect.new()
-	(_end_overlay as ColorRect).color = Color(0, 0, 0, 0.6)
-	_end_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_overlay = Control.new()
+	var ebox := UiKit.dialog_frame(_end_overlay, "", 520)
 	_end_overlay.visible = false
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var box := _panel()
-	_end_label = Label.new()
+	_end_title = ebox.get_meta("title")
+	_end_label = UiKit.label("", 17)
 	_end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_end_label.add_theme_font_size_override("font_size", 20)
-	box.add_child(_end_label)
-	center.add_child(box)
-	_end_overlay.add_child(center)
-	# Only the overlay itself handles clicks: children must not swallow them.
-	for c: Control in [center, box, _end_label]:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ebox.add_child(_end_label)
+	# Only the overlay itself handles clicks (anywhere continues): its children must not swallow them.
+	for c in _end_overlay.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_end_overlay.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			_on_continue())
 	add_child(_end_overlay)
 
-	_spellbook = ColorRect.new()
-	(_spellbook as ColorRect).color = Color(0, 0, 0, 0.5)
-	_spellbook.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_spellbook.mouse_filter = Control.MOUSE_FILTER_STOP
+	_spellbook = Control.new()
+	var scol := UiKit.dialog_frame(_spellbook, "Spellbook", 700)
 	_spellbook.visible = false
-	var sc := CenterContainer.new()
-	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sbox := _panel()
-	var scol := VBoxContainer.new()
-	scol.add_theme_constant_override("separation", 8)
-	scol.add_child(UiKit.label("Spellbook", 20, Palette.TITLE))
 	_spell_rows = VBoxContainer.new()
 	_spell_rows.add_theme_constant_override("separation", 6)
 	scol.add_child(_spell_rows)
-	sbox.add_child(scol)
-	sc.add_child(sbox)
-	_spellbook.add_child(sc)
 	_spellbook.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			_close_spellbook())

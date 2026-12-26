@@ -124,3 +124,72 @@ static func stat(icon_name: String, text: String, tip := "", size := 15) -> HBox
 	h.tooltip_text = tip
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	return h
+
+
+## The standard dialog look (docs/UI.md): `owner` fills the screen over a dimmed board, with a
+## cardboard card under a ribbon header (`ribbon`: "RibbonNavy" / "RibbonRed") and a × close button
+## when `on_close` is valid. Returns the card's content column; the header label is meta "title".
+static func dialog_frame(owner: Control, title: String, width: float, on_close := Callable(),
+		ribbon := "RibbonNavy") -> VBoxContainer:
+	owner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	owner.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.08, 0.04, 0.0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_PASS  # clicks outside the card reach `owner`
+	owner.add_child(dim)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_PASS
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	owner.add_child(center)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", -10)
+	center.add_child(outer)
+	var rib := panel(ribbon)
+	rib.z_index = 1
+	rib.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var rrow := HBoxContainer.new()
+	rrow.add_theme_constant_override("separation", 12)
+	var t := label(title, 20)
+	t.theme_type_variation = "Header"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.custom_minimum_size.x = 200
+	rrow.add_child(t)
+	rib.add_child(rrow)
+	outer.add_child(rib)
+	var card := panel()
+	card.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(20, 24, 20, 16)))
+	card.custom_minimum_size = Vector2(width, 0)
+	outer.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	card.add_child(box)
+	if on_close.is_valid():
+		var x := button("×", on_close, 0, false)
+		x.tooltip_text = "Close  [Esc / B]"
+		x.custom_minimum_size = Vector2(34, 30)
+		x.add_theme_font_size_override("font_size", 20)
+		x.name = "Close"
+		# Top-right corner of the card (an overlay filling the card's content area).
+		var corner := Control.new()
+		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(corner)
+		x.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		x.offset_left = -22
+		x.offset_right = 16
+		x.offset_top = -40
+		x.offset_bottom = -8
+		corner.add_child(x)
+		box.set_meta("close", x)
+	box.set_meta("title", t)
+	return box
+
+
+## A row of buttons aligned right (the primary action last, bottom-right).
+static func action_row(buttons: Array) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
+	for b in buttons:
+		row.add_child(b)
+	return row
