@@ -55,6 +55,8 @@ func _ready() -> void:
 		RunSave.archive(saved, _archive_dir())
 		RunSave.delete(_save_path)
 		saved = null
+	if _args.has("terrain-style"):  # dev: try a terrain surface look on the map
+		MapView.dev_terrain_style = _args["terrain-style"]
 	if saved != null and not _args.has("hub"):
 		_begin(saved, true)
 	elif dev and not _args.has("hub"):

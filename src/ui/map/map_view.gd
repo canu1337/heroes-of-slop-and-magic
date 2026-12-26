@@ -18,6 +18,10 @@ var cursor := Vector2i(-1, -1)
 var show_cursor := false
 ## Visible area in local coordinates (set by the screen), to skip off-screen tiles.
 var visible_rect := Rect2()
+## Terrain surface look: "" = flat colours, else assets/terrain/<style>/<terrain>.png (rug | tile | felt).
+var terrain_style := ""
+static var dev_terrain_style := ""
+const TEX_SIZE := 384.0  # terrain textures cover 8 x 8 tiles
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
 var _hero_last_x := 0.0
 
@@ -32,6 +36,8 @@ static func pixel_to_tile(local: Vector2) -> Vector2i:
 
 func bind(p_run: RunState) -> void:
 	run = p_run
+	if dev_terrain_style != "":
+		terrain_style = dev_terrain_style
 	hero_draw_pos = tile_center(run.hero.pos)
 	_hero_last_x = hero_draw_pos.x
 	queue_redraw()
@@ -47,9 +53,19 @@ func _draw() -> void:
 	var y1 := mini(m.height - 1, ceili(visible_rect.end.y / T) + 1)
 	var font := ThemeDB.fallback_font
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if terrain_style == "tile":
+		draw_rect(Rect2(Vector2(x0, y0) * T, Vector2(x1 - x0 + 1, y1 - y0 + 1) * T), Color("#2a2118"))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			_draw_tile(m, Vector2i(x, y))
+	if terrain_style == "rug":
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				_blend_edges(m, Vector2i(x, y))
+	elif terrain_style == "felt":
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				_stitch_edges(m, Vector2i(x, y))
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			if m.is_road(Vector2i(x, y)):
@@ -82,14 +98,92 @@ func _hash(p: Vector2i) -> float:
 	return float(absi(h) % 1000) / 1000.0
 
 
+func _terrain_tex(t: int) -> Texture2D:
+	return UnitSprites.load_path("res://assets/terrain/%s/%s.png" % [terrain_style, MapArt.terrain_name(t)])
+
+
+## Where tile p samples its terrain texture (world-aligned, so neighbours of one terrain join up;
+## plastic tiles are separate pieces, so each gets its own random patch).
+func _tex_region(p: Vector2i) -> Rect2:
+	var o := Vector2(fposmod(p.x * T, TEX_SIZE), fposmod(p.y * T, TEX_SIZE))
+	if terrain_style == "tile":
+		o = Vector2(floorf(_hash(p) * 8.0), floorf(_hash(p + Vector2i(11, 5)) * 8.0)) * T
+	return Rect2(o, Vector2(T, T))
+
+
 func _draw_tile(m: AdventureMap, p: Vector2i) -> void:
 	var r := Rect2(Vector2(p) * T, Vector2(T, T))
+	var tex: Texture2D = _terrain_tex(m.terrain_at(p)) if terrain_style != "" else null
+	if tex != null:
+		if terrain_style == "tile":
+			# A molded plastic tile: inset (dark gaps show the board), lit bevel top-left, shade bottom-right.
+			var water := m.terrain_at(p) == AdventureMap.Terrain.WATER
+			var tr := r.grow(-1.5 if not water else -2.5)
+			draw_texture_rect_region(tex, tr, _tex_region(p))
+			draw_line(tr.position, tr.position + Vector2(tr.size.x, 0), Color(1, 1, 1, 0.28), 2.0)
+			draw_line(tr.position, tr.position + Vector2(0, tr.size.y), Color(1, 1, 1, 0.2), 2.0)
+			draw_line(tr.end, tr.end - Vector2(tr.size.x, 0), Color(0, 0, 0, 0.3), 2.0)
+			draw_line(tr.end, tr.end - Vector2(0, tr.size.y), Color(0, 0, 0, 0.25), 2.0)
+		else:
+			draw_texture_rect_region(tex, r, _tex_region(p))
+		return
 	var c: Color = TERRAIN_COL[m.terrain_at(p)]
 	c = c.lightened((_hash(p) - 0.5) * 0.08)
 	draw_rect(r, c)
 	if m.terrain_at(p) == AdventureMap.Terrain.WATER:
 		var y := r.position.y + T * (0.3 + 0.4 * _hash(p + Vector2i(7, 3)))
 		draw_line(Vector2(r.position.x + 10, y), Vector2(r.position.x + T - 14, y), c.lightened(0.25), 2.0)
+
+
+const BLEND_W := 14.0
+
+
+## Rug: soft printed transitions — each edge next to another terrain fades that terrain in.
+func _blend_edges(m: AdventureMap, p: Vector2i) -> void:
+	var t := m.terrain_at(p)
+	var r := Rect2(Vector2(p) * T, Vector2(T, T))
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n := p + d
+		if not m.in_bounds(n) or m.terrain_at(n) == t:
+			continue
+		var tex := _terrain_tex(m.terrain_at(n))
+		if tex == null:
+			continue
+		var reg := _tex_region(p)
+		var e0: Vector2
+		var e1: Vector2
+		match d:
+			Vector2i(1, 0): e0 = Vector2(r.end.x, r.position.y); e1 = r.end
+			Vector2i(-1, 0): e0 = r.position; e1 = Vector2(r.position.x, r.end.y)
+			Vector2i(0, 1): e0 = Vector2(r.position.x, r.end.y); e1 = r.end
+			_: e0 = r.position; e1 = Vector2(r.end.x, r.position.y)
+		var inward := -Vector2(d) * BLEND_W
+		var pts := PackedVector2Array([e0, e1, e1 + inward, e0 + inward])
+		var uvs := PackedVector2Array()
+		for q in pts:
+			uvs.append((reg.position + (q - r.position)) / TEX_SIZE)
+		var cols := PackedColorArray([Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0), Color(1, 1, 1, 0)])
+		draw_polygon(pts, cols, uvs, tex)
+
+
+## Felt: a dashed stitch along every edge where two pieces of felt (terrains) meet.
+func _stitch_edges(m: AdventureMap, p: Vector2i) -> void:
+	var t := m.terrain_at(p)
+	var r := Rect2(Vector2(p) * T, Vector2(T, T))
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		var n := p + d
+		if not m.in_bounds(n) or m.terrain_at(n) == t:
+			continue
+		var a: Vector2 = Vector2(r.end.x, r.position.y) if d.x == 1 else Vector2(r.position.x, r.end.y)
+		var b := r.end
+		draw_line(a, b, Color(0, 0, 0, 0.35), 3.0)  # the seam between the two pieces
+		var off := Vector2(-4, 0) if d.x == 1 else Vector2(0, -4)
+		var dir := (b - a).normalized()
+		var k := 3.0
+		while k < T - 3.0:
+			draw_line(a + dir * k + off, a + dir * (k + 5.0) + off, Color(1, 0.97, 0.88, 0.75), 1.5)
+			draw_line(a + dir * k - off, a + dir * (k + 5.0) - off, Color(1, 0.97, 0.88, 0.75), 1.5)
+			k += 9.0
 
 
 func _draw_road(m: AdventureMap, p: Vector2i) -> void:
