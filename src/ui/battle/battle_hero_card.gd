@@ -1,0 +1,90 @@
+class_name BattleHeroCard
+extends VBoxContainer
+## A side's card in battle: ribbon header (side colour), portrait, attack / defense / power, mana bar,
+## artifacts. The player's card holds the Spellbook button; the enemy's spells show on hover.
+
+var side := 0
+var header: Label
+var stats := {}
+var mana_bar: StatBar
+var spell_button: Button
+var _portrait: TextureRect
+var _body: PanelContainer
+var _mana_row: Control
+var _extra: Label
+
+
+func _init(p_side: int, on_spells: Callable) -> void:
+	side = p_side
+	add_theme_constant_override("separation", -6)
+	var rib := UiKit.panel("RibbonNavy" if side == 0 else "RibbonRed")
+	rib.z_index = 1
+	header = UiKit.label("", 16)
+	header.theme_type_variation = "Header"
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.clip_text = true
+	rib.add_child(header)
+	add_child(rib)
+	_body = UiKit.panel()
+	_body.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(12, 16, 12, 12)))
+	_body.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_body)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 7)
+	_body.add_child(col)
+	_portrait = TextureRect.new()
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_portrait.custom_minimum_size = Vector2(0, 70)
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_portrait)
+	for s in [["attack", "Attack bonus for every creature"], ["defense", "Defense bonus for every creature"], ["power", "Spell power"]]:
+		var st := UiKit.stat(s[0], "0", s[1], 15)
+		col.add_child(st)
+		stats[s[0]] = st
+	mana_bar = StatBar.new("mana", 16)
+	_mana_row = HeroCard.hv_row("mana", mana_bar)
+	col.add_child(_mana_row)
+	_extra = UiKit.label("", 12)
+	_extra.theme_type_variation = "Dim"
+	_extra.autowrap_mode = TextServer.AUTOWRAP_WORD
+	col.add_child(_extra)
+	if side == 0:
+		spell_button = UiKit.button("Spells [B/LT]", on_spells, 0, false)
+		spell_button.icon = UiKit.icon_texture("spellbook", 20)
+		col.add_child(spell_button)
+
+
+func show_side(title: String, hero: Variant, battle: Battle, army_sprite: String) -> void:
+	header.text = title
+	var path := ""
+	if hero != null and hero.get("faction", "") != "":
+		path = "res://assets/objects/map_hero_%s.png" % hero["faction"]
+	if path == "" or not ResourceLoader.exists(path):
+		path = army_sprite
+	if path != "" and ResourceLoader.exists(path):
+		var tex := UnitSprites.load_path(path)
+		var s := 66.0 / maxf(tex.get_width(), tex.get_height())
+		_portrait.texture = UnitSprites.get_scaled_path(path, Vector2i(roundi(tex.get_width() * s), roundi(tex.get_height() * s)))
+		_portrait.flip_h = side == 1
+	var has_hero := hero != null
+	for k in stats:
+		stats[k].visible = has_hero
+	if has_hero:
+		stats["attack"].get_node("Value").text = "+%d" % int(hero.get("attack", 0))
+		stats["defense"].get_node("Value").text = "+%d" % int(hero.get("defense", 0))
+		stats["power"].get_node("Value").text = str(battle.hero_power[side])
+	var magic := has_hero and battle.max_mana[side] > 0
+	_mana_row.visible = magic
+	stats["power"].visible = magic
+	if magic:
+		mana_bar.set_values(battle.mana[side], battle.max_mana[side])
+	var names := []
+	for id in battle.spells[side]:
+		names.append(Spells.get_def(id)["name"])
+	_body.tooltip_text = ("Spells: " + ", ".join(names)) if side == 1 and not names.is_empty() else ""
+	var arts := []
+	if has_hero:
+		for id in hero.get("artifacts", []):
+			arts.append(Artifacts.get_def(id)["name"])
+	_extra.text = "No hero" if not has_hero else ", ".join(arts)
+	_extra.visible = _extra.text != ""

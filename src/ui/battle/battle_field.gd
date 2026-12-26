@@ -22,6 +22,7 @@ var show_cursor := true
 var terrain := BattlefieldArt.DEFAULT
 ## Felt-mat picture under the grid (the grid is then drawn as thin lines); null = flat hexes.
 var background: Texture2D
+var _mat_shadow: StyleBoxFlat
 var _props: Array[PropToken] = []
 ## How far the background extends past the field on each side (shows the board's rim / table).
 const BG_MARGIN := Vector2(46, 34)
@@ -144,7 +145,15 @@ func _draw() -> void:
 		return
 	_fx.queue_redraw()
 	if background != null:
-		draw_texture_rect(background, Rect2(-BG_MARGIN, field_size() + BG_MARGIN * 2.0), false)
+		var mat := Rect2(-BG_MARGIN, field_size() + BG_MARGIN * 2.0)
+		if _mat_shadow == null:
+			_mat_shadow = StyleBoxFlat.new()
+			_mat_shadow.bg_color = Color(0.12, 0.06, 0.02, 0.22)
+			_mat_shadow.set_corner_radius_all(22)
+			_mat_shadow.shadow_color = Color(0.12, 0.06, 0.02, 0.25)
+			_mat_shadow.shadow_size = 10
+		draw_style_box(_mat_shadow, Rect2(mat.position + Vector2(2, 4), mat.size))  # the mat lies on the floor
+		draw_texture_rect(background, mat, false)
 	else:
 		draw_rect(Rect2(Vector2(-8, -8), field_size() + Vector2(16, 16)), Palette.BG.darkened(0.3))
 	var reach_col := BattlefieldArt.reach_color(terrain) if background != null else Palette.REACH

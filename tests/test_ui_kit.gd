@@ -60,3 +60,27 @@ func test_hero_card_shows_army_and_stats() -> void:
 	check_eq(card._slots[0].tooltip_text, "Halberdier ×30")
 	check_eq(card._slots[1].tooltip_text, "")
 	card.free()
+
+
+func test_battle_cards_show_stack_and_side() -> void:
+	var b := Battle.new()
+	b.setup([[{"unit": "halberdier", "count": 7}], [{"unit": "bog_imp", "count": 20}]],
+		[{"attack": 2, "defense": 1, "power": 1, "knowledge": 2, "mana": 10, "spells": ["haste"], "faction": "bastion"}, null], 3)
+	var uc := UnitCard.new()
+	uc.show_stack(b.stacks[0])
+	check_eq(uc.title.text, "Halberdier ×7")
+	check_eq(uc.hp_bar.text(), "%d / %d" % [b.stacks[0].top_hp, b.stacks[0].type.hp])
+	uc.show_stack(null)
+	check(not uc.visible, "hidden without a stack")
+	uc.free()
+	var hc := BattleHeroCard.new(0, func() -> void: pass)
+	hc.show_side("Bastion (you)", {"attack": 2, "defense": 1, "faction": "bastion"}, b, "")
+	check_eq(hc.header.text, "Bastion (you)")
+	check_eq(hc.stats["attack"].get_node("Value").text, "+2")
+	check(hc.spell_button != null, "player card has the spellbook button")
+	hc.free()
+	var ec := BattleHeroCard.new(1, func() -> void: pass)
+	ec.show_side("Wolves", null, b, UnitSprites.unit_path("bog_imp"))
+	check(not ec.stats["attack"].visible, "no hero: no stats")
+	check(ec.spell_button == null, "enemy card has no spell button")
+	ec.free()

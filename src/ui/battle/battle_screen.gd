@@ -55,9 +55,10 @@ var _spell_rows: VBoxContainer
 var field: BattleField
 var _top_bar: HBoxContainer
 var _round_label: Label
-var _hero_labels: Array[Label] = []
-var _info_label: Label
+var _hero_cards: Array[BattleHeroCard] = []
+var _unit_card: UnitCard
 var _preview_label: Label
+var _preview_sub: Label
 var _log_label: Label
 var _btn_wait: Button
 var _btn_defend: Button
@@ -67,9 +68,8 @@ var _btn_speed: Button
 var _btn_spells: Button
 var _end_overlay: Control
 var _end_label: Label
-var _left_panel: PanelContainer
-var _right_panel: PanelContainer
-var _bottom_panel: PanelContainer
+var _preview_panel: PanelContainer
+var _actions: GridContainer
 
 
 func _ready() -> void:
@@ -510,7 +510,7 @@ func _update_candidate() -> void:
 	field.spell_area = []
 	field.attack_from = Vector2i(-1, -1)
 	field.attack_target = Vector2i(-1, -1)
-	_preview_label.text = ""
+	_set_preview("")
 	if not _candidate.is_empty():
 		var t: Battle.Act = _candidate["type"]
 		if t == Battle.Act.MOVE or t == Battle.Act.MELEE:
@@ -531,9 +531,9 @@ func _update_candidate() -> void:
 					field.spell_area.append(st.pos)
 			if field.spell_area.is_empty():
 				field.spell_area.append(_candidate["dest"])
-		_preview_label.text = _describe(_candidate)
+		_set_preview(_describe(_candidate))
 	elif _spell_mode != "" and not _busy:
-		_preview_label.text = "%s: pick a target (right-click / B to cancel)" % Spells.get_def(_spell_mode)["name"]
+		_set_preview("%s: pick a target\nRight-click / B to cancel" % Spells.get_def(_spell_mode)["name"])
 	field.show_cursor = true
 	var target_id: int = _candidate.get("target", -1) if not _candidate.is_empty() and _candidate["type"] != Battle.Act.CAST else -1
 	field.set_token_flags(_hover_stack.id if _hover_stack != null else -1, target_id)
@@ -786,77 +786,83 @@ func _refresh_hud() -> void:
 	_btn_defend.disabled = not can
 	_btn_retreat.disabled = not can or not battle.can_retreat(battle.current.side)
 	_refresh_info()
-	_log_label.text = "\n".join(_log_lines.slice(-3))
+	_log_label.text = "\n".join(_log_lines.slice(-2))
+	if _candidate.is_empty() and _spell_mode == "":
+		_set_preview("")
 
 
 func _refresh_info() -> void:
 	var s := _hover_stack if _hover_stack != null else battle.current
-	_info_label.text = _stack_details(s) if s != null else ""
+	_unit_card.show_stack(s)
 
 
 func _refresh_side_panels() -> void:
 	for side in 2:
-		var h = heroes[side]
-		var txt: String = titles[side]
-		if h != null:
-			txt += "\n\nAttack +%d\nDefense +%d" % [h.get("attack", 0), h.get("defense", 0)]
-			if battle.max_mana[side] > 0:
-				txt += "\nPower %d\nMana %d / %d" % [battle.hero_power[side], battle.mana[side], battle.max_mana[side]]
-				var names := []
-				for id in battle.spells[side]:
-					names.append(Spells.get_def(id)["name"])
-				if not names.is_empty():
-					txt += "\n\n" + "\n".join(names)
-			var arts := []
-			for id in h.get("artifacts", []):
-				arts.append(Artifacts.get_def(id)["name"])
-			if not arts.is_empty():
-				txt += "\n\n" + "\n".join(arts)
-		else:
-			txt += "\n\n(no hero)"
-		_hero_labels[side].text = txt
+		_hero_cards[side].show_side(titles[side], heroes[side], battle, _army_sprite(side))
 
 
-func _stack_details(s: BattleStack) -> String:
-	var t := s.type
-	var lines := []
-	lines.append("%s ×%d   [%s T%d]" % [t.name, s.count, t.faction.capitalize(), t.tier])
-	lines.append("Attack %d   Defense %d   Damage %d–%d" % [s.get_attack(), s.get_defense(), t.dmg_min, t.dmg_max])
-	var hp := "HP %d/%d   Speed %d" % [s.top_hp, t.hp, s.get_speed()]
-	if t.is_ranged():
-		hp += "   Shots %d/%d" % [s.shots_left, t.shots]
-	lines.append(hp)
-	var tags := []
-	for ab in t.abilities:
-		tags.append(ab.replace("_", " "))
-	if s.defending:
-		tags.append("defending")
-	if s.summoned:
-		tags.append("summoned")
-	for id in s.effects:
-		tags.append("%s (%d)" % [Spells.get_def(id)["name"], s.effects[id]])
-	if not tags.is_empty():
-		lines.append(", ".join(tags))
-	return "\n".join(lines)
+## Portrait for a side without a hero: its strongest creature.
+func _army_sprite(side: int) -> String:
+	var best: BattleStack = null
+	for st in battle.stacks:
+		if st.side == side and not st.summoned and (best == null or st.type.tier > best.type.tier):
+			best = st
+	return UnitSprites.unit_path(best.type.id) if best != null else ""
+
+
+## The action preview: first line large, the rest (retaliation, free hits) below it. Empty: a hint.
+func _set_preview(txt: String) -> void:
+	if _preview_label == null:
+		return
+	if txt == "":
+		_preview_label.text = _turn_hint()
+		_preview_label.add_theme_color_override("font_color", Palette.INK_DIM)
+		_preview_sub.text = ""
+		return
+	var lines := txt.split("\n", true, 1)
+	_preview_label.text = lines[0]
+	_preview_label.add_theme_color_override("font_color", Palette.INK)
+	_preview_sub.text = lines[1] if lines.size() > 1 else ""
+
+
+func _turn_hint() -> String:
+	if battle == null or battle.is_over() or battle.current == null:
+		return ""
+	if _is_ai_turn() or _busy:
+		return "%s are acting…" % _plural(battle.current.type.name)
+	return "Your %s: pick a hex to move, an enemy to attack" % _plural(battle.current.type.name)
 
 
 func _turn_card(s: BattleStack, is_current: bool) -> Control:
 	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.SIDE_DARK[s.side]
-	sb.border_color = Palette.ATTACK_FROM if is_current else Palette.SIDE[s.side]
-	sb.set_border_width_all(3 if is_current else 1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
-	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(84, 50)
-	var l := Label.new()
-	l.text = "%s\n×%d" % [s.type.name, s.count]
+	p.add_theme_stylebox_override("panel", UiTheme.box("card_selected" if is_current else "card_inset", 10, 0, Vector4(3, 2, 3, 2)))
+	p.custom_minimum_size = Vector2(64, 66 if is_current else 58)
+	p.size_flags_vertical = Control.SIZE_SHRINK_END
+	p.tooltip_text = "%s ×%d" % [s.type.name, s.count]
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(col)
+	var band := ColorRect.new()
+	band.color = Palette.NAVY if s.side == 0 else Palette.RED
+	band.custom_minimum_size = Vector2(0, 5)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(band)
+	var img := TextureRect.new()
+	img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	img.custom_minimum_size = Vector2(56, 38 if is_current else 32)
+	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex := UnitSprites.get_texture(s.type.id)
+	if tex != null:
+		var k := minf(54.0 / tex.get_width(), img.custom_minimum_size.y / tex.get_height())
+		img.texture = UnitSprites.get_scaled(s.type.id, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+		img.flip_h = s.side == 1
+	col.add_child(img)
+	var l := UiKit.label("×%d" % s.count, 13)
+	l.add_theme_font_override("font", UiTheme.font(650))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Palette.TEXT)
-	p.add_child(l)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(l)
 	return p
 
 
@@ -890,7 +896,7 @@ func _log(line: String) -> void:
 	if _log_lines.size() > 50:
 		_log_lines = _log_lines.slice(-50)
 	if _log_label != null:
-		_log_label.text = "\n".join(_log_lines.slice(-3))
+		_log_label.text = "\n".join(_log_lines.slice(-2))
 
 
 func _stack_name(s: BattleStack, n: int) -> String:
@@ -911,66 +917,70 @@ func _build_ui() -> void:
 	field = BattleField.new()
 	add_child(field)
 
+	# Top: round token + turn order (sprite cards, current one raised).
 	var top := HBoxContainer.new()
 	top.name = "TopBar"
 	top.add_theme_constant_override("separation", 6)
-	_round_label = Label.new()
-	_round_label.add_theme_font_size_override("font_size", 18)
-	_round_label.custom_minimum_size = Vector2(110, 0)
+	var rnd := UiKit.panel()
+	rnd.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(12, 4, 12, 4)))
+	rnd.custom_minimum_size = Vector2(86, 62)
+	_round_label = UiKit.label("", 15)
+	_round_label.theme_type_variation = "Title"
+	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top.add_child(_round_label)
+	rnd.add_child(_round_label)
+	top.add_child(rnd)
 	_top_bar = HBoxContainer.new()
-	_top_bar.add_theme_constant_override("separation", 4)
+	_top_bar.add_theme_constant_override("separation", 5)
 	top.add_child(_top_bar)
 	add_child(top)
 
 	for side in 2:
-		var pnl := _panel()
-		var l := Label.new()
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD
-		l.add_theme_color_override("font_color", Palette.SIDE[side].lightened(0.4))
-		pnl.add_child(l)
-		add_child(pnl)
-		_hero_labels.append(l)
-		if side == 0:
-			_left_panel = pnl
-		else:
-			_right_panel = pnl
+		var card := BattleHeroCard.new(side, _on_spells)
+		add_child(card)
+		_hero_cards.append(card)
+	_btn_spells = _hero_cards[0].spell_button
 
-	_bottom_panel = _panel()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	_info_label = Label.new()
-	_info_label.custom_minimum_size = Vector2(330, 0)
-	_info_label.add_theme_font_size_override("font_size", 14)
-	row.add_child(_info_label)
+	# Bottom: unit card | action preview (large) + last log lines | actions (Retreat apart, in red).
+	_unit_card = UnitCard.new()
+	add_child(_unit_card)
+	_preview_panel = UiKit.panel()
+	_preview_panel.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(16, 8, 16, 8)))
 	var mid := VBoxContainer.new()
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_preview_label = Label.new()
-	_preview_label.add_theme_color_override("font_color", Palette.TITLE)
-	_preview_label.add_theme_font_size_override("font_size", 14)
-	_preview_label.custom_minimum_size = Vector2(0, 40)
+	mid.add_theme_constant_override("separation", 1)
+	_preview_label = UiKit.label("", 18)
+	_preview_label.add_theme_font_override("font", UiTheme.font(600))
+	_preview_label.clip_text = true
 	mid.add_child(_preview_label)
-	_log_label = Label.new()
-	_log_label.add_theme_color_override("font_color", Palette.INK_DIM)
-	_log_label.add_theme_font_size_override("font_size", 12)
+	_preview_sub = UiKit.label("", 14, Palette.BAD)
+	_preview_sub.clip_text = true
+	mid.add_child(_preview_sub)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.add_child(spacer)
+	_log_label = UiKit.label("", 12)
+	_log_label.theme_type_variation = "Dim"
 	_log_label.clip_text = true
 	mid.add_child(_log_label)
-	row.add_child(mid)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	_btn_wait = _button("Wait [W]", _on_wait)
-	_btn_defend = _button("Defend [D]", _on_defend)
-	_btn_auto = _button("Auto [A]", _on_auto)
+	_preview_panel.add_child(mid)
+	add_child(_preview_panel)
+
+	_actions = GridContainer.new()
+	_actions.columns = 3
+	_actions.add_theme_constant_override("h_separation", 6)
+	_actions.add_theme_constant_override("v_separation", 6)
+	_btn_wait = _button("Wait [W]", _on_wait, "wait")
+	_btn_defend = _button("Defend [D]", _on_defend, "defend")
+	_btn_auto = _button("Auto [A]", _on_auto, "auto")
 	_btn_auto.toggle_mode = true
-	_btn_speed = _button("Speed 1x [S]", _on_speed)
-	_btn_retreat = _button("Retreat [R]", _on_retreat)
-	_btn_spells = _button("Spells [B / LT]", _on_spells)
-	for b in [_btn_spells, _btn_wait, _btn_defend, _btn_auto, _btn_speed, _btn_retreat]:
-		grid.add_child(b)
-	row.add_child(grid)
-	_bottom_panel.add_child(row)
-	add_child(_bottom_panel)
+	_btn_speed = _button("Speed 1x [S]", _on_speed, "speed")
+	_btn_retreat = _button("Retreat [R]", _on_retreat, "retreat")
+	_btn_retreat.theme_type_variation = "RedButton"
+	for b in [_btn_wait, _btn_defend, _btn_auto, _btn_speed]:
+		_actions.add_child(b)
+	_actions.add_child(Control.new())
+	_actions.add_child(_btn_retreat)
+	add_child(_actions)
 
 	_end_overlay = ColorRect.new()
 	(_end_overlay as ColorRect).color = Color(0, 0, 0, 0.6)
@@ -1021,30 +1031,47 @@ func _layout() -> void:
 	if field == null:
 		return
 	var w := size.x
-	var fs := BattleField.field_size()
-	var top_h := 62.0
-	field.position = Vector2(roundf((w - fs.x) / 2.0), top_h + 8.0)
+	var h := size.y
+	var g := 10.0
+	var top_h := 70.0
+	var bottom_h := 104.0
+	# The mat (field + its rim) gets everything between the turn order and the bottom cards;
+	# shrink it slightly when it doesn't fit (sprites still render at exact screen pixels).
+	var mat := BattleField.field_size() + BattleField.BG_MARGIN * 2.0
+	var k := minf(1.0, minf((h - top_h - bottom_h - g) / mat.y, (w - 2 * 150.0 - 4 * g) / mat.x))
+	field.scale = Vector2(k, k)
+	var mat_size := mat * k
+	var mat_pos := Vector2(roundf((w - mat_size.x) / 2.0), top_h)
+	field.position = (mat_pos + BattleField.BG_MARGIN * k).round()
 	var top: Control = get_node("TopBar")
-	top.position = Vector2(12, 6)
-	top.size = Vector2(w - 24, 50)
-	var side_w := field.position.x - 20.0
-	_left_panel.position = Vector2(10, field.position.y)
-	_left_panel.size = Vector2(side_w, 200)
-	_right_panel.position = Vector2(field.position.x + fs.x + 10, field.position.y)
-	_right_panel.size = Vector2(side_w, 200)
-	var bottom_y := field.position.y + fs.y + 8.0
-	_bottom_panel.position = Vector2(10, bottom_y)
-	_bottom_panel.size = Vector2(w - 20, size.y - bottom_y - 6)
+	top.position = Vector2(g, 4)
+	top.size = Vector2(w - 2 * g, top_h - 8)
+	var side_w := mat_pos.x - 2 * g
+	_hero_cards[0].position = Vector2(g, top_h + 4)
+	_hero_cards[0].size = Vector2(side_w, 0)
+	_hero_cards[1].position = Vector2(mat_pos.x + mat_size.x + g, top_h + 4)
+	_hero_cards[1].size = Vector2(side_w, 0)
+	var bottom_y := mat_pos.y + mat_size.y + 6.0
+	var bh := h - bottom_y - g
+	_unit_card.position = Vector2(g, bottom_y)
+	_unit_card.size = Vector2(330, bh)
+	var act_w := _actions.get_combined_minimum_size().x
+	_actions.position = Vector2(w - g - act_w, bottom_y + 4)
+	_actions.size = Vector2(act_w, bh)
+	_preview_panel.position = Vector2(g * 2 + 330, bottom_y)
+	_preview_panel.size = Vector2(w - act_w - 330 - g * 4 - 4, bh)
 
 
 func _panel() -> PanelContainer:
 	return UiKit.panel()
 
 
-func _button(text: String, cb: Callable) -> Button:
+func _button(text: String, cb: Callable, icon_name := "") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(130, 30)
+	if icon_name != "" and ResourceLoader.exists("res://assets/icons/icon_%s.png" % icon_name):
+		b.icon = UiKit.icon_texture(icon_name, 18)
+	b.custom_minimum_size = Vector2(0, 34)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(cb)
 	return b

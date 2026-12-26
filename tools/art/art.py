@@ -222,6 +222,32 @@ def cut_out(im: Image.Image) -> Image.Image:
     return out
 
 
+def mat_cut(im: Image.Image, radius: int = 30) -> Image.Image:
+    """Crops a felt battle mat out of the wooden floor it was photographed on (each side: the first
+    line whose middle half differs from the outermost line) and rounds its corners with alpha, so it
+    lies on the game's own floor."""
+    import numpy as np
+    from PIL import ImageDraw, ImageFilter
+    a = np.asarray(im).astype(float)
+    H, W, _ = a.shape
+
+    def first(line, n):
+        ref = line(0).mean(0)
+        for k in range(n // 4):
+            if np.median(np.sqrt(((line(k) - ref) ** 2).sum(1))) > 38:
+                return k
+        return 0
+    l = first(lambda k: a[H // 4:3 * H // 4, k], W) + 3
+    r = W - first(lambda k: a[H // 4:3 * H // 4, W - 1 - k], W) - 3
+    t = first(lambda k: a[k, W // 4:3 * W // 4], H) + 3
+    b = H - first(lambda k: a[H - 1 - k, W // 4:3 * W // 4], H) - 3
+    out = im.crop((l, t, r, b)).convert("RGBA")
+    mask = Image.new("L", out.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((1, 1, out.width - 2, out.height - 2), radius, fill=255)
+    out.putalpha(mask.filter(ImageFilter.GaussianBlur(1.2)))
+    return out
+
+
 def process(ids: list) -> None:
     data = load_assets()
     if ids == ["all"]:
@@ -248,7 +274,7 @@ def process(ids: list) -> None:
             sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
             im = sq.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
         if kind == "battlefield":
-            im = im.convert("RGB").resize((1152, 816), Image.LANCZOS)
+            im = mat_cut(im.convert("RGB")).resize((1152, 816), Image.LANCZOS)
             aid = aid.removeprefix("bff_").removeprefix("bf_")
         out = ROOT / a.get("out_dir", OUT_DIRS.get(kind, "assets/misc")) / f"{aid}.png"
         out.parent.mkdir(parents=True, exist_ok=True)
