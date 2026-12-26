@@ -22,6 +22,9 @@ var _tilt := 0.0    # radians, leaning forward (attack) or falling over (death)
 
 
 func setup(p_stack: BattleStack, p_radius: float) -> void:
+	# Figures are drawn at ~30-40 % of their 256 px size: sample the mipmaps (generated on import,
+	# see [importer_defaults] in project.godot) or the downscale aliases into jagged pixels.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stack = p_stack
 	radius = p_radius
 	shown_count = stack.count
