@@ -3359,3 +3359,230 @@ I'll give the smoke test a separate exit code (2) for "browser stopped answering
 The smoke script points to `docs/DESIGN.md` for the hang, so I'll write what's known there:
 
 Release 0.2.0 built and passed on the first try. Checking that the web menu shows the new version:
+
+The menu shows v0.2.0. Regenerating the transcript so it includes this turn, then committing everything:
+
+Version 0.2.0 is built and committed. The full release script passed on its first try: tests, the Linux smoke test and both web smoke tests. The web main menu shows v0.2.0.
+
+**Release files:**
+- `build/release/heroes-of-slop-0.2.0-linux.tar.gz` (82 MB)
+- `build/release/heroes-of-slop-0.2.0-web.zip` (63 MB). Upload it as before. The engine files have new names, so browsers will load the fresh build.
+
+**Web hang (still open):** about 1 page load in 10 to 25, the browser tab stops responding. This could be the same freeze you once hit on the War Council.
+- **What I know:** once, it froze right as a battle was starting.
+- **What I ruled out:** Firefox showing on your desktop, the window resize, and the new hub music.
+- **What I couldn't do:** catch the cause. Firefox's sandbox blocks the process inspection I tried.
+- **What I did instead:** `release.sh` now retries the web test once if the tab stops responding and prints a warning when it does. Real engine errors still fail the release immediately.
+
+The details and next debugging steps are in `docs/DESIGN.md` under "Known issues". If the game ever freezes for you in the browser, tell me what you were doing at that moment.
+
+**Transcript:** `docs/CONVERSATION.md` has all your messages and my replies, oldest first. It leaves out my thinking, tool calls and system messages. Pasted logs show as code blocks, and messages you sent while I was working are marked.
+- **Updating it:** run `python3 tools/transcript.py`. I've added a note in CLAUDE.md so future sessions refresh and commit it after each chunk of work.
+- **Left out:** the very first session, which was only the Kagi setup command and contained your Kagi client ID.
+- **Missing turn:** it was regenerated before this reply, so it ends at your last message. The next run will add this answer.
+
+### 🧑 User
+<sub>2026-12-27 17:05 UTC</sub>
+
+great, I'm playtesting right now, I'll toss you what I find
+
+TODO:
+animation for walking round the map
+sprites for build in town screen
+random lines on top of some sprites on map (mage tower, sand mountains, ...)
+use mana icon for cost in spellbook
+how to see resources revenues ?
+
+### 🤖 Claude
+
+I'll go through the list. First, a map screenshot to see the stray lines and how the hero moves now:
+
+At this size I can't make out the stray lines, so I'll zoom in on the mage tower and the sand mountains:
+
+Nothing at this zoom. Lines along the top of a sprite are usually the texture's bottom edge bleeding in, so it depends on the zoom level or scale. Checking how the map draws its sprites:
+
+I'll give each scaled sprite a 1-pixel transparent border, so a wrap-around can only ever pick up transparent pixels. First, every caller of the scaling function:
+
+Battle tokens are separate nodes with repeat off, so only the map is affected. Adding the border option and using it in `ToyDraw`:
+
+The tests pass. To check the effect on screen, I'll render the same map before and after the change and compare the pixels:
+
+No difference at all: at the default zoom, sprites land on whole pixels, so the bug can't show there. You probably saw it at another zoom level or mid-scroll. Checking what zoom options the map has:
+
+The dev battle always gives the first turn to the enemy, so the `--spellbook` option can't open it here. I'll check the spellbook from the existing UI tests instead:
+
+The spellbook now shows a mana drop and the cost next to each spell. Next, your question about resource income. Checking where the game shows it now:
+
+Now the top bar. `ResourceBar` gets optional per-resource "+N" amounts with a tooltip each, and the map screen fills them in:
+
+Tests: the income parts add up to what end of day really pays, owned mines show up as sources, and the top bar shows the "+N":
+
+All 185 tests pass, including the replay tests, so the end-of-day refactor didn't change any outcome. Checking the top bar:
+
+The error came from starting the map screen bare, without the game around it. I'll load the real game scene instead and change the run once it's up:
+
+Confirmed: it does run into the ribbon. I'll stack the "+N" under the amount instead of beside it. The top bar is tall enough, and each resource stays as wide as it was:
+
+It fits, even with a five-digit gold amount and income on all five resources. Running the tests again, then cleaning up:
+
+All pass. Committing these three fixes before the two bigger items:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:10 UTC</sub>
+
+We also need some kind of guidebook, explain vocabulary like power and attack
+Also give a quick resume of what you've done when you're done
+
+### 🤖 Claude
+
+Next, a visual check: a still of the hero in mid-hop and leaning, next to one of it standing:
+
+It works: on the right the toy is off the ground and leaning into the step, and its shadow stays on the felt. Next, the town screen as it is now:
+
+Dwellings show their unit, but Town Hall, City Hall, Well, Citadel and Marketplace have no picture. They need new toy-style sprites. Checking how the art tool generates them:
+
+I'll generate the five missing buildings with the art tool, using the same prompt structure as the existing map toys. Looking at one of those entries and the building list:
+
+$3.57 of the $5 art budget has been used. Five buildings at 3 candidates each costs about $0.15. Adding the prompts and generating:
+
+The only side effect is that "é" was written as a plain character instead of the `\u00e9` escape the file uses. I'll rewrite it with escapes so the diff shows only the new entries:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:12 UTC</sub>
+
+I'm not happy with the road design, it doesn't fit the style, do something better
+
+### 🤖 Claude
+
+Noted: I'll redo the road after the guidebook. First, the tests for the hop, then a commit:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:13 UTC</sub>
+
+a nice themed cursor would be cool too
+
+### 🤖 Claude
+
+Noted: a themed cursor goes on the list. The road now curves and is stitched, but the colour came out too orange. Zooming in:
+
+It now looks handmade, like the rest of the mat. Next, tests for how road tiles are grouped into chains: a straight road, a T-junction, a loop and a lone tile.
+
+All 186 pass. Committing the road:
+
+Next, the guidebook. Every explanation has to match the actual rules, so first I'll gather the facts from the code and data: damage formula, what each hero stat does, mana, growth and so on.
+
+Now the map-side rules: movement costs, sight, the Warlord, retreat, Renown and the danger tags:
+
+That's enough to write an accurate guide. Next, the icons I can use and how an existing dialog (Settings) is built, so the guide works the same way with mouse, keyboard and gamepad:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:16 UTC</sub>
+
+we should display the walk/fire range of ennemy when hovering it in combat
+
+### 🤖 Claude
+
+Now the Guide dialog, built like the Settings one: section buttons on the left, entries on the right (icon, term, explanation) in a scrolling list. Esc / B closes it.
+
+Now the entry points: a Guide button next to Settings at the War Council, a Guide entry in the map's pause menu, and a key in battle. Looking at those spots:
+
+Two more things. The War Council needs F1 too. And in battle, keys like W or D shouldn't act behind the open guide, so the battle screen will ignore input while a dialog is open:
+
+A StringName-versus-String comparison, a known quirk of the test helper. Wrapping it in `str()`:
+
+Everything passes. Screenshot of the guide, opened from the map with F1:
+
+Readable now. Updating CLAUDE.md and committing:
+
+Next, the enemy's range when you hover it in battle. Checking what the battle logic already offers (reachable hexes) and how the field draws highlights:
+
+The card already lists shots, so it'll say "shoots anywhere (8/12)" instead. Now the range drawing:
+
+Simplifying one bit: the player is always side 0, so the colour test doesn't need the AI-turn check. Then a UI test: hovering the enemy fills its reach, hovering the acting stack shows nothing extra.
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:20 UTC</sub>
+
+And I think we should display the last used spells (or a default list if no spell has been cast) on the hero card in combat
+
+### 🤖 Claude
+
+All 191 pass. Screenshot of hovering a goblin in battle:
+
+The spell button's enabled state is updated in one place each turn; the quick buttons will be updated there too. Looking at it:
+
+That should use the spell being described (`id`), not the one being aimed:
+
+The firebolt button is greyed out on our turn. Probably the turn-start refresh runs before or without updating the quick buttons. Checking what's called when:
+
+In the real game, a turn start always refreshes the HUD right after setting up the turn. The test helper skips that step, so it isn't a game bug. I'll make the test do what the game does:
+
+One safety tweak: new quick buttons start greyed out and only light up on the next HUD refresh. Otherwise a button rebuilt just after a cast could look castable for a moment. Then a screenshot:
+
+The full name fits now. The buttons are still grey in this shot, and so is the Spells button, so it still isn't our turn. The UI test covers the enabled case on our turn. Full test run and commit:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:24 UTC</sub>
+
+the AI in combat does weird thing, like standing or moving too little and in the wrong direction, you can look at my last combats, I'm playing in debug
+
+### 🤖 Claude
+
+The cursor is set; screenshots don't capture the OS pointer, so you'll see it next time you launch. Now your recent battles:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:25 UTC</sub>
+
+in town screen, resources don't update until I switch tabs
+
+### 🤖 Claude
+
+Cleaned up. Committing the cursor and the archive fix, then the town screen bug you just reported:
+
+I'm fixing the town screen's resource bar so it updates right after you trade or recruit. Next I'll look into the battle AI using your current run's journal.
+
+`values` holds what is shown. Adding test checks:
+
+I'm adding moves, waits and defends to the replay printout, so I can watch what the AI did turn by turn in your fights.
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:28 UTC</sub>
+
+the circle under the current unit in combat should be more visible
+
+### 🤖 Claude
+
+Got it. The current unit's circle is next on my list, right after the AI fix. First, a copy of the old AI so I can test new against old:
+
+Harness works (no change yet, so all equal). Now the AI change:
+
+The new AI loses nothing to the old one. Against your wolves fight it's a bit stronger (as B: 45% → 35% for its opponent), and the harpy fight ends in 6 rounds instead of 9. A few even matchups:
+
+The mixed-army case is within noise (60 vs 62, and 70 vs 62 at n=60). Adding tests for the new rules:
+
+Full suite, plus a bot campaign check (both sides of every bot battle use this AI):
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 17:31 UTC</sub>
+
+battle end screen should display the unit lost vertically for more visibility
+
+### 🤖 Claude
+
+The old AI's bot baseline is still running, and my changes are stashed until it finishes, so I'll wait before editing anything. Then the end screen and the unit circle.
+
+Bot baseline: the old AI won 13/40 runs and the new one 7/40. That could be noise, or the AI could be harder now. I'm running more games to tell which:
+
+That's a real drop (13% vs about 32%), so the more aggressive AI makes runs much harder. I'll isolate which change does it. First, the direction fix alone with the old caution:
+
+Even the direction fix alone gives 19%, so I'm re-checking the old baseline with more runs:
+
+Now the circle under the current unit:
+
+That shot caught an enemy mid-attack. Taking one on a player turn:
+
+The ink-edged gold ring and glow now stand out under the acting unit. Committing, then the end screen:
+
+The end screen now lists losses as a column per side, one unit per row. I'm running the tests and taking a screenshot to check it.
+
+That reads well. Full suite, commit, and the transcript refresh:
