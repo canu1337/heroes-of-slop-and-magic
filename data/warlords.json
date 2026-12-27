@@ -1,0 +1,41 @@
+{
+  "_doc": "The Warlord (final boss). Each run picks one archetype (seeded) and a name from its list. In the fortress battle the Warlord stands on the field as a unit (units.json warlord_<id>): killing the Warlord wins. Stats scale with the army (MapGenerator.warlord_boss: hp = hp_share x the army's HP, damage = dmg_share x its damage per round, value = the army's). Every `every` rounds from round `first` the Warlord uses the ability (a free spell at `power`, announced a round ahead); below half health the Warlord enrages once (+attack, +speed, ability every `enraged_every` rounds). `spells` = the Warlord hero's spellbook.",
+  "hp_share": 0.3,
+  "dmg_share": 0.07,
+  "power": 4,
+  "enrage": {"attack": 4, "speed": 2},
+  "abilities": {
+    "war_cry": {"name": "War Cry", "kind": "buff_all", "spell": "bless",
+      "desc": "all the Warlord's troops strike with full force (Bless) for a few rounds"},
+    "firestorm": {"name": "Firestorm", "kind": "cast", "spell": "fireball",
+      "desc": "a free Fireball where it hurts you most"},
+    "raise_fallen": {"name": "Raise the Fallen", "kind": "cast_best", "spells": ["raise_dead", "animate_dead"],
+      "desc": "brings back the Warlord's fallen, or yours as skeletons"},
+    "call_pack": {"name": "Call the Pack", "kind": "cast", "spell": "spirit_wolves",
+      "desc": "spirit wolves join the Warlord"}
+  },
+  "archetypes": {
+    "tyrant": {"title": "Tyrant", "unit": "warlord_tyrant", "ability": "war_cry", "first": 2, "every": 3, "enraged_every": 2,
+      "spells": ["stoneskin", "slow", "chain_lightning"],
+      "names": ["Gorvak the Iron Tyrant", "Malgrim the Unbowed", "Krassus Ironcrown"],
+      "blurb": "A brute in black iron whose war cry makes every soldier fight harder."},
+    "pyromancer": {"title": "Pyromancer", "unit": "warlord_pyromancer", "ability": "firestorm", "first": 2, "every": 2, "enraged_every": 1,
+      "spells": ["firebolt", "fireball", "chain_lightning"],
+      "names": ["Ashara the Ember Queen", "Vorlath the Burning", "Cindral Flamecrown"],
+      "blurb": "A sorcerer of fire. Spread out, or burn together."},
+    "necromancer": {"title": "Necromancer", "unit": "warlord_necromancer", "ability": "raise_fallen", "first": 3, "every": 3, "enraged_every": 2,
+      "spells": ["life_drain", "weakness", "raise_dead"],
+      "names": ["Morgra the Bone Queen", "Sethis the Pale", "Varn Gravecaller"],
+      "blurb": "A lich. Near a lich the dead don't stay down: strike fast."},
+    "beastmaster": {"title": "Beastmaster", "unit": "warlord_beastmaster", "ability": "call_pack", "first": 2, "every": 3, "enraged_every": 2,
+      "spells": ["haste", "spirit_wolves", "slow"],
+      "names": ["Grimmok the Packlord", "Ulvra Wolfmother", "Tharn Bonehorn"],
+      "blurb": "A savage chieftain whose pack keeps growing for as long as the chieftain lives."}
+  },
+  "taunts": [
+    "{name} gathers a host in the fortress.",
+    "Word from the fortress: {name} laughs at your little army.",
+    "The fortress banners are raised. The march is near.",
+    "{name} is coming."
+  ]
+}

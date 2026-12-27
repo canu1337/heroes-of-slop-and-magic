@@ -42,6 +42,10 @@ var spell_discount: Array[int] = [0, 0]
 var school_power: Array = [{}, {}]
 var _cast_round: Array[int] = [-1, -1]
 var events: Array[Dictionary] = []
+## The Warlord on the field (hero dict "boss", see Warlords / MapGenerator.warlord_boss), or null.
+var boss: BattleStack = null
+var boss_info: Dictionary = {}
+var boss_next := -1  # round of the next ability
 
 var _queue: Array[BattleStack] = []
 var _wait_queue: Array[BattleStack] = []
@@ -79,7 +83,12 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 				s.defense_bonus = int(hero.get("defense", 0))
 				s.speed_bonus = int(hero.get("unit_speed", 0))
 			stacks.append(s)
-	_place_obstacles(rng.randi_range(2, 6) if obstacle_count < 0 else obstacle_count)
+		if hero != null and hero.get("boss") is Dictionary and not (hero["boss"] as Dictionary).is_empty():
+			_add_boss(side, hero["boss"], hero)
+	if boss != null and bool(boss_info.get("walls", false)):
+		_fortress_walls()
+	else:
+		_place_obstacles(rng.randi_range(2, 6) if obstacle_count < 0 else obstacle_count)
 	_check_winner()
 	if winner < 0:
 		_start_round()
@@ -465,6 +474,7 @@ func _start_round() -> void:
 			return a.side == first_side
 		return a.slot < b.slot)
 	events.append({"type": "round", "round": round_num})
+	_boss_round()
 
 
 func _next_turn() -> void:
@@ -494,6 +504,13 @@ func _next_turn() -> void:
 
 
 func _check_winner() -> void:
+	if boss != null and winner < 0:
+		if not boss.is_alive():
+			events.append({"type": "boss_down", "stack": boss.id})
+			_finish(1 - boss.side)
+			return
+		if not boss.enraged and boss.total_hp() * 2 < boss.type.hp:
+			_enrage()
 	var alive0 := not living(0).is_empty()
 	var alive1 := not living(1).is_empty()
 	if not alive0:
@@ -550,12 +567,17 @@ func spell_cost(side: int, id: String) -> int:
 
 ## Valid target hexes for a spell right now ([] = can't cast). Untargeted spells: [(-1, -1)].
 func spell_targets(side: int, id: String) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
 	if not can_cast(side) or not spells[side].has(id) or not Spells.has(id):
-		return out
-	var sp := Spells.get_def(id)
+		return []
 	if mana[side] < spell_cost(side, id):
-		return out
+		return []
+	return targets_for(side, id)
+
+
+## Where a spell could land for `side`, ignoring mana and turns (the Warlord's abilities use it).
+func targets_for(side: int, id: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var sp := Spells.get_def(id)
 	match sp["target"]:
 		"enemy":
 			for st in living(1 - side):
@@ -618,12 +640,17 @@ func spell_affected(side: int, id: String, target: Vector2i) -> Array[BattleStac
 
 
 func _cast(side: int, id: String, target: Vector2i) -> void:
-	var sp := Spells.get_def(id)
 	var power := spell_power(side, id)
 	var amount := Spells.amount(id, power)
 	mana[side] -= spell_cost(side, id)
 	_cast_round[side] = round_num
 	events.append({"type": "cast", "side": side, "spell": id, "target": target, "mana": mana[side]})
+	_spell_effect(side, id, target, power, amount)
+
+
+## What a spell does (shared by hero casts and the Warlord's free abilities).
+func _spell_effect(side: int, id: String, target: Vector2i, power: int, amount: int) -> void:
+	var sp := Spells.get_def(id)
 	match sp["effect"]:
 		"damage":
 			for st in spell_affected(side, id, target):
@@ -717,3 +744,106 @@ func _free_near(p: Vector2i) -> Vector2i:
 					best_d = d
 					best = q
 	return best
+
+
+# --- The Warlord (boss) ----------------------------------------------------------
+
+## Field positions of the fortress walls (column 7, gates at rows 2, 4 and 6).
+const FORTRESS_WALLS: Array[Vector2i] = [Vector2i(7, 0), Vector2i(7, 1), Vector2i(7, 3), Vector2i(7, 5),
+	Vector2i(7, 7), Vector2i(7, 8)]
+const BOSS_POS := Vector2i(COLS - 1, 5)
+
+
+func _add_boss(side: int, info: Dictionary, hero: Dictionary) -> void:
+	var arch := Warlords.archetype(str(info.get("archetype", "")))
+	if arch.is_empty():
+		return
+	boss_info = info.duplicate(true)
+	# His own unit type: the archetype's figure with the stats the map generator scaled to his army.
+	var base := UnitDB.get_type(arch["unit"])
+	var t := UnitType.new()
+	for prop in ["id", "faction", "voice", "tier", "attack", "defense", "dmg_min", "dmg_max", "hp", "speed",
+			"shots", "growth", "cost", "abilities", "value"]:
+		t.set(prop, base.get(prop))
+	t.name = str(info.get("name", base.name))
+	t.hp = maxi(1, int(info.get("hp", base.hp)))
+	t.dmg_min = maxi(1, int(info.get("dmg_min", base.dmg_min)))
+	t.dmg_max = maxi(t.dmg_min, int(info.get("dmg_max", base.dmg_max)))
+	t.value = maxi(1, int(info.get("value", base.value)))
+	var st := BattleStack.new(t, 1, side, ARMY_SLOTS + 50)
+	st.id = stacks.size()
+	st.summoned = true
+	st.boss = true
+	st.pos = BOSS_POS if side == 1 else Vector2i(0, 5)
+	st.attack_bonus = int(hero.get("attack", 0))
+	st.defense_bonus = int(hero.get("defense", 0))
+	stacks.append(st)
+	boss = st
+	boss_next = int(arch["first"])
+
+
+func _fortress_walls() -> void:
+	obstacles.clear()
+	for p in FORTRESS_WALLS:
+		obstacles[p] = true
+
+
+func boss_archetype() -> Dictionary:
+	return Warlords.archetype(str(boss_info.get("archetype", ""))) if boss != null else {}
+
+
+func boss_ability() -> Dictionary:
+	var a := boss_archetype()
+	return Warlords.ability(a["ability"]) if not a.is_empty() else {}
+
+
+## At each round start: use the ability when due, and announce it a round ahead.
+func _boss_round() -> void:
+	if boss == null or not boss.is_alive() or winner >= 0:
+		return
+	var arch := boss_archetype()
+	if round_num >= boss_next:
+		_boss_use(arch["ability"])
+		boss_next = round_num + int(arch["enraged_every"] if boss.enraged else arch["every"])
+		_check_winner()
+	if winner < 0 and boss_next == round_num + 1:
+		events.append({"type": "boss_warn", "stack": boss.id, "ability": arch["ability"], "round": boss_next})
+
+
+func _boss_use(ability_id: String) -> void:
+	var ab := Warlords.ability(ability_id)
+	var side := boss.side
+	var power := int(boss_info.get("power", Warlords.data()["power"]))
+	match ab["kind"]:
+		"buff_all":
+			events.append({"type": "boss_ability", "stack": boss.id, "ability": ability_id, "spell": ab["spell"]})
+			for st in living(side):
+				st.effects[ab["spell"]] = Spells.rounds(power)
+				events.append({"type": "buff", "stack": st.id, "spell": ab["spell"], "rounds": st.effects[ab["spell"]]})
+		"cast", "cast_best":
+			var ids: Array = ab["spells"] if ab.has("spells") else [ab["spell"]]
+			var best_id := ""
+			var best_t := Vector2i(-1, -1)
+			var best_v := 0.0
+			for id: String in ids:
+				for t in targets_for(side, id):
+					var v := BattleAI.spell_value(self, side, id, t, power)
+					if v > best_v:
+						best_v = v
+						best_id = id
+						best_t = t
+			if best_id == "":
+				return  # nothing worth it (no corpse, nobody hurt)
+			events.append({"type": "boss_ability", "stack": boss.id, "ability": ability_id, "spell": best_id, "target": best_t})
+			_spell_effect(side, best_id, best_t, power, Spells.amount(best_id, power))
+
+
+## Below half health, once: stronger, faster, and the ability comes sooner.
+func _enrage() -> void:
+	boss.enraged = true
+	var e: Dictionary = Warlords.data()["enrage"]
+	boss.attack_bonus += int(e["attack"])
+	boss.speed_bonus += int(e["speed"])
+	var arch := boss_archetype()
+	boss_next = mini(boss_next, round_num + int(arch["enraged_every"]))
+	events.append({"type": "boss_enrage", "stack": boss.id})

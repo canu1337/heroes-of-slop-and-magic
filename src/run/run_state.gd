@@ -461,6 +461,10 @@ func _start_encounter(kind: String, o: MapObject) -> void:
 	else:
 		enemy_army = o.data["army"]
 		enemy_hero = o.data["hero"]
+	if enemy_hero != null and enemy_hero.has("boss"):
+		# The Warlord fights in person; behind the fortress walls when assaulted there.
+		enemy_hero = enemy_hero.duplicate(true)
+		enemy_hero["boss"]["walls"] = kind == "fortress"
 	var relic := warlord_relic() if o.kind == "fortress" else ""
 	if relic != "" and enemy_hero != null:
 		enemy_hero = Artifacts.apply_to_battle_hero(enemy_hero, relic)
@@ -468,6 +472,14 @@ func _start_encounter(kind: String, o: MapObject) -> void:
 			enemy_hero.erase("mana")  # starts full with the extra knowledge
 	pending = {"kind": kind, "object_id": o.id, "army": enemy_army, "hero": enemy_hero, "relic": relic}
 	events.append({"type": "encounter", "kind": kind, "object": o.id})
+
+
+## Who the Warlord is this run (archetype, name and boss stats; {} on runs made before bosses).
+func warlord() -> Dictionary:
+	var f: MapObject = map.objects.get(fortress_id) if map != null else null
+	if f == null or not (f.data.get("hero") is Dictionary):
+		return {}
+	return f.data["hero"].get("boss", {})
 
 
 ## The relic the Warlord will carry into the final battle: any relic still lying on the map
@@ -511,6 +523,8 @@ func _battle_request() -> Dictionary:
 
 ## Terrain name ("grass", "swamp", ...) under the encounter, for the battlefield's look.
 func _battle_terrain() -> String:
+	if pending.get("kind", "") == "fortress":
+		return "fortress"
 	var o: MapObject = map.objects.get(pending.get("object_id", -1))
 	var p: Vector2i = o.pos if o != null else hero.pos
 	if not map.in_bounds(p):

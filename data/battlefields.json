@@ -1,5 +1,5 @@
 {
-  "_doc": "Battle terrain art: background = assets/battlefields/<terrain>.png; obstacles drawn as toy props (assets/objects/<id>.png). size = prop height in hex radii (trees tall, rocks low). reach = optional colour of the reachable-hex highlight on that terrain (default Palette.REACH).",
+  "_doc": "Battle terrain art: background = assets/battlefields/<terrain>.png; obstacles drawn as toy props (assets/objects/<id>.png). size = prop height in hex radii (trees tall, rocks low). reach = optional colour of the reachable-hex highlight on that terrain (default Palette.REACH). fixed = terrain -> {\"x,y\": prop} for set layouts (the fortress walls, Battle.FORTRESS_WALLS).",
   "props": {
     "prop_oak": 2.1,
     "prop_pine": 2.2,
@@ -14,7 +14,9 @@
     "prop_mushrooms": 1.6,
     "prop_mossrock": 1.35,
     "prop_snowpine": 2.1,
-    "prop_icerock": 1.45
+    "prop_icerock": 1.45,
+    "prop_fort_wall": 1.5,
+    "prop_fort_tower": 2.1
   },
   "terrains": {
     "grass": [
@@ -43,9 +45,24 @@
       "prop_snowpine",
       "prop_icerock",
       "prop_boulder"
+    ],
+    "fortress": [
+      "prop_fort_wall",
+      "prop_fort_tower"
     ]
   },
   "reach": {
-    "snow": "#2f5fa84a"
+    "snow": "#2f5fa84a",
+    "fortress": "#2f5fa84a"
+  },
+  "fixed": {
+    "fortress": {
+      "7,0": "prop_fort_wall",
+      "7,1": "prop_fort_tower",
+      "7,3": "prop_fort_wall",
+      "7,5": "prop_fort_wall",
+      "7,7": "prop_fort_tower",
+      "7,8": "prop_fort_wall"
+    }
   }
 }

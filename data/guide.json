@@ -4,7 +4,8 @@
     {
       "title": "The run",
       "entries": [
-        {"term": "Goal", "icon": "threat", "text": "Defeat the Warlord in his fortress at the far side of the map. You can attack whenever you feel ready; when the time runs out, he marches on your hero and the final battle happens anyway."},
+        {"term": "Goal", "icon": "threat", "text": "Defeat the Warlord in the fortress at the far side of the map. You can attack whenever you feel ready; when the time runs out, the Warlord marches on your hero and the final battle happens anyway."},
+        {"term": "The Warlord", "icon": "threat", "text": "Each run has its own Warlord: a Tyrant (War Cry blesses the whole army), a Pyromancer (free Fireballs), a Necromancer (raises the fallen) or a Beastmaster (calls spirit wolves). The Warlord fights in person behind the fortress walls, uses that power every few rounds (announced a round ahead) and enrages below half health. Kill the Warlord and the battle is won: the army flees. Hover the fortress on the map to see who waits there."},
         {"term": "Days and weeks", "icon": "day", "text": "A run lasts 3 weeks (21 days). Each day your hero gets fresh movement and your town pays its income. Day 1 of every week, creatures are born in your dwellings and the monsters on the map grow."},
         {"term": "Losing", "icon": "retreat", "text": "Losing any battle ends the run. Retreating from a battle keeps your hero but loses the whole army: the hero goes back to town and loses 2 days."},
         {"term": "Renown", "icon": "xp", "text": "What a run earns you, won or lost: resources gathered, enemies defeated, the Warlord, days left on the clock, and 1 for every 500 gold worth of resources still in your treasury. Spend it at the War Council on upgrades and unlocks. Higher difficulty pays more."}

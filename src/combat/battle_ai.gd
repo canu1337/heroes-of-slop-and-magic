@@ -36,6 +36,8 @@ static func _score(b: Battle, s: BattleStack, a: Dictionary) -> float:
 		Battle.Act.SHOOT:
 			return _attack_value(b, s, b.stacks[a["target"]], true)
 		Battle.Act.MELEE:
+			if _boss_holds(b, s) and a["dest"] != s.pos:
+				return -1000.0
 			var t: BattleStack = b.stacks[a["target"]]
 			var v := _attack_value(b, s, t, false)
 			if t.can_retaliate() and not s.type.has("no_retaliation"):
@@ -48,6 +50,8 @@ static func _score(b: Battle, s: BattleStack, a: Dictionary) -> float:
 			v -= _free_strike_value(b, s, a["dest"])
 			return maxf(v, 0.1)
 		Battle.Act.MOVE:
+			if _boss_holds(b, s):
+				return -1000.0  # the Warlord holds the back line (attacking from there is still fine)
 			return _position_score(b, s, a["dest"], 1.0) - _free_strike_value(b, s, a["dest"])
 		Battle.Act.WAIT:
 			# Waiting lets the enemy come to us, so we strike first next.
@@ -107,6 +111,15 @@ static func _position_score(b: Battle, s: BattleStack, pos: Vector2i, threat_mul
 	var spread := sum / weight if weight > 0.0 else 0.0
 	var approach := 0.0 if shooting else -0.01 * (0.5 * nearest + 0.5 * spread)
 	return approach - threat_mult * caution(b, s.side) * threat_at(b, s, pos)
+
+
+## The Warlord stays behind the walls until enraged or round BOSS_JOINS: walking out alone got
+## the fight over in two rounds.
+const BOSS_JOINS := 4
+
+
+static func _boss_holds(b: Battle, s: BattleStack) -> bool:
+	return s.boss and not s.enraged and b.round_num < BOSS_JOINS
 
 
 ## How much a side cares about being hit first (0 = charge, 1 = careful).
@@ -177,9 +190,10 @@ static func choose_cast(b: Battle) -> Dictionary:
 
 
 ## Rough gold value of casting `id` at `target` for `side`.
-static func spell_value(b: Battle, side: int, id: String, target: Vector2i) -> float:
+static func spell_value(b: Battle, side: int, id: String, target: Vector2i, power := -1) -> float:
 	var sp := Spells.get_def(id)
-	var power := b.spell_power(side, id)
+	if power < 0:
+		power = b.spell_power(side, id)
 	var amount := float(Spells.amount(id, power))
 	var rounds := float(Spells.rounds(power))
 	var v := 0.0

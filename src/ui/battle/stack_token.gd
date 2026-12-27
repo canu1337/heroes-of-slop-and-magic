@@ -91,6 +91,12 @@ func _draw() -> void:
 
 	_draw_figure(o, side_col, dark)
 
+	if stack.boss:
+		# The Warlord: no count, a gold ring (the boss bar above the field shows the health).
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.74, radius * 0.31), Color(Palette.INK, 0.7), 5.0)
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.74, radius * 0.31), Color("#f3c54a"), 2.5)
+		_draw_effects()
+		return
 	# Count badge: a stitched tag in the side's colour (same piece as the turn-order cards).
 	var font := UiTheme.font(650)
 	var txt := str(shown_count)
@@ -101,7 +107,13 @@ func _draw() -> void:
 		_tags = [UiTheme.box("tag_navy", 5, 0, Vector4.ZERO), UiTheme.box("tag_red", 5, 0, Vector4.ZERO)]
 	draw_style_box(_tags[stack.side], badge)
 	draw_string(font, badge.position + Vector2(0, 14.5), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Palette.CREAM)
-	# Spell effects: one school icon each, on a small cardboard token. Summons get a halo.
+	_draw_effects()
+	if stack.summoned:
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.72, radius * 0.31), Color(Palette.SPELL, 0.8), 1.5)
+
+
+## Spell effects: one school icon each, on a small cardboard token.
+func _draw_effects() -> void:
 	var x := -radius * 0.55
 	for id in stack.effects:
 		var sp := Spells.get_def(id)
@@ -111,8 +123,6 @@ func _draw() -> void:
 		if ic != null:
 			draw_texture(ic, at - Vector2(6, 6))
 		x += 18.0
-	if stack.summoned:
-		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.72, radius * 0.31), Color(Palette.SPELL, 0.8), 1.5)
 
 
 func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
@@ -121,6 +131,8 @@ func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:
 		_draw_placeholder(o, col, dark)
 		return
 	var size := UnitSprites.figure_size(tex, stack.type.tier, radius * 1.75, radius * 2.3)
+	if stack.boss:
+		size *= 1.45  # the Warlord towers over the troops
 	var f := facing()
 	# Feet in the front half of the team disc (seen from slightly above), on a small contact shadow.
 	var feet := o + Vector2(0, FOOT_Y + radius * 0.2 * 0.5)

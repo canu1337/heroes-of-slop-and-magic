@@ -9,7 +9,8 @@
     "summon_spirit": "Cast in translucent pale cyan plastic, slightly see-through, unpainted, faint inner glow.",
     "summon_fire": "Cast in translucent orange-red plastic, slightly see-through, unpainted, yellow tips.",
     "summon_earth": "Painted as grey and brown stone with glowing orange cracks.",
-    "summon_bone": "Painted bone-white bones with rusty brown weapons."
+    "summon_bone": "Painted bone-white bones with rusty brown weapons.",
+    "warlord": "Villain colors: blackened iron and dark steel, deep blood-red cloth and capes, tarnished gold trim; pale or grey skin; menacing, regal."
   },
   "assets": {
     "style_anchor": {
@@ -392,37 +393,37 @@
       "kind": "misc",
       "size": "2048x2048",
       "no_style": true,
-      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing soft green grass meadow: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing soft green grass meadow: colored craft felt with visible fine fibers, a few small sewn felt appliqué details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
     "tex2_felt_dirt": {
       "kind": "misc",
       "size": "2048x2048",
       "no_style": true,
-      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing trampled brown earth with tiny pebbles: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing trampled brown earth with tiny pebbles: colored craft felt with visible fine fibers, a few small sewn felt appliqué details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
     "tex2_felt_sand": {
       "kind": "misc",
       "size": "2048x2048",
       "no_style": true,
-      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing golden desert sand with faint ripples: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing golden desert sand with faint ripples: colored craft felt with visible fine fibers, a few small sewn felt appliqué details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
     "tex2_felt_swamp": {
       "kind": "misc",
       "size": "2048x2048",
       "no_style": true,
-      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing murky olive swamp mud with small greenish puddles and reed tufts: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing murky olive swamp mud with small greenish puddles and reed tufts: colored craft felt with visible fine fibers, a few small sewn felt appliqué details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
     "tex2_felt_snow": {
       "kind": "misc",
       "size": "2048x2048",
       "no_style": true,
-      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing white snow with soft blue shading: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing white snow with soft blue shading: colored craft felt with visible fine fibers, a few small sewn felt appliqué details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
     "tex2_felt_water": {
       "kind": "misc",
       "size": "2048x2048",
       "no_style": true,
-      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing blue water with gentle wave patterns: colored craft felt with visible fine fibers, a few small sewn felt appliqu\u00e9 details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
+      "prompt": "Large seamless tileable texture covering a wide area, with many small evenly scattered details at a small scale, seen from directly above, of soft felt fabric representing blue water with gentle wave patterns: colored craft felt with visible fine fibers, a few small sewn felt appliqué details and stitches, handmade playroom look, warm soft light. Uniform, fills the whole frame edge to edge, no border, no objects, no text."
     },
     "bff_grass": {
       "kind": "battlefield",
@@ -915,6 +916,62 @@
       "height": 256,
       "color": "mire",
       "prompt": "a toy swamp caravan: a ramshackle cart with a patched hide cover and crooked wheels, pulled by a big green toad, sacks, jars and a bone charm hanging from it"
+    },
+    "warlord_tyrant": {
+      "kind": "unit",
+      "color": "warlord",
+      "prompt": "A huge armored warlord king, the final boss: massive spiked black plate armor, a horned iron crown, a long tattered red cape, wielding an enormous two-handed war axe, glaring."
+    },
+    "warlord_pyromancer": {
+      "kind": "unit",
+      "color": "warlord",
+      "prompt": "A sinister warlord sorcerer, the final boss: tall horned black-and-red robes with gold trim, a crown of iron spikes, holding a staff topped with a burning ball of molded orange flame, flames swirling in the other hand."
+    },
+    "warlord_necromancer": {
+      "kind": "unit",
+      "color": "warlord",
+      "prompt": "A gaunt undead warlord lich, the final boss: skull face with glowing green eyes, a tall bone crown, tattered dark red robes over black armor, holding a scythe-staff topped with a skull, wisps of green soul-fire."
+    },
+    "warlord_beastmaster": {
+      "kind": "unit",
+      "color": "warlord",
+      "prompt": "A savage warlord beastmaster, the final boss: a hulking barbarian chieftain in black iron armor and a wolf-pelt cloak with the wolf head as a hood, holding a spiked whip and a heavy iron club, a bone horn on his belt."
+    },
+    "prop_fort_wall": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy castle wall section: a short straight grey stone wall with crenellated battlements, chunky blocks, a few moss stains",
+      "height": 256
+    },
+    "prop_fort_tower": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy castle tower: a round grey stone tower with crenellations, an arrow slit and a small dark red banner on top",
+      "height": 256
+    },
+    "bff_fortress": {
+      "kind": "battlefield",
+      "size": "1536x1088",
+      "no_style": true,
+      "prompt": "A child's bedroom floor used as a battlefield for toys: a handmade play mat sewn from soft colored craft felt, showing a castle courtyard: grey stone-flagstone pattern sewn from grey and slate felt patches, a dark red felt carpet strip across the middle , made only of flat ground patterns sewn from felt (colour patches of the same ground in lighter and darker shades, a path), visible felt fibers and running stitches, a stitched hem around the mat's edge; warm wooden floorboards visible around the mat, afternoon window light. Seen from directly above (top-down), the mat perfectly straight and axis-aligned, filling most of the frame. Warm soft cinematic lighting like a high-end 3D animated feature film. Calm, slightly muted, low-contrast colors so toy figures placed on it stand out. Completely flat and empty: no trees, no bushes, no rocks, no pebbles, no logs, no reeds, no flowers, no water, no puddles, no ponds, no blue, nothing standing up, no raised objects, no grid, no hexagons, no figures, no toys, no game pieces, no objects, no text."
+    },
+    "map_portal": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy magic portal: a ring-shaped standing stone arch on a small round stone base, filled with a swirling glowing blue-violet vortex of translucent plastic",
+      "height": 256
+    },
+    "map_oasis": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy desert oasis: a small round pool of glossy blue water ringed with sandstone pebbles, two short palm trees leaning over it",
+      "height": 256
+    },
+    "map_observatory": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy stone observatory tower: a short round stone tower with a copper dome roof and a big brass telescope pointing at the sky",
+      "height": 256
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

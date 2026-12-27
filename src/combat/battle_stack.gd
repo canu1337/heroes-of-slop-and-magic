@@ -24,6 +24,9 @@ var effects: Dictionary = {}
 var summoned := false
 ## A dead stack whose corpse was animated (can't be animated twice).
 var animated := false
+## The Warlord in person (one figure; killing it wins the battle). Also `summoned` (not in the army).
+var boss := false
+var enraged := false
 
 
 func _init(p_type: UnitType, p_count: int, p_side: int, p_slot: int) -> void:

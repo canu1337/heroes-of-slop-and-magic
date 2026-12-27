@@ -59,6 +59,11 @@ var _spell_rows: VBoxContainer
 var field: BattleField
 var _top_bar: HBoxContainer
 var _round_label: Label
+## The Warlord's card (under the enemy hero card), only in boss battles.
+var _boss_panel: PanelContainer
+var _boss_name: Label
+var _boss_hp: StatBar
+var _boss_next: Label
 var _hero_cards: Array[BattleHeroCard] = []
 var _unit_card: UnitCard
 var _preview_label: Label
@@ -325,6 +330,31 @@ func _play_event(e: Dictionary) -> void:
 			tok.shown_count = s.count
 			_log("%s appear!" % _stack_name(s, s.count))
 			field.float_text(tok.position, "+%d" % s.count, Palette.SPELL, _scaled(1.0))
+		"boss_warn":
+			var ab := Warlords.ability(e["ability"])
+			_log("%s prepares %s: %s." % [battle.boss.type.name, ab["name"], ab["desc"]])
+			field.float_text(field.tokens[e["stack"]].position + Vector2(0, -60), "Next round: %s" % ab["name"],
+				Color("#ffb347"), _scaled(1.4))
+			_refresh_boss()
+		"boss_ability":
+			var ab := Warlords.ability(e["ability"])
+			_log("%s uses %s!" % [battle.boss.type.name, ab["name"]])
+			Audio.play("cast_fire" if str(e.get("spell", "")) == "fireball" else "cast")
+			field.tokens[e["stack"]].flash(_scaled(ATTACK_TIME))
+			field.float_text(field.tokens[e["stack"]].position + Vector2(0, -60), ab["name"] + "!", Color("#ff7a59"), _scaled(1.2))
+			if _scaled(0.4) > 0.0:
+				await get_tree().create_timer(_scaled(0.4)).timeout
+			_refresh_boss()
+		"boss_enrage":
+			_log("%s is enraged!" % battle.boss.type.name)
+			Audio.play("buff")
+			field.tokens[e["stack"]].queue_redraw()
+			field.float_text(field.tokens[e["stack"]].position + Vector2(0, -60), "Enraged!", Color("#ff4b3a"), _scaled(1.4))
+			_refresh_boss()
+		"boss_down":
+			_log("%s falls! The Warlord's army breaks and flees." % battle.boss.type.name)
+			field.float_text(field.tokens[e["stack"]].position + Vector2(0, -60), "The Warlord falls!", Color("#f3c54a"), _scaled(1.6))
+			_refresh_boss()
 		"reinforce":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			field.tokens[s.id].shown_count = s.count
@@ -914,6 +944,30 @@ func _refresh_info() -> void:
 func _refresh_side_panels() -> void:
 	for side in 2:
 		_hero_cards[side].show_side(titles[side], heroes[side], battle, _army_sprite(side))
+	_refresh_boss()
+
+
+## The Warlord's card: name, health, and what comes next.
+func _refresh_boss() -> void:
+	if _boss_panel == null:
+		return
+	var b := battle.boss
+	_boss_panel.visible = b != null
+	if b == null:
+		return
+	_boss_panel.position.y = _hero_cards[1].position.y + _hero_cards[1].get_combined_minimum_size().y + 10.0
+	var arch := battle.boss_archetype()
+	var title: String = arch.get("title", "Warlord")
+	_boss_name.text = b.type.name if b.type.name.contains(title) else "%s · %s" % [b.type.name, title]
+	_boss_hp.set_values(b.total_hp(), b.type.hp)
+	var ab := battle.boss_ability()
+	if not b.is_alive():
+		_boss_next.text = "Defeated."
+	else:
+		var n := battle.boss_next - battle.round_num
+		_boss_next.text = ("Enraged! " if b.enraged else "") + "%s %s." % [ab.get("name", ""),
+			"next round" if n == 1 else ("in %d rounds" % n if n > 1 else "now")]
+		_boss_next.tooltip_text = "%s: %s. Kill the Warlord to win: the army flees." % [ab.get("name", ""), ab.get("desc", "")]
 
 
 ## Portrait for a side without a hero: its strongest creature.
@@ -1074,6 +1128,25 @@ func _build_ui() -> void:
 	var rnd := UiKit.panel()
 	rnd.add_theme_stylebox_override("panel", UiTheme.box("card", 14, UiTheme.CARD_PAD, Vector4(12, 4, 12, 4)))
 	rnd.custom_minimum_size = Vector2(86, 62)
+	_boss_panel = UiKit.panel()
+	_boss_panel.name = "BossCard"
+	_boss_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 4)
+	_boss_name = UiKit.label("", 15)
+	_boss_name.add_theme_color_override("font_color", Palette.INK)
+	_boss_name.autowrap_mode = TextServer.AUTOWRAP_WORD
+	bv.add_child(_boss_name)
+	_boss_hp = StatBar.new("hp", 18)
+	bv.add_child(_boss_hp)
+	_boss_next = UiKit.label("", 13)
+	_boss_next.theme_type_variation = "Dim"
+	_boss_next.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_boss_next.mouse_filter = Control.MOUSE_FILTER_PASS
+	bv.add_child(_boss_next)
+	_boss_panel.add_child(bv)
+	_boss_panel.visible = false
+	add_child(_boss_panel)
 	_round_label = UiKit.label("", 15)
 	_round_label.theme_type_variation = "Title"
 	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1198,6 +1271,9 @@ func _layout() -> void:
 	_hero_cards[0].size = Vector2(side_w, 0)
 	_hero_cards[1].position = Vector2(mat_pos.x + mat_size.x + g, top_h + 4)
 	_hero_cards[1].size = Vector2(side_w, 0)
+	if _boss_panel != null:
+		_boss_panel.size = Vector2(side_w, 0)
+		_boss_panel.position = _hero_cards[1].position + Vector2(0, _hero_cards[1].get_combined_minimum_size().y + g)
 	var bottom_y := mat_pos.y + mat_size.y + 6.0
 	var bh := h - bottom_y - g
 	_unit_card.position = Vector2(g, bottom_y)
@@ -1258,12 +1334,18 @@ func _dev_request() -> Dictionary:
 		{"unit": "marsh_wyrm", "count": rng.randi_range(2, 4)},
 		{"unit": "rot_hydra", "count": 1},
 	]
+	var enemy_hero := {"attack": 1, "defense": 1, "power": 2, "knowledge": 3, "faction": "mire", "artifacts": ["orb_of_storms"],
+			"spells": ["life_drain", "slow", "chain_lightning"]}
+	if _args.has("boss"):  # dev: --boss=tyrant|pyromancer|necromancer|beastmaster, behind the fortress walls
+		var arch: String = _args["boss"] if Warlords.archetype(_args["boss"]).size() > 0 else "tyrant"
+		enemy_hero["boss"] = MapGenerator.boss_stats(arch, Warlords.archetype(arch)["names"][0], enemy)
+		enemy_hero["boss"]["walls"] = true
+		_args["terrain"] = "fortress"
 	return {
 		"armies": [player, enemy],
 		"heroes": [{"attack": 2, "defense": 1, "power": 2, "knowledge": 4, "faction": "bastion",
 			"spells": ["firebolt", "fireball", "haste", "bless", "spirit_wolves", "raise_dead", "animate_dead"]},
-			{"attack": 1, "defense": 1, "power": 2, "knowledge": 3, "faction": "mire", "artifacts": ["orb_of_storms"],
-			"spells": ["life_drain", "slow", "chain_lightning"]}],
+			enemy_hero],
 		"seed": seed_value,
 		"ai_sides": [1],
 		"titles": ["Bastion (you)", "Mire"],

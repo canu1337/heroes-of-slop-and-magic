@@ -30,6 +30,9 @@ static func background(terrain: String) -> Texture2D:
 
 static func prop_for(terrain: String, hex: Vector2i) -> String:
 	_ensure()
+	var fixed: Dictionary = _data.get("fixed", {}).get(normalize(terrain), {})
+	if fixed.has("%d,%d" % [hex.x, hex.y]):
+		return fixed["%d,%d" % [hex.x, hex.y]]
 	var props: Array = _data["terrains"][normalize(terrain)]
 	return props[absi(hex.x * 7 + hex.y * 13 + hex.x * hex.y) % props.size()]
 

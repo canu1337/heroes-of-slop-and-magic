@@ -1,0 +1,40 @@
+{
+  "_doc": "Map biomes (MapGenerator): one per run, seeded. terrain = noise thresholds, ascending: a tile with noise below the first value gets the first terrain, and so on (the last one takes the rest). obstacle = noise threshold for blocking decorations (lower = more), mountains_on = terrains whose obstacles are mountains (others get trees). monsters = neutral units that live here (picked 3x as often). twist = one rule of the biome (see MapGenerator._apply_twist), shown to the player as `twist_text`.",
+  "biomes": {
+    "meadow": {"name": "Green Meadows", "weight": 2,
+      "terrain": [[-0.42, "water"], [-0.2, "swamp"], [0.12, "grass"], [0.3, "dirt"], [1.0, "sand"]],
+      "obstacle": 0.1, "mountains_on": ["dirt", "sand"], "monsters": ["wolf", "bandit", "goblin"],
+      "twist": "none", "twist_text": "Gentle country: no surprises."},
+    "marsh": {"name": "Drowned Marshes", "weight": 1,
+      "terrain": [[-0.3, "water"], [0.15, "swamp"], [0.35, "grass"], [1.0, "dirt"]],
+      "obstacle": 0.14, "mountains_on": ["dirt"], "monsters": ["goblin", "troll"],
+      "twist": "sunken_treasure", "twist_text": "Sunken treasure: more chests, but swamp slows every step."},
+    "highlands": {"name": "Iron Highlands", "weight": 1,
+      "terrain": [[-0.5, "water"], [-0.15, "grass"], [0.35, "dirt"], [1.0, "snow"]],
+      "obstacle": 0.02, "mountains_on": ["grass", "dirt", "snow"], "monsters": ["ogre", "harpy", "troll"],
+      "twist": "rich_veins", "twist_text": "Rich veins: an extra gold and ore mine, through narrow passes."},
+    "desert": {"name": "Burning Sands", "weight": 1,
+      "terrain": [[-0.5, "water"], [-0.3, "grass"], [-0.1, "dirt"], [1.0, "sand"]],
+      "obstacle": 0.16, "mountains_on": ["dirt", "sand"], "monsters": ["bandit", "harpy"],
+      "twist": "oases", "twist_text": "Oases: sand is slow, but each oasis gives +600 movement once a day."},
+    "frozen": {"name": "Frozen North", "weight": 1,
+      "terrain": [[-0.45, "water"], [-0.15, "dirt"], [0.05, "grass"], [1.0, "snow"]],
+      "obstacle": 0.1, "mountains_on": ["snow", "dirt"], "monsters": ["wolf", "troll", "ogre"],
+      "twist": "lean_winter", "twist_text": "Lean winter: fewer wandering monsters, but each is bigger, and a crystal mine more."},
+    "forest": {"name": "Old Forest", "weight": 1,
+      "terrain": [[-0.45, "water"], [-0.25, "swamp"], [0.3, "grass"], [1.0, "dirt"]],
+      "obstacle": 0.0, "mountains_on": [], "monsters": ["wolf", "goblin", "bandit"],
+      "twist": "wild_dens", "twist_text": "Wild dens: an extra creature dwelling to recruit from, deep in the woods."}
+  },
+  "layouts": {
+    "diagonal": {"name": "Corner to corner", "weight": 2},
+    "center": {"name": "Fortress at the heart", "weight": 1},
+    "river": {"name": "River crossing", "weight": 1},
+    "ring": {"name": "Around the peaks", "weight": 1}
+  },
+  "landmarks": {
+    "portals": {"name": "Twin portals", "weight": 1},
+    "hoard": {"name": "Dragon's hoard", "weight": 1},
+    "observatory": {"name": "Observatory", "weight": 1}
+  }
+}

@@ -242,3 +242,12 @@ static func _heap_pop(h: Array) -> Array:
 			h[i] = tmp
 			i = m
 	return top
+
+
+## "north-east", "south", ... from one tile toward another (y grows southward); "" on the same tile.
+static func direction_word(from: Vector2i, to: Vector2i) -> String:
+	var d := Vector2(to - from)
+	if d.length() < 0.5:
+		return ""
+	var names := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
+	return names[posmod(roundi(d.angle() / (PI / 4.0)), 8)]

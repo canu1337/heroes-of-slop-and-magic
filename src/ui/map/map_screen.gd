@@ -105,7 +105,7 @@ func start(p_run: RunState, resumed := false) -> void:
 	if resumed:
 		_say("Run resumed: week %d, day %d. %d days remain." % [run.week(), run.day_of_week(), maxi(0, run.days_left())])
 	else:
-		_say("Week 1, day 1. The Warlord waits to the north-east; %d days remain. Take the relic near him, or he will." % run.days_left())
+		_say(intro_text(run))
 	zoom = zoom_level(Settings.current.map_zoom)
 	_zoom_target = zoom
 	_drawn = Rect2()
@@ -564,6 +564,23 @@ func event_sound(e: Dictionary) -> String:
 	return ""
 
 
+## The first message of a run: who the Warlord is, where, and how long.
+static func intro_text(r: RunState) -> String:
+	var f: MapObject = r.map.objects.get(r.fortress_id)
+	var where := " to the " + AdventureMap.direction_word(r.hero.pos, f.pos) if f != null else ""
+	var w := r.warlord()
+	var who := "The Warlord" if w.is_empty() else "%s, the Warlord (%s)," % [w["name"], Warlords.archetype(w["archetype"])["title"]]
+	return "Week 1, day 1. %s waits in the fortress%s; %d days remain. Take the relic near the fortress, or the Warlord will." % [
+		who, where, r.days_left()]
+
+
+func _warlord_line() -> String:
+	var w := run.warlord()
+	if w.is_empty():
+		return ""
+	return "\n\n%s\nKill the Warlord to win: the whole army breaks." % Warlords.describe(w)
+
+
 ## "5 Levies, 1 Outrider".
 static func units_text(units: Dictionary) -> String:
 	var parts := []
@@ -597,6 +614,8 @@ func _process_events() -> void:
 				_say("Day %d (week %d). Income: %s. %d day(s) left." % [run.day_of_week(), run.week(), UiKit.cost_text(e["income"]), maxi(0, run.days_left())])
 			"new_week":
 				_say("A new week begins: creatures multiply.")
+				if not run.warlord().is_empty():
+					_say(Warlords.taunt(int(e["week"]), run.warlord()["name"]))
 			"no_move_points":
 				_say("Your hero is out of movement for today.")
 			"no_army":
@@ -725,10 +744,12 @@ func _show_encounter() -> void:
 	elif p["kind"] == "fortress":
 		title = "The Warlord's fortress"
 		text = "You storm the Warlord's fortress. Win, and the run is yours."
+		text += _warlord_line()
 		text += _relic_line(p.get("relic", ""))
 	else:
 		title = "The Warlord marches!"
 		text = "Time is up. The Warlord's host has come for you. This is the final battle."
+		text += _warlord_line()
 		text += _relic_line(p.get("relic", ""))
 	var options := ["Fight", "Quick combat"]
 	if run.can_back_off():
@@ -778,7 +799,7 @@ func _on_encounter_choice(i: int) -> void:
 	if i == 0:
 		var req := run.pending_battle_request()
 		var p := run.pending
-		var enemy_title := "The Warlord"
+		var enemy_title: String = run.warlord().get("name", "The Warlord")
 		if p["kind"] == "monster":
 			enemy_title = UiKit.plural(UnitDB.get_type(run.map.objects[p["object_id"]].data["unit"]).name)
 		req["titles"] = ["Your hero", enemy_title]
@@ -897,10 +918,12 @@ func _describe_tile(p: Vector2i) -> String:
 			"town":
 				return "Your town"
 			"fortress":
-				var relic := run.warlord_relic()
-				if relic == "":
-					return "The Warlord's fortress"
-				return "The Warlord's fortress. A relic lies somewhere on the map: leave it and he will carry it into battle."
+				var w := run.warlord()
+				var who := "The Warlord's fortress" if w.is_empty() else "The fortress of %s, the Warlord (%s)" % [
+					w["name"], Warlords.archetype(w["archetype"])["title"]]
+				if run.warlord_relic() == "":
+					return who
+				return who + ". A relic lies somewhere on the map: leave it and the Warlord will carry it into battle."
 	var g := m.guard_of(p)
 	var terrain: String = AdventureMap.Terrain.keys()[m.terrain_at(p)].capitalize()
 	var deco: String = ["", " (forest)", " (mountains)", " (rocks)"][m.deco[m.idx(p)]]
