@@ -7,6 +7,8 @@ extends RefCounted
 const RETALIATION_WEIGHT := 0.9
 ## Bonus multiplier for wiping out a stack entirely.
 const KILL_BONUS := 1.25
+## An army this many times the enemy's value charges instead of holding back.
+const STRONGER := 1.3
 
 
 ## Gold value a point of mana must buy before the AI spends it (mana carries over on the map).
@@ -91,16 +93,30 @@ static func _retaliation_value(b: Battle, s: BattleStack, t: BattleStack) -> flo
 ## `threat_mult` < 1 models defending.
 static func _position_score(b: Battle, s: BattleStack, pos: Vector2i, threat_mult: float) -> float:
 	var shooting := b.can_shoot(s) and pos == s.pos
+	# Close in on the nearest enemy and on their army as a whole (value-weighted): heading for the
+	# nearest alone sent stacks drifting sideways into corners while they held back.
 	var nearest := INF
+	var sum := 0.0
+	var weight := 0.0
 	for e in b.enemies_of(s):
-		nearest = minf(nearest, Hex.distance(pos, e.pos))
-	var approach := 0.0 if shooting else -0.01 * nearest
+		var d := float(Hex.distance(pos, e.pos))
+		nearest = minf(nearest, d)
+		var v := e.total_hp() / float(e.type.hp) * e.type.value
+		sum += d * v
+		weight += v
+	var spread := sum / weight if weight > 0.0 else 0.0
+	var approach := 0.0 if shooting else -0.01 * (0.5 * nearest + 0.5 * spread)
 	return approach - threat_mult * caution(b, s.side) * threat_at(b, s, pos)
 
 
 ## How much a side cares about being hit first (0 = charge, 1 = careful).
-## Outgunned sides must close in; otherwise caution fades over rounds to avoid stalemates.
+## Outgunned at range, or clearly the stronger army: charge. Otherwise hold back on round 1 only (let
+## them come and strike first), half as careful on round 2, then charge: longer standoffs read as an
+## AI that stands around.
 static func caution(b: Battle, side: int) -> float:
+	var mine := army_value(b, side)
+	if mine >= STRONGER * army_value(b, 1 - side):
+		return 0.0
 	var ours := 0.0
 	var theirs := 0.0
 	for st in b.stacks:
@@ -111,7 +127,16 @@ static func caution(b: Battle, side: int) -> float:
 				theirs += st.total_hp() / float(st.type.hp) * st.type.value
 	if theirs > ours:
 		return 0.0
-	return clampf(1.0 - (b.round_num - 1) * 0.25, 0.0, 1.0)
+	return clampf(1.0 - (b.round_num - 1) * 0.5, 0.0, 1.0)
+
+
+## Gold value of a side's living creatures.
+static func army_value(b: Battle, side: int) -> float:
+	var v := 0.0
+	for st in b.stacks:
+		if st.is_alive() and st.side == side:
+			v += st.total_hp() / float(st.type.hp) * st.type.value
+	return v
 
 
 ## Net value we expect to lose next round from enemy melee stacks that can reach `pos`.

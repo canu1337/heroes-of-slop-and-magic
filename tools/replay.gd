@@ -89,6 +89,13 @@ static func _print_battle(req: Dictionary, actions: Array) -> void:
 					d.type.name, e["damage"], e["kills"]])
 			"round":
 				print("    -- round %d" % e["round"])
+			"move":
+				var m: BattleStack = b.stacks[e["stack"]]
+				var path: Array = e["path"]
+				print("    %s(side %d) moves %s -> %s (%d steps)" % [m.type.name, m.side, path[0], path[-1], path.size() - 1])
+			"wait", "defend":
+				var w: BattleStack = b.stacks[e["stack"]]
+				print("    %s(side %d) %ss" % [w.type.name, w.side, e["type"]])
 			"cast":
 				print("    side %d casts %s" % [e["side"], e["spell"]])
 			"death":

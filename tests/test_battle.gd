@@ -364,3 +364,28 @@ func test_no_free_hit_when_staying_adjacent_or_not_adjacent() -> void:
 	for d in Hex.neighbors(me.pos):
 		if Hex.is_adjacent(d, gob.pos) and d != gob.pos:
 			check(b.free_strikers(me, d).is_empty(), "sidestep around it is free")
+
+
+func test_ai_caution_holds_back_briefly_and_never_when_stronger() -> void:
+	var b := _battle([["wolf", 6]], [["wolf", 6]], 1)
+	check_eq(BattleAI.caution(b, 1), 1.0, "even fight, round 1: hold back")
+	b.round_num = 2
+	check_eq(BattleAI.caution(b, 1), 0.5, "round 2: half")
+	b.round_num = 3
+	check_eq(BattleAI.caution(b, 1), 0.0, "round 3: charge")
+	var strong := _battle([["wolf", 3]], [["wolf", 12]], 1)
+	check_eq(BattleAI.caution(strong, 1), 0.0, "the much stronger army charges at once")
+	check_eq(BattleAI.caution(strong, 0), 1.0, "the weaker one may still wait")
+
+
+func test_ai_holding_back_heads_for_the_enemy_army_not_a_corner() -> void:
+	# One enemy stack a bit nearer down the side, the bulk of the army straight ahead: the position
+	# score must prefer closing in on the army over drifting towards the lone stack.
+	var b := _battle([["levy", 5], ["halberdier", 20]], [["wolf", 5]], 1)
+	b.stacks[0].pos = Vector2i(4, 8)
+	b.stacks[1].pos = Vector2i(2, 2)
+	var w := b.stacks[2]
+	w.pos = Vector2i(9, 2)
+	var ahead := BattleAI._position_score(b, w, Vector2i(7, 2), 0.0)
+	var side := BattleAI._position_score(b, w, Vector2i(8, 7), 0.0)
+	check(ahead > side, "towards the army (%.3f) beats sideways to the lone stack (%.3f)" % [ahead, side])
