@@ -30,9 +30,10 @@ Credits and licences of the sounds and music: see LICENSES.md.
 TXT
 cp assets/audio/LICENSES.md "$OUT/linux/LICENSES.md"
 # Smoke test: start on a clean profile, open the War Council, start a run; the log must have no errors.
+# X11 on Xvfb (the project prefers Wayland, which would log errors while falling back).
 SMOKE=$(mktemp -d)
 XDG_DATA_HOME="$SMOKE" env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1280x800x24" timeout 60 "$OUT/linux/heroes-of-slop.x86_64" \
-  --resolution 1280x800 -- "--script=wait:1|pad:A|wait:1|pad:A|wait:2" --screenshot="$SMOKE/shot.png" --shot-after=0.5 >/dev/null 2>&1
+  --display-driver x11 --resolution 1280x800 -- "--script=wait:1|pad:A|wait:1|pad:A|wait:2" --screenshot="$SMOKE/shot.png" --shot-after=0.5 >/dev/null 2>&1
 LOG="$SMOKE/godot/app_userdata/Heroes of Slop and Magic/logs/godot.log"
 if [[ ! -f "$SMOKE/shot.png" || ! -f "$SMOKE/godot/app_userdata/Heroes of Slop and Magic/run.save" ]] || grep -q "ERROR" "$LOG"; then
   echo "!! Linux smoke test failed (log: $LOG)"; exit 1

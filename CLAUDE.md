@@ -33,8 +33,14 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   run save; newest 20). `tools/deck_runs.sh` fetches the Deck's to `build/deck_runs/`, then
   `godot --headless --path . --script res://tools/replay.gd -- /abs/file.save [upto=N] [battle=K] [quiet]`
   replays it action by action (prints REPLAY OK if it rebuilds the saved state) and can print a fight blow by blow.
+- Display: the project prefers the native Wayland driver (`display_server/driver.linuxbsd`): through
+  XWayland, KDE's fractional scaling (the user's desktop is 1.6x) stretched the window and blurred the text.
+  Without Wayland (Xvfb, Deck Gaming Mode) Godot falls back to X11 but logs 3 "Can't connect to a Wayland
+  display" errors: add `--display-driver x11` where a log must be clean (release.sh does), and to every
+  off-screen (Xvfb) run: with WAYLAND_DISPLAY unset it would otherwise try the socket wayland-0 and could
+  open on the user's desktop (theirs is wayland-1 today, so it fails only by luck).
 - Screenshots render off-screen with Xvfb (installed):
-  `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
+  `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --display-driver x11 --resolution 1280x800 -- --seed=7 --speed=3 --screenshot=/abs/out.png --shot-after=1.5`
   then Read the PNG. Options: `--autoplay` (AI both sides), `--speed=3` (instant), `--pad` (gamepad cursor),
   `--hover=c,r[,dx,dy]` (cursor + attack direction), `--click=c,r[,dx,dy]` (real OS-level click, then shot).
   `--spellbook` (open it), `--log` (battle log), `--aim=SPELL` (aim a spell; combine with `--hover`).

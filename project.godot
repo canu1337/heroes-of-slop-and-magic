@@ -21,6 +21,7 @@ boot_splash/image="res://assets/splash.png"
 boot_splash/stretch_mode=4
 
 [display]
+display_server/driver.linuxbsd="wayland"
 
 window/size/viewport_width=1280
 window/size/viewport_height=800
