@@ -4404,3 +4404,70 @@ While that runs, the design doc and CLAUDE.md:
 Mire 58%, Bastion 39%. Before the boss it was 58% / 23%, so Mire stays where it was and Bastion gains. I'm applying these values, with the trait texts and tests reading the numbers from the data:
 
 A 1000-gold fight would now raise no imps, so the test uses a bigger fight:
+
+All three parts are done and committed, and all 244 tests pass. No Godot processes are running now; the earlier ones were all the balance bot.
+
+**1. The Warlord fights in person**
+- The final battle is a boss fight. Each run draws one of four archetypes (Tyrant, Pyromancer, Necromancer or Beastmaster), and each Warlord has a name.
+- The Warlord is a big toy figure behind fortress walls with gates, and has a boss card in the battle screen.
+- Every few rounds the Warlord uses a special ability, announced a round ahead. Below half health it becomes enraged.
+- Killing the Warlord wins the battle on the spot.
+- The map, the encounter text and the weekly taunts name the Warlord.
+
+**2. Map variety**
+- **Six lands**, each with its own terrain, local monsters and one twist, all named in the run's first message:
+  - Green Meadows: no twist.
+  - Drowned Marshes: extra treasure chests.
+  - Iron Highlands: extra mines, through narrow passes.
+  - Burning Sands: oases that give +600 movement once a day.
+  - Frozen North: fewer but bigger monsters.
+  - Old Forest: an extra creature dwelling.
+- **Four layouts:** corner to corner, fortress in the middle, a river with 3 fords, or a ring of mountains in the middle.
+- **One landmark per map:** twin portals, a well-guarded dragon's hoard, or an observatory that reveals the area.
+- The whole map is then rotated or mirrored, so you can start in any corner or side.
+- The new objects use 3 new sprites. The art budget is at $4.34 of the $9.
+
+**3. Each faction has its own mechanics** (shown on the War Council screen and in the Guide)
+- **Bastion:**
+  - Shield wall: +1 defense for each allied stack next to a unit, up to +3.
+  - Garrisons: each mine you hold sends 4 Levies to your town every week.
+- **Mire:**
+  - Rot: melee hits do 15% extra damage at the start of each of the next 2 rounds, and the target can't be healed meanwhile. It shows as a green drop on the unit.
+  - The bog feeds: a few Bog Imps join your army after each won battle.
+
+**Balance (bot, 120 runs per faction)**
+
+| Stage | Bastion | Mire |
+|---|---|---|
+| Before these changes | 23% | 58% |
+| Boss added | 9% | 25% |
+| New maps too | 14% | 27% |
+| Faction traits, first version | 16% | 89% |
+| Final values | 39% | 58% |
+
+The Mire jump came from the bog: free imps piled up battle after battle, so it now gives a few imps at most. To get the final row I also made the Warlord's army smaller, doubled Garrisons and toned rot down. Mire is still the stronger faction, as it was before. The bot plays worse than a person, so tell me if the boss feels too easy or too hard.
+
+**Known side effects:**
+- Archived runs from before these changes won't replay exactly, because the same seed now builds a different map.
+- I haven't bumped the version number; tell me if you want a release.
+
+### 🧑 User
+<sub>2026-12-27 22:50 UTC</sub>
+
+bump the version and make a release
+
+### 🤖 Claude
+
+This adds major features, so I'm bumping 0.2.0 → 0.3.0 and running the release script, which runs the tests, builds Linux and web, and smoke-tests both:
+
+I bumped the version to 0.3.0 and built the release:
+
+- **Linux:** `build/release/heroes-of-slop-0.3.0-linux.tar.gz` (88 MB). The packaged build started and ran fine.
+- **Web:** `build/release/heroes-of-slop-0.3.0-web.zip` (69 MB). It played in Firefox off-screen with no engine errors: the menu ran at 60 frames/s and a battle at 50. Upload it with the usual Caddy setup, where only `index.html` is served no-cache.
+
+All 244 tests passed in the release run. The version bump is committed. To try the web build locally, run `tools/serve_web.sh` and open http://localhost:8060.
+
+### 🧑 User
+<sub>2026-12-27 22:52 UTC</sub>
+
+update the transcript and commit
