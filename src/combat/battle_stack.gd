@@ -27,6 +27,11 @@ var animated := false
 ## The Warlord in person (one figure; killing it wins the battle). Also `summoned` (not in the army).
 var boss := false
 var enraged := false
+## Rot (Mire melee hits): damage taken at each of the next `rot_rounds` round starts; no healing meanwhile.
+var rot_dmg := 0
+var rot_rounds := 0
+## Shield wall bonus, kept up to date by Battle (adjacent allies).
+var formation_bonus := 0
 
 
 func _init(p_type: UnitType, p_count: int, p_side: int, p_slot: int) -> void:
@@ -61,7 +66,7 @@ func get_attack() -> int:
 
 
 func get_defense() -> int:
-	var d := maxi(0, type.defense + defense_bonus + int(_effect_sum("defense")))
+	var d := maxi(0, type.defense + defense_bonus + formation_bonus + int(_effect_sum("defense")))
 	if defending:
 		d += maxi(1, ceili(d * 0.25))
 	return d
@@ -81,7 +86,7 @@ func deals_max_damage() -> bool:
 ## Heals HP; with `revive`, fallen creatures come back (up to the starting count).
 ## Returns HP actually restored.
 func heal(hp: int, revive: bool) -> int:
-	if hp <= 0 or (count <= 0 and not revive):
+	if hp <= 0 or (count <= 0 and not revive) or rot_rounds > 0:
 		return 0
 	var cap := (initial_count if revive else count) * type.hp
 	var before := total_hp()

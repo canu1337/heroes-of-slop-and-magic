@@ -27,6 +27,9 @@ var objects: Dictionary = {}   # id -> MapObject
 var obj_at: Dictionary = {}    # Vector2i -> id
 var _guards: Dictionary = {}   # Vector2i -> monster id (tiles in a monster's zone of control)
 var _next_id := 0
+## The run's biome and layout (data/biomes.json), for display.
+var biome := "meadow"
+var layout := "diagonal"
 
 
 func _init(w: int, h: int) -> void:

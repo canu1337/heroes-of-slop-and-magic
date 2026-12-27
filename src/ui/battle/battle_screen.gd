@@ -14,6 +14,7 @@ extends Control
 
 signal finished(result: Dictionary)
 
+const ROT_COLOR := Color("#9acd32")
 const STEP_TIME := 0.11
 const ATTACK_TIME := 0.32
 const AI_THINK := 0.3
@@ -301,6 +302,24 @@ func _play_event(e: Dictionary) -> void:
 			Audio.play_voiced("hit", s.type.voice)
 			_log("%s: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
 				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
+		"rot":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.float_text(field.tokens[s.id].position + Vector2(0, -22), "Rot", ROT_COLOR, _scaled(0.9))
+			field.tokens[s.id].queue_redraw()
+		"rot_damage":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			var tok: StackToken = field.tokens[s.id]
+			tok.flash(_scaled(ATTACK_TIME))
+			tok.shown_count = maxi(0, tok.shown_count - int(e["kills"]))
+			tok.queue_redraw()
+			var txt := "-%d" % e["damage"]
+			if e["kills"] > 0:
+				txt += "  ☠%d" % e["kills"]
+			field.float_text(tok.position, txt, ROT_COLOR, _scaled(1.0))
+			_log("%s rot: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
+				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
+			if _scaled(0.25) > 0.0:
+				await get_tree().create_timer(_scaled(0.25)).timeout
 		"buff":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			var sp := Spells.get_def(e["spell"])

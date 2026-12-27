@@ -694,6 +694,15 @@ func _draw_object(o: MapObject, font: Font) -> void:
 			draw_rect(Rect2(c + Vector2(-8, -14), Vector2(16, 30)), Color("#5a4a8a"))
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -14), c + Vector2(12, -14), c + Vector2(0, -30)]), Color("#3a2a6a"))
 			draw_circle(c + Vector2(0, -4), 4.0, Palette.SPELL if not run.hero.visited.has(o.id) else Color("#555555"))
+		"portal":
+			draw_circle(c, 15.0, Color("#4a4a58"))
+			draw_circle(c, 11.0, Color("#7a5ae0"))
+		"oasis":
+			draw_circle(c + Vector2(0, 4), 14.0, Color("#d8b060"))
+			draw_circle(c + Vector2(0, 4), 9.0, Color("#3a8ad0"))
+		"observatory":
+			draw_rect(Rect2(c + Vector2(-9, -10), Vector2(18, 26)), Color("#8a8070"))
+			draw_circle(c + Vector2(0, -10), 9.0, Color("#c07038") if not run.hero.visited.has(o.id) else Color("#555555"))
 		"dwelling":
 			draw_rect(Rect2(c + Vector2(-14, -2), Vector2(28, 18)), Color("#8a7a60"))
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-18, -2), c + Vector2(18, -2), c + Vector2(0, -20)]), Color("#30a0a0"))
@@ -717,6 +726,10 @@ func _draw_object_toy(o: MapObject) -> bool:
 		"resource":
 			return _toy("resource", str(o.data["res"]), o.pos)
 		"chest":
+			if o.data.get("hoard", false):  # the Dragon's hoard: a heap of chests
+				return _toy("chest", "", o.pos, Color.WHITE, false, Vector2(-8, -3), 1.1) \
+					and _toy("chest", "", o.pos, Color.WHITE, true, Vector2(9, 0), 1.25) \
+					and _toy("resource", "gold", o.pos, Color.WHITE, false, Vector2(0, 7), 1.0)
 			return _toy("chest", "", o.pos)
 		"shrine":
 			return _toy("shrine", "", o.pos, used if run.hero.visited.has(o.id) else Color.WHITE)
@@ -724,6 +737,12 @@ func _draw_object_toy(o: MapObject) -> bool:
 			return _toy("mage_tower", "", o.pos, used if run.hero.visited.has(o.id) else Color.WHITE)
 		"dwelling":
 			return _toy("dwelling", "", o.pos)
+		"portal":
+			return _toy("portal", "", o.pos)
+		"oasis":
+			return _toy("oasis", "", o.pos, used if int(o.data.get("day", -1)) == run.day else Color.WHITE)
+		"observatory":
+			return _toy("observatory", "", o.pos, used if run.hero.visited.has(o.id) else Color.WHITE)
 		"artifact":
 			var rar: String = Artifacts.get_def(o.data["artifact"])["rarity"]
 			if MapArt.sprite("artifact").is_empty():

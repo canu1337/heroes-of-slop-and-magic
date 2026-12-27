@@ -25,7 +25,7 @@ static func to_dict(run: RunState) -> Dictionary:
 		"pending": run.pending, "choices": run.choices, "over": run.over, "won": run.won, "stats": run.stats,
 		"mods": run.mods, "recorded": run.recorded, "game_version": run.game_version, "play_seconds": run.play_seconds,
 		"map": {"w": m.width, "h": m.height, "terrain": m.terrain, "road": m.road, "deco": m.deco,
-			"explored": m.explored, "next_id": m._next_id, "objects": objs},
+			"explored": m.explored, "next_id": m._next_id, "objects": objs, "biome": m.biome, "layout": m.layout},
 		"hero": {"name": h.name, "pos": h.pos, "move_points": h.move_points, "max_move_points": h.max_move_points,
 			"attack": h.attack, "defense": h.defense, "xp": h.xp, "level": h.level, "army": h.army,
 			"visited": h.visited, "perks": h.perks,
@@ -72,6 +72,8 @@ static func from_dict(d: Dictionary) -> RunState:
 		m.objects[o.id] = o
 		m.obj_at[o.pos] = o.id
 	m._next_id = md["next_id"]
+	m.biome = str(md.get("biome", "meadow"))  # older saves: the classic map
+	m.layout = str(md.get("layout", "diagonal"))
 	m._rebuild_guards()
 	run.map = m
 	var hd: Dictionary = d["hero"]

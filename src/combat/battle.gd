@@ -89,6 +89,7 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 		_fortress_walls()
 	else:
 		_place_obstacles(rng.randi_range(2, 6) if obstacle_count < 0 else obstacle_count)
+	_update_formations()
 	_check_winner()
 	if winner < 0:
 		_start_round()
@@ -397,6 +398,7 @@ func _move(s: BattleStack, dest: Vector2i) -> void:
 		return
 	s.pos = dest
 	events.append({"type": "move", "stack": s.id, "path": path, "flying": s.type.is_flying()})
+	_update_formations()
 
 
 func _melee(s: BattleStack, target: BattleStack) -> void:
@@ -425,6 +427,12 @@ func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retalia
 	})
 	if not defender.is_alive():
 		events.append({"type": "death", "stack": defender.id})
+	elif not ranged and Factions.has_trait(attacker.type.faction, "rot"):
+		var f := Factions.get_def(attacker.type.faction)
+		defender.rot_dmg = maxi(defender.rot_dmg, ceili(dmg * float(f["rot_share"])))
+		defender.rot_rounds = int(f["rot_rounds"])
+		events.append({"type": "rot", "stack": defender.id, "damage": defender.rot_dmg, "rounds": defender.rot_rounds})
+	_update_formations()
 
 
 ## Retreat: the side's army is lost, the battle ends. Only on that side's turn, only with a hero.
@@ -458,6 +466,9 @@ func _start_round() -> void:
 				if st.effects[id] <= 0:
 					st.effects.erase(id)
 					events.append({"type": "expire", "stack": st.id, "spell": id})
+		_rot_tick()
+		if is_over():
+			return
 	_queue.clear()
 	_wait_queue.clear()
 	# Speed ties between sides are broken by a seeded coin flip each round.
@@ -495,12 +506,15 @@ func _next_turn() -> void:
 		if s != null:
 			current = s
 			s.defending = false
+			_update_formations()
 			events.append({"type": "turn", "stack": s.id, "round": round_num})
 			return
 		if round_num >= MAX_ROUNDS:
 			_finish(1)
 			return
 		_start_round()
+		if is_over():
+			return
 
 
 func _check_winner() -> void:
@@ -847,3 +861,35 @@ func _enrage() -> void:
 	var arch := boss_archetype()
 	boss_next = mini(boss_next, round_num + int(arch["enraged_every"]))
 	events.append({"type": "boss_enrage", "stack": boss.id})
+
+
+# --- Faction traits (data/factions.json) ----------------------------------------
+
+## Rot: each rotting stack takes its rot damage; the rot wears off after its rounds.
+func _rot_tick() -> void:
+	for st in stacks:
+		if st.rot_rounds <= 0 or not st.is_alive():
+			continue
+		var kills := st.take_damage(st.rot_dmg)
+		events.append({"type": "rot_damage", "stack": st.id, "damage": st.rot_dmg, "kills": kills})
+		st.rot_rounds -= 1
+		if st.rot_rounds <= 0:
+			st.rot_dmg = 0
+		if not st.is_alive():
+			events.append({"type": "death", "stack": st.id})
+	_check_winner()
+	_update_formations()
+
+
+## Shield wall: +defense per living ally on a neighbouring hex (stacks of a faction with the trait).
+func _update_formations() -> void:
+	for st in stacks:
+		st.formation_bonus = 0
+		if not st.is_alive() or not Factions.has_trait(st.type.faction, "shield_wall"):
+			continue
+		var f := Factions.get_def(st.type.faction)
+		var n := 0
+		for o in stacks:
+			if o != st and o.side == st.side and o.is_alive() and Hex.distance(o.pos, st.pos) == 1:
+				n += 1
+		st.formation_bonus = mini(int(f["shield_wall_max"]), n * int(f["shield_wall_per_ally"]))

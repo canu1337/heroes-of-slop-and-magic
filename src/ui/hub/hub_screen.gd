@@ -15,6 +15,7 @@ var _last_box: VBoxContainer
 var _career_label: Label
 var _upgrade_rows: VBoxContainer
 var _faction_row: HBoxContainer
+var _traits: RichTextLabel  # the chosen faction's mechanics (data/factions.json)
 var _heat_label: Label
 var _heat_desc: Label
 var _btn_begin: Button
@@ -97,6 +98,17 @@ func _build() -> void:
 	_faction_row = HBoxContainer.new()
 	_faction_row.add_theme_constant_override("separation", 10)
 	left.add_child(_faction_row)
+	_traits = RichTextLabel.new()
+	_traits.bbcode_enabled = true
+	_traits.fit_content = true
+	_traits.scroll_active = false
+	_traits.add_theme_font_size_override("normal_font_size", 15)
+	_traits.add_theme_font_size_override("bold_font_size", 15)
+	_traits.add_theme_color_override("default_color", Palette.INK)
+	_traits.name = "FactionTraits"
+	var traits_card := UiKit.panel()
+	traits_card.add_child(_traits)
+	left.add_child(traits_card)
 	var heat_card := UiKit.panel()
 	var hcol := VBoxContainer.new()
 	hcol.add_theme_constant_override("separation", 4)
@@ -176,8 +188,8 @@ func _refresh_last_run() -> void:
 	var lr := profile.last_run
 	if lr.is_empty():
 		_last_box.add_child(UiKit.label("Welcome, commander.", 18, Palette.TITLE))
-		var intro := UiKit.label("Each run is a small realm with a Warlord in his fortress. Defeat him "
-			+ "before he marches on you. Whatever you gather and defeat earns Renown, "
+		var intro := UiKit.label("Each run is a small realm with a Warlord in a fortress. Defeat the Warlord "
+			+ "before the march on your town. Whatever you gather and defeat earns Renown, "
 			+ "even if you fall; spend it here on lasting advantages.", 14)
 		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intro.custom_minimum_size = Vector2(350, 0)
@@ -232,6 +244,10 @@ func _refresh_factions() -> void:
 		_faction_row.add_child(b)
 		if f == faction and _focus_key == "nav":
 			UiKit.focus_later(b)
+	var lines := PackedStringArray()
+	for t: Dictionary in Factions.traits(faction):
+		lines.append("[b]%s[/b]: %s" % [t["name"], t["text"]])
+	_traits.text = "\n".join(lines)
 
 
 func _pick_faction(f: String) -> void:

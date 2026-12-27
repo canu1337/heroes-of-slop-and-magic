@@ -463,7 +463,13 @@ func _go(dest: Vector2i) -> void:
 	view.path_mp = -1
 	view.path_walked = 0
 	view.hero_draw_pos = MapView.tile_center(run.hero.pos)
-	if run.hero.pos == dest:
+	var teleported := false
+	for i in range(_event_idx, run.events.size()):
+		teleported = teleported or run.events[i]["type"] == "teleport"
+	if teleported:
+		_follow_hero(run.hero.pos)
+		view.queue_redraw()  # new ground uncovered over there
+	if run.hero.pos == dest or teleported:
 		_clear_plan()
 	else:
 		var res := run.path_to(dest)
@@ -550,13 +556,14 @@ func event_sound(e: Dictionary) -> String:
 				"ore": return "pickup_ore"
 				_: return "pickup_gem"
 		"flag_mine": return "flag_mine"
-		"shrine": return "shrine"
+		"shrine", "oasis", "observatory": return "shrine"
+		"teleport": return "learn_spell"
 		"new_day": return "" if run.day > 1 and run.day_of_week() == 1 else "new_day"
 		"new_week": return "new_week"
 		"encounter": return "encounter"
 		"level_up": return "level_up"
 		"artifact": return "artifact"
-		"units_joined", "caravan_arrived": return "units_joined"
+		"units_joined", "caravan_arrived", "bog_feeds": return "units_joined"
 		"learn_spell": return "learn_spell"
 		"chest_xp": return "chest"
 		"backed_off", "retreated": return "back_off"
@@ -570,8 +577,12 @@ static func intro_text(r: RunState) -> String:
 	var where := " to the " + AdventureMap.direction_word(r.hero.pos, f.pos) if f != null else ""
 	var w := r.warlord()
 	var who := "The Warlord" if w.is_empty() else "%s, the Warlord (%s)," % [w["name"], Warlords.archetype(w["archetype"])["title"]]
-	return "Week 1, day 1. %s waits in the fortress%s; %d days remain. Take the relic near the fortress, or the Warlord will." % [
+	var txt := "Week 1, day 1. %s waits in the fortress%s; %d days remain. Take the relic near the fortress, or the Warlord will." % [
 		who, where, r.days_left()]
+	var b: Dictionary = MapGenerator.biome_data()["biomes"].get(r.map.biome, {})
+	if not b.is_empty():
+		txt += " This land: %s. %s" % [b["name"], b["twist_text"]]
+	return txt
 
 
 func _warlord_line() -> String:
@@ -609,6 +620,13 @@ func _process_events() -> void:
 				_say("You claim the %s mine (+%d %s per day)." % [e["res"], run.mine_income(e["res"]), e["res"]])
 			"shrine":
 				_say("The shrine grants +%d %s." % [e["amount"], e["stat"]])
+			"teleport":
+				_say("The portal whisks your hero away.")
+			"oasis":
+				_say("The oasis refreshes your troops: +%d movement." % e["amount"])
+			"observatory":
+				_say("From the observatory you chart the land around.")
+				view.queue_redraw()
 			"new_day":
 				_day_transition(run.day > 1 and run.day_of_week() == 1)
 				_say("Day %d (week %d). Income: %s. %d day(s) left." % [run.day_of_week(), run.week(), UiKit.cost_text(e["income"]), maxi(0, run.days_left())])
@@ -633,6 +651,15 @@ func _process_events() -> void:
 				_say("You found the %s (%s): %s." % [a["name"], a["rarity"], Artifacts.describe(a["id"])])
 			"artifact_left":
 				_say("You leave the %s where it lies." % Artifacts.get_def(e["artifact"])["name"])
+			"bog_feeds":
+				var bn := UiKit.plural(UnitDB.get_type(e["unit"]).name) if e["count"] > 1 else UnitDB.get_type(e["unit"]).name
+				if e["joined"]:
+					_say("The bog feeds: %d %s rise from the slain and join your army." % [e["count"], bn])
+				else:
+					_say("The bog feeds: %d %s rise, but your army has no free slot for them." % [e["count"], bn])
+			"garrison":
+				_say("Garrisons: your %d mine%s send %d %s to the town." % [e["mines"], "" if e["mines"] == 1 else "s",
+					e["count"], UiKit.plural(UnitDB.get_type(e["unit"]).name)])
 			"units_joined":
 				var nm := UiKit.plural(UnitDB.get_type(e["unit"]).name)
 				if e["joined"]:
@@ -905,7 +932,15 @@ func _describe_tile(p: Vector2i) -> String:
 			"resource":
 				return "%d %s" % [o.data["amount"], o.data["res"]]
 			"chest":
-				return "Treasure chest"
+				return "Dragon's hoard: a heap of treasure (well guarded)" if o.data.get("hoard", false) else "Treasure chest"
+			"portal":
+				var other: MapObject = m.objects.get(int(o.data.get("to", -1)))
+				return "Portal — steps you to its twin%s" % ("" if other == null or not m.is_explored(other.pos)
+					else " (%s of here)" % AdventureMap.direction_word(o.pos, other.pos))
+			"oasis":
+				return "Oasis — +%d movement once a day%s" % [o.data["move"], " (used today)" if int(o.data.get("day", -1)) == run.day else ""]
+			"observatory":
+				return "Observatory — reveals the land around it%s" % (" — visited" if run.hero.visited.has(o.id) else "")
 			"artifact":
 				var a := Artifacts.get_def(o.data["artifact"])
 				return "%s (%s artifact): %s" % [a["name"], a["rarity"], Artifacts.describe(a["id"])]

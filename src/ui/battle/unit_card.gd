@@ -72,5 +72,9 @@ func show_stack(s: BattleStack) -> void:
 		tags.append("summoned")
 	for id in s.effects:
 		tags.append("%s (%d)" % [Spells.get_def(id)["name"], s.effects[id]])
+	if s.formation_bonus > 0:
+		tags.append("Shield wall +%d def" % s.formation_bonus)
+	if s.rot_rounds > 0:
+		tags.append("Rotting: -%d (%d), no healing" % [s.rot_dmg, s.rot_rounds])
 	_tags.text = " · ".join(tags)
 	_tags.tooltip_text = _tags.text

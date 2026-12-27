@@ -1,16 +1,20 @@
 class_name MapGenerator
 extends RefCounted
 ## Procedural adventure map for one run.
-##  1. Noise terrain + blocking decorations (forests, mountains, lakes).
-##  2. Player start (bottom-left) and Warlord fortress (top-right), cleared areas.
+##  0. A biome (terrain mix, local monsters, one twist), a layout and a landmark (data/biomes.json).
+##  1. Noise terrain + blocking decorations (forests, mountains, lakes) from the biome.
+##  2. Player start and Warlord fortress per the layout (canonical: start west / south-west), its
+##     feature (river with fords, mountain ring), cleared areas.
 ##  3. Road network: minimum spanning tree over start, fortress and a few hubs, carved with A*.
 ##  4. Unreachable pockets are filled in.
 ##  5. Objects placed by difficulty = path distance from start: mines, piles, chests, shrines,
-##     dwellings, guards on the main road, guards next to valuable objects, wandering monsters.
+##     dwellings, guards on the main road, guards next to valuable objects, wandering monsters,
+##     the biome's twist and the landmark.
+##  6. The whole map is rotated / mirrored at random (8 ways), so the start can be in any corner or side.
 
 const SIZE := 36
 ## Warlord army = this x (weeks of full faction growth).
-static var warlord_strength := 0.8
+static var warlord_strength := 0.7
 ## Unit factions never placed as map monsters.
 const NOT_MONSTERS := ["summon", "warlord"]
 static var warlord_power := 2
@@ -19,7 +23,6 @@ const HUBS := 5
 const MONSTER_VALUE_MIN := 300.0
 const MONSTER_VALUE_MAX := 9500.0
 const MONSTER_CURVE := 2.2
-const OBSTACLE_THRESHOLD := 0.1
 
 static var _neutral_pool: Array = []
 
@@ -28,13 +31,30 @@ static func generate(run: RunState, size := SIZE) -> void:
 	var rng := run.rng
 	var m := AdventureMap.new(size, size)
 	run.map = m
-	_terrain(m, rng)
+	var bd := biome_data()
+	m.biome = _pick_weighted(rng, bd["biomes"])
+	m.layout = _pick_weighted(rng, bd["layouts"])
+	var landmark := _pick_weighted(rng, bd["landmarks"])
+	var biome: Dictionary = bd["biomes"][m.biome]
+	_terrain(m, rng, biome)
 	var start := Vector2i(3, size - 4)
 	var fort := Vector2i(size - 4, 3)
+	var protect := {}  # tiles roads and clearings must leave alone (the ring's peaks, the river)
+	match m.layout:
+		"center":
+			fort = Vector2i(size / 2, size / 2)
+		"river":
+			start = Vector2i(3, size / 2 + rng.randi_range(-8, 8))
+			fort = Vector2i(size - 4, size / 2 + rng.randi_range(-8, 8))
+			protect = _river(m, rng)
+		"ring":
+			start = Vector2i(3, size / 2 + rng.randi_range(-3, 3))
+			fort = Vector2i(size - 4, size / 2 + rng.randi_range(-3, 3))
+			protect = _peaks(m, rng)
 	_clear_area(m, start, 2)
 	_clear_area(m, fort, 2)
-	var hubs := _pick_hubs(m, rng, [start, fort])
-	var main_road := _roads(m, rng, start, fort, hubs)
+	var hubs := _pick_hubs(m, rng, [start, fort], protect)
+	var main_road := _roads(m, rng, start, fort, hubs, protect)
 	_fill_pockets(m, start)
 	var dist := _distance_field(m, start)
 	var max_d := 1
@@ -56,7 +76,8 @@ static func generate(run: RunState, size := SIZE) -> void:
 	run.fortress_id = fortress.id
 
 	var ctx := {"m": m, "rng": rng, "dist": dist, "max_d": float(max_d), "start": start, "fort": fort,
-		"main_road": main_road, "faction": run.faction, "run": run, "monster_mult": float(run.mods["monster_mult"])}
+		"main_road": main_road, "faction": run.faction, "run": run, "monster_mult": float(run.mods["monster_mult"]),
+		"biome_monsters": biome["monsters"]}
 	_place_road_guards(ctx)
 	# Mines: the first wood and ore mines are close and unguarded.
 	_place(ctx, "mine", {"res": "wood", "owner": -1}, 0.08, 0.25, false)
@@ -93,17 +114,28 @@ static func generate(run: RunState, size := SIZE) -> void:
 			res = ["crystal", "ichor"][rng.randi_range(0, 1)]
 			amount = rng.randi_range(2, 4)
 		_place(ctx, "resource", {"res": res, "amount": amount}, d - 0.08, d + 0.08, false)
-	for i in 6:
+	var lean: bool = biome["twist"] == "lean_winter"
+	for i in (3 if lean else 6):
 		var d := rng.randf_range(0.25, 0.95)
 		var spot := _free_spot(ctx, d - 0.1, d + 0.1, false)
 		if spot.x >= 0:
-			_add_monster(ctx, spot)
+			_add_monster(ctx, spot, 0.15 if lean else 0.0)
+	_apply_twist(ctx, biome["twist"])
+	_place_landmark(ctx, landmark)
 	_place_artifacts(ctx)
+	_transform(run, rng.randi_range(0, 7))
 
 
 # --- Terrain ----------------------------------------------------------------------
 
-static func _terrain(m: AdventureMap, rng: RandomNumberGenerator) -> void:
+static func _terrain(m: AdventureMap, rng: RandomNumberGenerator, biome: Dictionary) -> void:
+	var bands: Array = []
+	for b: Array in biome["terrain"]:
+		bands.append([float(b[0]), terrain_id(b[1])])
+	var mountains_on := {}
+	for t: String in biome["mountains_on"]:
+		mountains_on[terrain_id(t)] = true
+	var threshold := float(biome["obstacle"])
 	var n_ter := FastNoiseLite.new()
 	n_ter.seed = rng.randi()
 	n_ter.frequency = 0.07
@@ -116,24 +148,17 @@ static func _terrain(m: AdventureMap, rng: RandomNumberGenerator) -> void:
 			var p := Vector2i(x, y)
 			var i := m.idx(p)
 			var v := n_ter.get_noise_2d(x, y)
-			var t: int
-			if v < -0.42:
-				t = AdventureMap.Terrain.WATER
-			elif v < -0.2:
-				t = AdventureMap.Terrain.SWAMP
-			elif v < 0.12:
-				t = AdventureMap.Terrain.GRASS
-			elif v < 0.3:
-				t = AdventureMap.Terrain.DIRT
-			else:
-				t = AdventureMap.Terrain.SAND
+			var t: int = bands[-1][1]
+			for b: Array in bands:
+				if v < b[0]:
+					t = b[1]
+					break
 			m.terrain[i] = t
 			if t == AdventureMap.Terrain.WATER:
 				continue
 			var o := n_obs.get_noise_2d(x, y)
-			if o > OBSTACLE_THRESHOLD:
-				m.deco[i] = AdventureMap.Deco.MOUNTAIN if t == AdventureMap.Terrain.DIRT or t == AdventureMap.Terrain.SAND \
-					else AdventureMap.Deco.TREE
+			if o > threshold:
+				m.deco[i] = AdventureMap.Deco.MOUNTAIN if mountains_on.has(t) else AdventureMap.Deco.TREE
 			elif rng.randf() < 0.04:
 				m.deco[i] = AdventureMap.Deco.ROCK
 			# Map border is impassable.
@@ -150,13 +175,16 @@ static func _clear_area(m: AdventureMap, c: Vector2i, r: int) -> void:
 				m.deco[m.idx(p)] = AdventureMap.Deco.NONE
 
 
-static func _pick_hubs(m: AdventureMap, rng: RandomNumberGenerator, fixed: Array) -> Array[Vector2i]:
+static func _pick_hubs(m: AdventureMap, rng: RandomNumberGenerator, fixed: Array, protect := {}) -> Array[Vector2i]:
 	var hubs: Array[Vector2i] = []
 	for attempt in 400:
 		if hubs.size() >= HUBS:
 			break
 		var p := Vector2i(rng.randi_range(4, m.width - 5), rng.randi_range(4, m.height - 5))
 		var ok := true
+		for d in [Vector2i.ZERO] + AdventureMap.DIRS:
+			if protect.has(p + d):
+				ok = false
 		for q in fixed + hubs:
 			if (p - q).length() < 9.0:
 				ok = false
@@ -168,7 +196,8 @@ static func _pick_hubs(m: AdventureMap, rng: RandomNumberGenerator, fixed: Array
 
 
 ## Carves roads; returns the main road (start -> fortress) as a tile list.
-static func _roads(m: AdventureMap, rng: RandomNumberGenerator, start: Vector2i, fort: Vector2i, hubs: Array[Vector2i]) -> Array[Vector2i]:
+static func _roads(m: AdventureMap, rng: RandomNumberGenerator, start: Vector2i, fort: Vector2i, hubs: Array[Vector2i],
+		protect := {}) -> Array[Vector2i]:
 	var nodes: Array[Vector2i] = [start, fort]
 	nodes.append_array(hubs)
 	# Prim's MST on euclidean distance.
@@ -190,13 +219,13 @@ static func _roads(m: AdventureMap, rng: RandomNumberGenerator, start: Vector2i,
 		edges.append([rng.randi_range(2, nodes.size() - 1), rng.randi_range(2, nodes.size() - 1)])
 	for e in edges:
 		if e[0] != e[1]:
-			_carve(m, nodes[e[0]], nodes[e[1]])
+			_carve(m, nodes[e[0]], nodes[e[1]], protect)
 	# The main road is the road path from start to the fortress.
 	return _road_path(m, start, fort)
 
 
 ## A* that prefers existing roads and open ground; clears whatever it crosses.
-static func _carve(m: AdventureMap, a: Vector2i, b: Vector2i) -> void:
+static func _carve(m: AdventureMap, a: Vector2i, b: Vector2i, protect := {}) -> void:
 	var dist := {a: 0.0}
 	var parent := {}
 	var open := [[0.0, a]]
@@ -207,7 +236,7 @@ static func _carve(m: AdventureMap, a: Vector2i, b: Vector2i) -> void:
 			break
 		for d in AdventureMap.DIRS:
 			var n := p + d
-			if n.x < 1 or n.y < 1 or n.x >= m.width - 1 or n.y >= m.height - 1:
+			if n.x < 1 or n.y < 1 or n.x >= m.width - 1 or n.y >= m.height - 1 or protect.has(n):
 				continue
 			var step := 1.0 if d.x == 0 or d.y == 0 else 1.45
 			if m.is_road(n):
@@ -221,6 +250,8 @@ static func _carve(m: AdventureMap, a: Vector2i, b: Vector2i) -> void:
 				dist[n] = nc
 				parent[n] = p
 				AdventureMap._heap_push(open, [nc + (b - n).length(), n])
+	if not parent.has(b) and a != b:
+		return  # walled off (a protected feature in the way): no road
 	var p := b
 	while true:
 		var i := m.idx(p)
@@ -375,14 +406,18 @@ static func _add_monster(ctx: Dictionary, p: Vector2i, bonus := 0.0) -> MapObjec
 	var d := clampf(_difficulty(ctx, p) + bonus, 0.0, 1.0)
 	var value := lerpf(MONSTER_VALUE_MIN, MONSTER_VALUE_MAX, pow(d, MONSTER_CURVE)) * rng.randf_range(0.8, 1.2) \
 		* float(ctx.get("monster_mult", 1.0))
-	var unit := _pick_monster_unit(rng, d, ctx["faction"])
+	var unit := _pick_monster_unit(rng, d, ctx["faction"], ctx.get("biome_monsters", []))
 	var count := maxi(1, roundi(value / UnitDB.get_type(unit).value))
 	return (ctx["m"] as AdventureMap).add_object("monster", p, {"unit": unit, "count": count})
 
 
-static func _pick_monster_unit(rng: RandomNumberGenerator, d: float, player_faction: String) -> String:
+static func _pick_monster_unit(rng: RandomNumberGenerator, d: float, player_faction: String, local: Array = []) -> String:
 	var target_tier := clampi(1 + roundi(d * 4.0 + rng.randf_range(-1.0, 1.0)), 1, 5)
 	var options := []
+	# The biome's own creatures (within a tier) come up 3x as often.
+	for id: String in local:
+		if absi(UnitDB.get_type(id).tier - target_tier) <= 1:
+			options.append_array([id, id, id])
 	for id in UnitDB.all_ids():
 		var t := UnitDB.get_type(id)
 		if t.faction != player_faction and not NOT_MONSTERS.has(t.faction) and absi(t.tier - target_tier) <= 0:
@@ -473,3 +508,151 @@ static func _warlord_army(run: RunState) -> Array:
 	for id in UnitDB.ids_for_faction(_other_faction(run.faction)):
 		army.append({"unit": id, "count": maxi(1, roundi(UnitDB.get_type(id).growth * weeks * strength))})
 	return army
+
+
+# --- Biomes, layouts, landmarks ---------------------------------------------------
+
+static var _biomes: Dictionary = {}
+
+
+static func biome_data() -> Dictionary:
+	if _biomes.is_empty():
+		_biomes = JSON.parse_string(FileAccess.get_file_as_string("res://data/biomes.json"))
+	return _biomes
+
+
+static func terrain_id(name: String) -> int:
+	return AdventureMap.Terrain[name.to_upper()]
+
+
+## A key of `table` (id -> {weight}), weighted, in sorted key order (stable across runs).
+static func _pick_weighted(rng: RandomNumberGenerator, table: Dictionary) -> String:
+	var ids := table.keys()
+	ids.sort()
+	var total := 0.0
+	for id in ids:
+		total += float(table[id].get("weight", 1))
+	var r := rng.randf() * total
+	for id in ids:
+		r -= float(table[id].get("weight", 1))
+		if r < 0.0:
+			return id
+	return ids[-1]
+
+
+## A river from north to south through the middle (wobbling), crossable at 3 fords. Returns the
+## water tiles (protected: roads use the fords).
+static func _river(m: AdventureMap, rng: RandomNumberGenerator) -> Dictionary:
+	var water := {}
+	var x := float(m.width / 2)
+	var fords := {}
+	for k in 3:
+		fords[roundi(m.height * (k + 1) / 4.0) + rng.randi_range(-2, 2)] = true
+	for y in range(1, m.height - 1):
+		x = clampf(x + rng.randf_range(-0.7, 0.7), m.width / 2 - 4, m.width / 2 + 4)
+		for dx in [-1, 0, 1]:
+			var p := Vector2i(roundi(x) + dx, y)
+			var i := m.idx(p)
+			if fords.has(y):
+				m.terrain[i] = AdventureMap.Terrain.DIRT
+				m.deco[i] = AdventureMap.Deco.NONE
+			else:
+				m.terrain[i] = AdventureMap.Terrain.WATER
+				m.deco[i] = AdventureMap.Deco.NONE
+				water[p] = true
+	return water
+
+
+## A ring of peaks in the middle: the fortress lies past it, two ways round. Returns the peaks.
+static func _peaks(m: AdventureMap, rng: RandomNumberGenerator) -> Dictionary:
+	var core := {}
+	var c := Vector2(m.width / 2.0, m.height / 2.0)
+	var r := 5.5 + rng.randf_range(0.0, 1.5)
+	for y in m.height:
+		for x in m.width:
+			var p := Vector2i(x, y)
+			if Vector2(p).distance_to(c) <= r:
+				m.deco[m.idx(p)] = AdventureMap.Deco.MOUNTAIN
+				if m.terrain[m.idx(p)] == AdventureMap.Terrain.WATER:
+					m.terrain[m.idx(p)] = AdventureMap.Terrain.DIRT
+				core[p] = true
+	return core
+
+
+## The biome's rule (data/biomes.json "twist").
+static func _apply_twist(ctx: Dictionary, twist: String) -> void:
+	var rng: RandomNumberGenerator = ctx["rng"]
+	match twist:
+		"sunken_treasure":
+			for i in 3:
+				var d := rng.randf_range(0.2, 0.9)
+				_place(ctx, "chest", {"gold": int(snappedf(900 + 1300 * d, 50))}, d - 0.1, d + 0.1, rng.randf() < 0.6)
+		"rich_veins":
+			_place(ctx, "mine", {"res": "gold", "owner": -1}, 0.35, 0.75, true)
+			_place(ctx, "mine", {"res": "ore", "owner": -1}, 0.15, 0.4, false)
+		"oases":
+			for i in 4:
+				var d := rng.randf_range(0.1, 0.85)
+				_place(ctx, "oasis", {"move": 600, "day": -1}, d - 0.1, d + 0.1, false)
+		"lean_winter":
+			_place(ctx, "mine", {"res": "crystal", "owner": -1}, 0.3, 0.7, true)
+		"wild_dens":
+			_place(ctx, "dwelling", {"unit": "wolf", "available": UnitDB.get_type("wolf").growth}, 0.4, 0.8, true)
+
+
+static func _place_landmark(ctx: Dictionary, id: String) -> void:
+	var m: AdventureMap = ctx["m"]
+	match id:
+		"portals":
+			var a := _place(ctx, "portal", {}, 0.12, 0.3, false)
+			var b := _place(ctx, "portal", {}, 0.65, 0.85, false)
+			if a == null or b == null:
+				for o in [a, b]:
+					if o != null:
+						m.remove_object(o.id)
+				return
+			a.data["to"] = b.id
+			b.data["to"] = a.id
+		"hoard":
+			var o := _place(ctx, "chest", {"gold": 5000, "hoard": true}, 0.55, 0.8, false)
+			if o != null:
+				# A big guard right in front of it.
+				for d in AdventureMap.DIRS:
+					var n := o.pos + d
+					if m.is_passable(n) and m.object_at(n) == null:
+						_add_monster(ctx, n, 0.35)
+						break
+		"observatory":
+			_place(ctx, "observatory", {"radius": 14}, 0.3, 0.5, false)
+
+
+## Rotates / mirrors the finished map (t = 0..7, the square's symmetries): terrain, roads, decorations,
+## objects and the hero.
+static func _transform(run: RunState, t: int) -> void:
+	var m := run.map
+	if t == 0 or m.width != m.height:
+		return
+	var n := m.width
+	var f := func(p: Vector2i) -> Vector2i:
+		var q := p
+		if t & 1:
+			q = Vector2i(n - 1 - q.x, q.y)
+		if t & 2:
+			q = Vector2i(q.x, n - 1 - q.y)
+		if t & 4:
+			q = Vector2i(q.y, q.x)
+		return q
+	for arr_name in ["terrain", "road", "deco", "explored"]:
+		var src: PackedByteArray = m.get(arr_name)
+		var dst := PackedByteArray()
+		dst.resize(src.size())
+		for y in n:
+			for x in n:
+				dst[m.idx(f.call(Vector2i(x, y)))] = src[m.idx(Vector2i(x, y))]
+		m.set(arr_name, dst)
+	m.obj_at.clear()
+	for o: MapObject in m.objects.values():
+		o.pos = f.call(o.pos)
+		m.obj_at[o.pos] = o.id
+	m._rebuild_guards()
+	run.hero.pos = f.call(run.hero.pos)

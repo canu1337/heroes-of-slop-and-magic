@@ -175,6 +175,7 @@ func test_the_intro_names_the_warlord_and_the_way() -> void:
 	var run := RunState.create(4)
 	var txt := MapScreen.intro_text(run)
 	check(txt.contains(run.warlord()["name"]), txt)
-	check(txt.contains("north-east"), "the default layout: start bottom-left, fortress top-right: " + txt)
+	var f: MapObject = run.map.objects[run.fortress_id]
+	check(txt.contains(" to the " + AdventureMap.direction_word(run.hero.pos, f.pos) + ";"), txt)
 	check_eq(AdventureMap.direction_word(Vector2i(5, 5), Vector2i(5, 1)), "north")
 	check_eq(AdventureMap.direction_word(Vector2i(5, 5), Vector2i(1, 9)), "south-west")

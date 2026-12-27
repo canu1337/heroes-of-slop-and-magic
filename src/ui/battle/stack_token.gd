@@ -123,6 +123,11 @@ func _draw_effects() -> void:
 		if ic != null:
 			draw_texture(ic, at - Vector2(6, 6))
 		x += 18.0
+	if stack.rot_rounds > 0:  # Rot: a green drop
+		var at := Vector2(x, -radius * 0.95)
+		BoardMarks.token(self, at, 8.0, Palette.CREAM)
+		draw_circle(at + Vector2(0, 1.5), 4.5, Color("#6f9a1e"))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-3.6, -0.5), at + Vector2(3.6, -0.5), at + Vector2(0, -6.5)]), Color("#6f9a1e"))
 
 
 func _draw_figure(o: Vector2, col: Color, dark: Color) -> void:

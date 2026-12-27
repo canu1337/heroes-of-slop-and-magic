@@ -309,6 +309,24 @@ func _visit(o: MapObject) -> bool:
 		"fortress":
 			_start_encounter("fortress", o)
 			return true
+		"portal":
+			var other: MapObject = map.objects.get(int(o.data.get("to", -1)))
+			if other != null:
+				var from := hero.pos
+				hero.pos = other.pos
+				map.reveal(hero.pos, sight())
+				events.append({"type": "teleport", "from": from, "pos": hero.pos})
+			return true
+		"oasis":
+			if int(o.data.get("day", -1)) != day:
+				o.data["day"] = day
+				hero.move_points += int(o.data["move"])
+				events.append({"type": "oasis", "amount": int(o.data["move"])})
+		"observatory":
+			if not hero.visited.has(o.id):
+				hero.visited[o.id] = true
+				map.reveal(o.pos, int(o.data.get("radius", 14)))
+				events.append({"type": "observatory", "object": o.id})
 	return false
 
 
@@ -582,6 +600,7 @@ func _resolve_battle(result: Dictionary) -> void:
 		events.append({"type": "battle_won", "kind": enc["kind"]})
 		if enc["kind"] == "monster":
 			map.remove_object(enc["object_id"])
+			_bog_feeds(kills)
 		else:
 			_finish(true)
 		return
@@ -608,6 +627,39 @@ func _resolve_battle(result: Dictionary) -> void:
 	else:
 		events.append({"type": "battle_lost", "kind": enc["kind"]})
 		_finish(false)
+
+
+## Mire: Bog Imps rise from the slain after a won battle (data/factions.json "bog_feeds").
+func _bog_feeds(kills_value: int) -> void:
+	if not Factions.has_trait(faction, "bog_feeds"):
+		return
+	var f := Factions.get_def(faction)
+	var unit: String = f["bog_unit"]
+	var n := mini(int(f["bog_max"]), floori(kills_value * float(f["bog_share"]) / UnitDB.get_type(unit).value))
+	if n <= 0:
+		return
+	var joined := hero.can_add(unit)
+	if joined:
+		hero.add_units(unit, n)
+	events.append({"type": "bog_feeds", "unit": unit, "count": n, "joined": joined})
+
+
+## Bastion: each held mine sends Levies to the town every week (data/factions.json "garrisons").
+func _garrisons() -> void:
+	if not Factions.has_trait(faction, "garrisons"):
+		return
+	var f := Factions.get_def(faction)
+	var mines := 0
+	for o in map.objects_of_kind("mine"):
+		if o.data["owner"] == 0:
+			mines += 1
+	var n := mines * int(f["garrison_per_mine"])
+	if n <= 0:
+		return
+	var unit: String = f["garrison_unit"]
+	var t := town()
+	t.data["pool"][unit] = t.data["pool"].get(unit, 0) + n
+	events.append({"type": "garrison", "unit": unit, "count": n, "mines": mines})
 
 
 func _free_tile_near(p: Vector2i) -> Vector2i:
@@ -669,6 +721,7 @@ func _new_week() -> void:
 	for o in map.objects_of_kind("monster"):
 		o.data["count"] += maxi(1, int(ceil(o.data["count"] * float(mods["monster_growth"]))))
 	events.append({"type": "new_week", "week": week()})
+	_garrisons()
 	for id in hero.artifacts:
 		var w: Dictionary = Artifacts.get_def(id)["mods"].get("weekly_units", {})
 		if w.is_empty():

@@ -38,7 +38,11 @@
         {"term": "Flying", "icon": "move", "text": "Flies over obstacles and other stacks."},
         {"term": "Double strike", "icon": "attack", "text": "Hits twice in each attack."},
         {"term": "No retaliation", "icon": "attack", "text": "Its attacks get no strike back."},
-        {"term": "Unlimited retaliation", "icon": "defend", "text": "Strikes back at every attacker, not just once per round."}
+        {"term": "Unlimited retaliation", "icon": "defend", "text": "Strikes back at every attacker, not just once per round."},
+        {"term": "Shield wall (Bastion)", "icon": "defend", "text": "Bastion troops gain +1 defense for each allied stack next to them (up to +3)."},
+        {"term": "Garrisons (Bastion)", "icon": "army", "text": "Each week, every mine you hold sends 2 Levies to your town."},
+        {"term": "Rot (Mire)", "icon": "attack", "text": "Mire melee hits leave rot: the target takes a fifth of that hit again at the start of each of the next 2 rounds, and can't be healed while it rots."},
+        {"term": "The bog feeds (Mire)", "icon": "army", "text": "After each won battle, Bog Imps rise from the slain and join your army: worth a tenth of what the enemy lost (up to 20)."}
       ]
     },
     {
@@ -73,7 +77,12 @@
         {"term": "Resource piles and chests", "icon": "res_gold", "text": "Picked up as you walk over them. A chest offers gold or experience."},
         {"term": "Shrines", "icon": "attack", "text": "Visit once for a permanent stat point."},
         {"term": "Mage Tower", "icon": "spellbook", "text": "Teaches a spell and refills your mana. Towers further away teach stronger spells."},
-        {"term": "Dwellings", "icon": "army", "text": "Creature camps on the map: recruit their creatures there; they grow each week."}
+        {"term": "Dwellings", "icon": "army", "text": "Creature camps on the map: recruit their creatures there; they grow each week."},
+        {"term": "Lands", "icon": "move", "text": "Every run is a new land: Green Meadows, Drowned Marshes, Iron Highlands, Burning Sands, Frozen North or Old Forest. Each has its own creatures and one twist (the first message of the run names it). Your town and the fortress can be in any corner, across a river or past a ring of peaks."},
+        {"term": "Portals", "icon": "move", "text": "Step into a portal to come out of its twin, far across the map."},
+        {"term": "Oasis", "icon": "move", "text": "Burning Sands only: +600 movement, once a day each."},
+        {"term": "Observatory", "icon": "move", "text": "Visit once to reveal the land for 14 tiles around it."},
+        {"term": "Dragon's hoard", "icon": "res_gold", "text": "A chest worth 5000 gold behind a much stronger guard than the land around it."}
       ]
     },
     {

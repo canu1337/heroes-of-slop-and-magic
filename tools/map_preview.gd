@@ -36,7 +36,7 @@ func _initialize() -> void:
 			if m.guard_of(p) >= 0 and m.object_at(p) == null:
 				img.fill_rect(Rect2i(x * T + 6, y * T + 6, 2, 2), Color("#e03030"))
 	for o: MapObject in m.objects.values():
-		img.fill_rect(Rect2i(o.pos.x * T + 2, o.pos.y * T + 2, T - 4, T - 4), OBJ_COL[o.kind])
+		img.fill_rect(Rect2i(o.pos.x * T + 2, o.pos.y * T + 2, T - 4, T - 4), OBJ_COL.get(o.kind, Color("#ff66ff")))
 	var h := run.hero.pos
 	img.fill_rect(Rect2i(h.x * T + 4, h.y * T, T - 8, T), Color("#00ffff"))
 	img.save_png(out)
