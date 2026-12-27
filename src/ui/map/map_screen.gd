@@ -791,7 +791,7 @@ func _show_context(p: Vector2i) -> void:
 			var o := run.map.object_at(p)
 			hint = "Your hero" + (("   ·   %s to recruit" % ("A" if _pad_mode else "click")) if o != null and (o.kind == "town" or o.kind == "dwelling") else "")
 		else:
-			hint = ("A: plan a path   ·   B: back to the hero" if _pad_mode else "Click to plan a path, click again to go   ·   right-drag to scroll")
+			hint = ("A: plan a path   ·   B: back to the hero" if _pad_mode else "Click to plan a path, click again to go   ·   right-drag to scroll, wheel to zoom")
 	_hint_label.text = hint
 
 
