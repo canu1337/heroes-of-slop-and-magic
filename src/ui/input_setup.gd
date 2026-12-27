@@ -17,6 +17,7 @@ static func ensure() -> void:
 	_add("battle_spells", [KEY_B], [])
 	_add("battle_retreat", [KEY_R], [])
 	_add("battle_log", [KEY_L], [JOY_BUTTON_RIGHT_STICK])
+	_add("guide", [KEY_F1], [])  # the Guide (map, battle, War Council); pads use the pause menu / hub button
 	_add("map_end_day", [KEY_E], [JOY_BUTTON_Y])
 	_add("map_town", [KEY_T], [JOY_BUTTON_X])
 	_add("map_center", [KEY_C], [JOY_BUTTON_BACK])

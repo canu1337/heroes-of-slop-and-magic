@@ -359,6 +359,8 @@ func _projectile(from: Vector2, to: Vector2, dur: float) -> void:
 # --- Input ------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if find_children("*", "GuideDialog", true, false).size() > 0:
+		return  # the Guide is open over the battle: it takes the keys
 	var log_key := event.is_action_pressed("battle_log")
 	if _log_view != null and _log_view.visible:
 		if log_key or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pad_cancel"):
@@ -370,6 +372,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if log_key:
 		get_viewport().set_input_as_handled()
 		_open_log()
+		return
+	if event.is_action_pressed("guide"):
+		get_viewport().set_input_as_handled()
+		GuideDialog.open(self, 3)  # "Battle"
 		return
 	var spells_key := event.is_action_pressed("battle_spells") \
 		or InputSetup.trigger_pulled(event, JOY_AXIS_TRIGGER_LEFT)

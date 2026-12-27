@@ -366,3 +366,21 @@ func test_top_bar_shows_daily_income() -> void:
 		check_eq(d.text, "+%d" % scr.run.daily_income()["gold"])
 		check(d.tooltip_text.contains("Town: +"), "tooltip names the source: " + d.tooltip_text)
 	scr.queue_free()
+
+
+func test_guide_opens_from_pause_menu_and_f1() -> void:
+	var scr := _screen()
+	scr._open_menu()
+	(scr.find_children("*", "Dialog", true, false)[0] as Dialog)._choose(2)
+	var g := scr.find_children("*", "GuideDialog", true, false)
+	check_eq(g.size(), 1, "Guide opens from the pause menu")
+	check_eq((g[0] as GuideDialog).shown, MapScreen.GUIDE_MAP, "on the map section")
+	check(scr._modal_open(), "and blocks map input")
+	(g[0] as GuideDialog).close()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_F1
+	ev.pressed = true
+	scr.get_viewport().push_input(ev, true)
+	check_eq(scr.find_children("*", "GuideDialog", true, false).size(), 1, "F1 opens it too")
+	scr.free()

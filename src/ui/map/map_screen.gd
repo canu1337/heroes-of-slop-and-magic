@@ -20,6 +20,7 @@ const BOTTOM_H := 64.0   # context card (incl. its bottom margin)
 const GAP := 10.0        # between cards in the right column
 const PAD_X := 18.0      # floor margin left / right of the map and between map and column
 const PAD_Y := 7.0       # floor margin above / below the map
+const GUIDE_MAP := 5      # data/guide.json section opened from the map ("The map")
 const STEP_TIME := 0.11  # s per tile; the hero toy hops once per tile
 const HOP_PX := 7.0       # hop height
 const SCROLL_SPEED := 900.0
@@ -127,6 +128,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map_menu"):
 		get_viewport().set_input_as_handled()
 		_open_menu()
+	elif event.is_action_pressed("guide"):
+		get_viewport().set_input_as_handled()
+		GuideDialog.open(self, GUIDE_MAP)
 	elif event.is_action_pressed("map_hero"):
 		_open_hero()
 	elif event.is_action_pressed("map_end_day"):
@@ -329,13 +333,15 @@ func _end_day() -> void:
 
 func _open_menu() -> void:
 	var d := Dialog.open(self, "Paused", "Your run is saved automatically after every move.",
-		["Resume", "Settings", "Abandon run", "Save and exit to menu"])
+		["Resume", "Settings", "Guide", "Abandon run", "Save and exit to menu"])
 	d.chosen.connect(func(i: int) -> void:
 		if i == 1:
 			SettingsDialog.open(self)
 		elif i == 2:
-			_confirm_abandon()
+			GuideDialog.open(self, GUIDE_MAP)
 		elif i == 3:
+			_confirm_abandon()
+		elif i == 4:
 			quit_requested.emit())
 
 

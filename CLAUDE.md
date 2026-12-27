@@ -85,7 +85,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `Profile` (Renown, purchases, save/load at `user://profile.json`; `record_run` banks a run once).
 - `src/run/` — `RunSave` (mid-run save: whole RunState via var_to_str, `user://run.save`), `RunState`: the whole run (clock, resources, encounters, recruiting, renown). UI reads `events`.
 - `src/ui/` — `Game` (scenes/game.tscn, main scene: menu <-> hub <-> map <-> battle; banks finished runs), `MainMenu` (key art assets/ui/menu_art.jpg = art/assets.json "menu_art"), `HubScreen` (War Council), `MapScreen`/`MapView` (toy sprites via `MapArt`, data/map_art.json; vector fallback), `TownDialog` (build/recruit/market), `MarketDialog`, `HeroDialog`, `RecruitDialog`,
-  `Dialog`, `UiKit` (labels, buttons, icons from assets/icons, `dialog_frame` = the standard dialog look, `floor_bg`),
+  `Dialog`, `GuideDialog` (the in-game Guide: data/guide.json, F1 / pause menu / War Council; test_guide checks its numbers against the rules: update it when rules change), `UiKit` (labels, buttons, icons from assets/icons, `dialog_frame` = the standard dialog look, `floor_bg`),
   `UiTheme` (global Theme from assets/ui pieces built by tools/art/ui_pieces.py; Fredoka font; type variations
   Inset / Selected / RibbonNavy / RibbonRed / NavyButton / RedButton / Title / Header / Dim), `StatBar`, `Pips`, `Toasts`,
   `HeroCard` / `Minimap` (map HUD), `BattleHeroCard` / `UnitCard` (battle HUD), `ResourceIcons` (vector resource icons, shared by UI and map), `ResourceBar`/`ResourceIcon`

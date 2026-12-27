@@ -1,0 +1,91 @@
+{
+  "_note": "The in-game Guide (GuideDialog). Sections in order; each entry: term, icon (assets/icons/icon_<icon>.png, optional), text. Keep the numbers in step with the rules (docs/DESIGN.md, data/*.json).",
+  "sections": [
+    {
+      "title": "The run",
+      "entries": [
+        {"term": "Goal", "icon": "threat", "text": "Defeat the Warlord in his fortress at the far side of the map. You can attack whenever you feel ready; when the time runs out, he marches on your hero and the final battle happens anyway."},
+        {"term": "Days and weeks", "icon": "day", "text": "A run lasts 3 weeks (21 days). Each day your hero gets fresh movement and your town pays its income. Day 1 of every week, creatures are born in your dwellings and the monsters on the map grow."},
+        {"term": "Losing", "icon": "retreat", "text": "Losing any battle ends the run. Retreating from a battle keeps your hero but loses the whole army: the hero goes back to town and loses 2 days."},
+        {"term": "Renown", "icon": "xp", "text": "What a run earns you, won or lost: resources gathered, enemies defeated, the Warlord, and days left on the clock. Spend it at the War Council on upgrades and unlocks. Higher difficulty pays more."}
+      ]
+    },
+    {
+      "title": "Your hero",
+      "entries": [
+        {"term": "Attack", "icon": "attack", "text": "Added to the attack of every stack in your army. When a stack's attack is higher than the target's defense, it deals 5% more damage per point (up to +300%)."},
+        {"term": "Defense", "icon": "defense", "text": "Added to the defense of every stack in your army. When a stack's defense is higher than the attacker's attack, it takes 2.5% less damage per point (down to -70%)."},
+        {"term": "Power", "icon": "power", "text": "How strong your spells are: more damage, more creatures summoned, buffs that last longer (2 rounds + 1 for every 2 power)."},
+        {"term": "Knowledge", "icon": "knowledge", "text": "How much magic your hero holds: each point is 10 maximum mana, and more knowledge means mana comes back faster."},
+        {"term": "Mana", "icon": "mana", "text": "Spent to cast spells. It carries over between battles: +30% of the maximum every day, plus a little every battle round. Mage Towers refill it."},
+        {"term": "Movement", "icon": "move", "text": "Points spent walking each day (1500 at the start). Roads are cheapest, then grass; dirt, sand, snow and swamp cost more. Diagonal steps cost a bit more."},
+        {"term": "Experience and levels", "icon": "xp", "text": "Defeating enemies (and some chests) gives experience. Each level lets you choose: two stat points, plus a perk or sometimes a new spell."},
+        {"term": "Perks", "icon": "army", "text": "Logistics: more movement per day. Eagle Eye: see further. Estates: more gold per day."},
+        {"term": "Artifacts", "icon": "artifact", "text": "Treasures found on the map. Up to 8 carried, all of them active at once: better stats, movement, sight, daily resources, spells."}
+      ]
+    },
+    {
+      "title": "Creatures",
+      "entries": [
+        {"term": "Stack", "icon": "army", "text": "A group of the same creature fighting as one. Your army has 5 slots; their order is where they stand in battle."},
+        {"term": "Attack and Defense (creature)", "icon": "attack", "text": "The creature's own fighting stats; your hero's attack and defense are added in battle."},
+        {"term": "Damage", "icon": "damage", "text": "What each creature deals per hit (a range, rolled each time). A stack deals that times the number of creatures, adjusted by attack against defense."},
+        {"term": "Health", "icon": "hp", "text": "Hit points of one creature. Damage goes to the top creature first: when it runs out the creature dies and the next one takes over."},
+        {"term": "Speed", "icon": "speed", "text": "How far a stack walks in one turn (in hexes) and when it acts: faster stacks go first each round."},
+        {"term": "Shots", "icon": "attack", "text": "Shooters can hit any enemy from afar while they have shots left. With an enemy right next to them they must fight in melee, at half damage."},
+        {"term": "Tier", "icon": "town", "text": "From 1 (weak, many of them) to 5 (rare and powerful). Higher tiers need bigger dwellings in your town."},
+        {"term": "Flying", "icon": "move", "text": "Flies over obstacles and other stacks."},
+        {"term": "Double strike", "icon": "attack", "text": "Hits twice in each attack."},
+        {"term": "No retaliation", "icon": "attack", "text": "Its attacks get no strike back."},
+        {"term": "Unlimited retaliation", "icon": "defend", "text": "Strikes back at every attacker, not just once per round."}
+      ]
+    },
+    {
+      "title": "Battle",
+      "entries": [
+        {"term": "Turn order", "icon": "speed", "text": "Each round, every stack acts once, fastest first (the bar at the top). On equal speed a coin flip each round decides which side goes first."},
+        {"term": "Retaliation", "icon": "defend", "text": "A stack hit in melee strikes back once per round. Shots never get a strike back."},
+        {"term": "Free hit", "icon": "attack", "text": "Walking away from an enemy you stand next to gives it a free hit on you first. Stepping around while staying next to it is safe."},
+        {"term": "Wait", "icon": "wait", "text": "Act again at the end of the round (once per round), for example to let the enemy come to you."},
+        {"term": "Defend", "icon": "defend", "text": "Skip the turn for +25% defense until this stack's next turn."},
+        {"term": "Spells", "icon": "spellbook", "text": "Your hero casts once per round, during one of your stacks' turns, without using that stack's action."},
+        {"term": "Retreat", "icon": "retreat", "text": "Leave the battle on your turn: the hero survives, the army is lost, and 2 days pass."},
+        {"term": "Auto", "icon": "auto", "text": "Lets the computer fight for you until you take control again."}
+      ]
+    },
+    {
+      "title": "Magic schools",
+      "entries": [
+        {"term": "Blast", "icon": "school_blast", "text": "Damage spells: Firebolt, Fireball (hits an area, your own stacks too), Chain Lightning."},
+        {"term": "Enchant", "icon": "school_enchant", "text": "Buffs and curses: Haste, Stoneskin, Bless, Slow, Weakness. The Bastion is best at it (+1 power)."},
+        {"term": "Invocation", "icon": "school_invocation", "text": "Summons creatures that fight for this battle only. Unlocked at the War Council."},
+        {"term": "Necromancy", "icon": "school_necromancy", "text": "Drain life, raise your dead, animate enemy corpses. Unlocked at the War Council; the Mire always knows it (+1 power)."}
+      ]
+    },
+    {
+      "title": "The map",
+      "entries": [
+        {"term": "Guard zone", "icon": "threat", "text": "A monster controls its tile and the 8 around it: stepping in starts the fight, and paths can't pass through."},
+        {"term": "Threat", "icon": "threat", "text": "Hover a monster for its rating (Trivial, Easy, Fair, Hard, Deadly): it comes from trial fights against your current army."},
+        {"term": "Fog", "icon": "move", "text": "You only see around your hero. Explored ground stays visible."},
+        {"term": "Mines", "icon": "res_ore", "text": "Walk onto a mine to claim it: it pays its resource every day."},
+        {"term": "Resource piles and chests", "icon": "res_gold", "text": "Picked up as you walk over them. A chest offers gold or experience."},
+        {"term": "Shrines", "icon": "attack", "text": "Visit once for a permanent stat point."},
+        {"term": "Mage Tower", "icon": "spellbook", "text": "Teaches a spell and refills your mana. Towers further away teach stronger spells."},
+        {"term": "Dwellings", "icon": "army", "text": "Creature camps on the map: recruit their creatures there; they grow each week."}
+      ]
+    },
+    {
+      "title": "Town and resources",
+      "entries": [
+        {"term": "Gold", "icon": "res_gold", "text": "Pays for everything. Your town gives 1000 a day; the Town Hall and City Hall add more."},
+        {"term": "Wood and ore", "icon": "res_wood", "text": "Building materials, from piles and mines."},
+        {"term": "Crystal and ichor", "icon": "res_crystal", "text": "Rare resources. The Bastion's tier 5 dwelling needs crystal, the Mire's needs ichor."},
+        {"term": "Income", "icon": "res_gold", "text": "The small green number under each resource in the top bar is what tomorrow brings; hover it to see where it comes from."},
+        {"term": "Building", "icon": "town", "text": "One building per day, from anywhere on the map. Recruiting needs your hero in town."},
+        {"term": "Growth", "icon": "army", "text": "Dwellings produce recruits on day 1 of each week; unbought ones pile up. The Well and Citadel make them grow faster."},
+        {"term": "Marketplace", "icon": "res_gold", "text": "Sell any resource for 100 gold, or buy one for 400."}
+      ]
+    }
+  ]
+}
