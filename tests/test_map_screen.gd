@@ -355,3 +355,14 @@ func test_pause_menu_opens_settings() -> void:
 	check_eq(scr.find_children("*", "SettingsDialog", true, false).size(), 1, "Settings opens from the pause menu")
 	check(scr._modal_open(), "and blocks map input")
 	scr.free()
+
+
+func test_top_bar_shows_daily_income() -> void:
+	var scr := _screen()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var d := scr._res_label.find_child("Delta_gold", true, false) as Label
+	check(d != null, "gold income shown in the top bar")
+	if d != null:
+		check_eq(d.text, "+%d" % scr.run.daily_income()["gold"])
+		check(d.tooltip_text.contains("Town: +"), "tooltip names the source: " + d.tooltip_text)
+	scr.queue_free()

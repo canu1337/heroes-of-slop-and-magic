@@ -700,9 +700,24 @@ func _describe_tile(p: Vector2i) -> String:
 
 # --- HUD ---------------------------------------------------------------------------
 
+## Top bar tooltips for the "+N" after each resource: where tomorrow's income comes from.
+static func income_tips(r: RunState) -> Dictionary:
+	var tips := {}
+	for p in r.income_sources():
+		for res in p["income"]:
+			if int(p["income"][res]) == 0:
+				continue
+			if not tips.has(res):
+				tips[res] = "%s each new day:" % str(res).capitalize()
+			tips[res] += "\n  %s: +%d" % [p["source"], int(p["income"][res])]
+	return tips
+
+
 func _refresh() -> void:
 	if run == null:
 		return
+	_res_label.deltas = run.daily_income()
+	_res_label.delta_tips = income_tips(run)
 	_res_label.show_values(run.resources)
 	var left := run.days_left()
 	_day_label.text = "Week %d  ·  Day %d" % [run.week(), run.day_of_week()]

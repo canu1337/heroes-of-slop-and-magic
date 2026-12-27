@@ -33,7 +33,10 @@ static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max
 	var fx := UnitSprites.foot_x(path)
 	var f := -1.0 if flip else 1.0
 	ci.draw_set_transform(bottom.round(), 0.0, Vector2(f, 1))
-	ci.draw_texture_rect(UnitSprites.get_scaled_path(path, px), Rect2(Vector2(-size.x * fx, -size.y).round(), size), false, tint)
+	# 1 px transparent border: the map draws with texture repeat on, so an edge must never wrap onto opaque pixels.
+	var pad := Vector2.ONE / scale
+	ci.draw_texture_rect(UnitSprites.get_scaled_path(path, px, 1),
+		Rect2(Vector2(-size.x * fx, -size.y).round() - pad, size + pad * 2), false, tint)
 	ci.draw_set_transform(Vector2.ZERO)
 	return size
 

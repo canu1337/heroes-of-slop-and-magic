@@ -30,3 +30,17 @@ func test_foot_x_is_within_the_sprite() -> void:
 	for id in UnitDB.all_ids():
 		var fx := UnitSprites.foot_x(UnitSprites.unit_path(id))
 		check(fx > 0.15 and fx < 0.85, "%s feet at %.2f" % [id, fx])
+
+
+func test_padded_scaled_sprite_has_a_clear_border() -> void:
+	var t := UnitSprites.get_scaled_path(UnitSprites.unit_path("levy"), Vector2i(40, 50), 1)
+	check_eq(t.get_size(), Vector2(42, 52), "1 px border on each side")
+	var img := t.get_image()
+	var clear := true
+	for x in img.get_width():
+		clear = clear and img.get_pixel(x, 0).a == 0.0 and img.get_pixel(x, img.get_height() - 1).a == 0.0
+	for y in img.get_height():
+		clear = clear and img.get_pixel(0, y).a == 0.0 and img.get_pixel(img.get_width() - 1, y).a == 0.0
+	check(clear, "the border is fully transparent")
+	check(UnitSprites.get_scaled_path(UnitSprites.unit_path("levy"), Vector2i(40, 50)).get_size() == Vector2(40, 50),
+		"unpadded copy unchanged (a separate cache entry)")

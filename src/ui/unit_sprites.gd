@@ -35,11 +35,14 @@ static func get_scaled(unit_id: String, px_size: Vector2i) -> Texture2D:
 
 ## The sprite pre-shrunk with Lanczos to exactly px_size screen pixels, so it can be drawn 1:1.
 ## Sharper than GPU mipmaps (which blend in a smaller, blurrier level). Cached per size.
-static func get_scaled_path(path: String, px_size: Vector2i) -> Texture2D:
+## `pad` adds that many transparent pixels around the image (the texture grows by 2 * pad): for drawing on
+## a canvas item with texture repeat on (the map), where filtering at a sub-pixel position would otherwise
+## wrap the bottom row onto the top edge as a thin line.
+static func get_scaled_path(path: String, px_size: Vector2i, pad := 0) -> Texture2D:
 	var tex := load_path(path)
 	if tex == null or px_size.x < 1 or px_size.y < 1:
 		return tex
-	var key := "%s@%dx%d" % [path, px_size.x, px_size.y]
+	var key := "%s@%dx%d+%d" % [path, px_size.x, px_size.y, pad]
 	if not _scaled.has(key):
 		var img := tex.get_image()
 		if img == null:
@@ -49,6 +52,11 @@ static func get_scaled_path(path: String, px_size: Vector2i) -> Texture2D:
 		if img.is_compressed():
 			img.decompress()
 		img.resize(px_size.x, px_size.y, Image.INTERPOLATE_LANCZOS)
+		if pad > 0:
+			img.convert(Image.FORMAT_RGBA8)
+			var big := Image.create_empty(px_size.x + 2 * pad, px_size.y + 2 * pad, false, Image.FORMAT_RGBA8)
+			big.blit_rect(img, Rect2i(Vector2i.ZERO, px_size), Vector2i(pad, pad))
+			img = big
 		_scaled[key] = ImageTexture.create_from_image(img)
 	return _scaled[key]
 

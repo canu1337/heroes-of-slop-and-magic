@@ -706,11 +706,21 @@ func _open_spellbook() -> void:
 		var power := battle.spell_power(side, id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var b := UiKit.button("%s (%d)" % [sp["name"], int(sp["cost"])], _pick_spell.bind(id), 200)
+		var b := UiKit.button(str(sp["name"]), _pick_spell.bind(id), 200)
 		b.icon = UiKit.icon_texture("school_" + str(sp["school"]), 20)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = battle.spell_targets(side, id).is_empty()
 		row.add_child(b)
+		var cost := HBoxContainer.new()  # mana cost: the mana icon + the amount
+		cost.name = "Cost"
+		cost.add_theme_constant_override("separation", 3)
+		cost.custom_minimum_size = Vector2(46, 0)
+		cost.add_child(UiKit.icon("mana", 20))
+		var n := UiKit.label(str(int(sp["cost"])), 16)
+		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cost.add_child(n)
+		cost.tooltip_text = "%d mana" % int(sp["cost"])
+		row.add_child(cost)
 		var d := UiKit.label("%s %d — %s" % [Spells.school_name(sp["school"]), int(sp["level"]), Spells.describe(id, power)], 13)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d.custom_minimum_size = Vector2(460, 0)

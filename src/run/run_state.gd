@@ -627,15 +627,8 @@ func _end_day() -> void:
 		return
 	day += 1
 	hero.move_points = hero.daily_move()
-	var income := town_income()
-	income["gold"] += hero.perk_level("estates") * int(Hero.data()["estates_gold"])
-	var art_income := Artifacts.total_dict(hero.artifacts, "income")
-	for r in art_income:
-		income[r] = income.get(r, 0) + art_income[r]
+	var income := daily_income()
 	hero.mana = mini(hero.max_mana(), hero.mana + Spells.day_regen(hero.total_knowledge()))
-	for o in map.objects_of_kind("mine"):
-		if o.data["owner"] == 0:
-			income[o.data["res"]] = income.get(o.data["res"], 0) + mine_income(o.data["res"])
 	for r in income:
 		_gain(r, income[r], false)
 	events.append({"type": "new_day", "day": day, "income": income})
@@ -723,6 +716,35 @@ func growth_of(unit: String) -> int:
 	for b in town().data.get("built", []):
 		bonus += float(Buildings.get_def(b).get("growth", 0.0))
 	return int(ceil(UnitDB.get_type(unit).growth * (1.0 + bonus) - 0.0001))
+
+
+## What the next new day brings, by source: [{"source": "Town", "income": {...}}, ...] (only sources that
+## give something: town, the Estates perk, artifacts, each kind of owned mine).
+func income_sources() -> Array:
+	var parts := [{"source": "Town", "income": town_income()}]
+	var estates := hero.perk_level("estates") * int(Hero.data()["estates_gold"])
+	if estates > 0:
+		parts.append({"source": "Estates", "income": {"gold": estates}})
+	var art: Dictionary = Artifacts.total_dict(hero.artifacts, "income")
+	if not art.is_empty():
+		parts.append({"source": "Artifacts", "income": art})
+	var mines := {}  # res -> count
+	for o in map.objects_of_kind("mine"):
+		if o.data["owner"] == 0:
+			mines[o.data["res"]] = mines.get(o.data["res"], 0) + 1
+	for r in mines:
+		parts.append({"source": "%d %s mine%s" % [mines[r], r, "s" if mines[r] > 1 else ""],
+			"income": {r: mines[r] * mine_income(r)}})
+	return parts
+
+
+## The resources the next new day adds (income_sources summed).
+func daily_income() -> Dictionary:
+	var total := {}
+	for p in income_sources():
+		for r in p["income"]:
+			total[r] = total.get(r, 0) + int(p["income"][r])
+	return total
 
 
 func town_income() -> Dictionary:

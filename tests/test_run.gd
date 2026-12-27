@@ -186,3 +186,21 @@ func test_play_time_stops_when_run_ends() -> void:
 	run.over = true
 	run.add_play_time(100.0)
 	check_eq(int(run.play_seconds), 61, "frozen after the end")
+
+
+func test_daily_income_matches_what_a_new_day_pays() -> void:
+	var run := _mini_run()
+	run.map.add_object("mine", Vector2i(3, 1), {"res": "ore", "owner": 0})
+	run.map.add_object("mine", Vector2i(4, 1), {"res": "ore", "owner": 0})
+	run.map.add_object("mine", Vector2i(5, 1), {"res": "gold", "owner": -1})  # not ours: no income
+	var sources := run.income_sources()
+	check_eq(sources[0]["source"], "Town")
+	var names := sources.map(func(p): return p["source"])
+	check("2 ore mines" in names, "owned mines grouped by resource: %s" % [names])
+	check(not names.any(func(n): return "gold mine" in n), "unowned mine not listed")
+	var expect := run.daily_income()
+	check_eq(expect.get("ore", 0), 2 * run.mine_income("ore"))
+	var before := run.resources.duplicate()
+	run.end_day()
+	for r in expect:
+		check_eq(run.resources[r] - before.get(r, 0), expect[r], "new day pays the shown %s" % r)
