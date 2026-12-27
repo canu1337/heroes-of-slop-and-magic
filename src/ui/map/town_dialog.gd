@@ -107,9 +107,11 @@ func _show_tab(id: String) -> void:
 			_page.add_child(_grid)
 		"recruit":
 			var r := RecruitDialog.page(run, run.town_id)
+			r.changed.connect(_refresh)  # the top bar's resources follow each purchase
 			_page.add_child(r)
 		"market":
 			var m := MarketDialog.page(run)
+			m.changed.connect(_refresh)
 			_page.add_child(m)
 	_refresh()
 

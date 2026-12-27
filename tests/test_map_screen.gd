@@ -131,10 +131,22 @@ func test_market_and_recruit_from_town() -> void:
 		_click_control(_find_button(market._rows.get_child(0), "Sell 5"))
 		check_eq(run.resources["wood"], 10, "20 - 5 (market) - 5 sold")
 		check_eq(run.resources["gold"], gold + 500)
+		check_eq(int(town._res_label.values["gold"]), gold + 500, "the town's resource bar follows the trade")
 	_click_control(town._btn_recruit)
 	await tree.process_frame
 	check_eq(town.find_children("*", "RecruitDialog", true, false).size(), 1, "recruit tab (hero starts next to the town)")
 	check_eq(town.find_children("*", "MarketDialog", true, false).filter(func(c): return not c.is_queued_for_deletion()).size(), 0, "one page at a time")
+	var rec: RecruitDialog = town.find_children("*", "RecruitDialog", true, false)[0]
+	var gold_before: int = run.resources["gold"]
+	var bought := false
+	for u in run.recruit_pool(run.town_id):
+		if run.max_recruitable(run.town_id, u) > 0:
+			rec._amounts[u] = 1
+			rec._buy(u)
+			bought = true
+			break
+	check(bought and run.resources["gold"] < gold_before, "recruited one")
+	check_eq(int(town._res_label.values["gold"]), int(run.resources["gold"]), "the town's bar follows the recruiting")
 	_key(scr, KEY_E)
 	check_eq(town.tab, "market", "E / RB: next tab")
 	_key(scr, KEY_ESCAPE)

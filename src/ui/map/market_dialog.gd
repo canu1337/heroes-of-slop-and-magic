@@ -3,6 +3,7 @@ extends Control
 ## Marketplace: sell or buy one or five of each non-gold resource. Emits `closed`.
 
 signal closed
+signal changed  ## resources changed (a page inside the town screen: it refreshes its resource bar)
 
 var run: RunState
 var _res_label: ResourceBar
@@ -95,6 +96,7 @@ func _trade(res: String, n: int) -> void:
 		run.market_buy(res, n)
 	Audio.play("buy")
 	_refresh()
+	changed.emit()
 
 
 func _close() -> void:

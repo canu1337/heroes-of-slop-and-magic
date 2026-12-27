@@ -5,6 +5,7 @@ extends Control
 ## another dialog (the town's Recruit tab): no frame, no Done button, no own Escape handling.
 
 signal closed
+signal changed  ## resources / army changed (a page inside the town screen: it refreshes its resource bar)
 
 const SPRITE := Vector2(64, 64)
 
@@ -159,6 +160,7 @@ func _buy(u: String) -> void:
 	Audio.play("buy")
 	_amounts.erase(u)
 	_refresh()
+	changed.emit()
 
 
 func _close() -> void:
