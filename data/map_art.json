@@ -91,6 +91,7 @@
       1.0,
       1.35
     ],
+    "caravan:bastion": ["bld_caravan", 0.85, 1.2], "caravan:mire": ["bld_caravan_mire", 0.85, 1.25],
     "hero:bastion": [
       "map_hero_bastion",
       1.25,

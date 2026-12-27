@@ -442,3 +442,31 @@ func test_shop_tab_buys_and_refreshes_the_town_bar() -> void:
 	check(run.hero.artifacts.has(id), "bought")
 	check_eq(int(town._res_label.values["gold"]), int(run.resources["gold"]), "the town's bar follows")
 	scr.free()
+
+
+func test_recruit_tab_sends_by_caravan_when_the_hero_is_away() -> void:
+	var scr := _screen()
+	var run := scr.run
+	run.resources["gold"] = 9000
+	run.build("caravan")
+	var t := run.town()
+	for p in run.map.reachable_from(t.pos, true):
+		if maxi(absi(p.x - t.pos.x), absi(p.y - t.pos.y)) >= 10 and run.map.object_at(p) == null and run.map.guard_of(p) < 0:
+			run.hero.pos = p
+			break
+	var town := TownDialog.open(scr, run)
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	check(not town._btn_recruit.disabled, "Recruit tab open with a Caravan Post")
+	check_eq(town._btn_recruit.text, "Recruit (caravan)")
+	_click_control(town._btn_recruit)
+	await tree.process_frame
+	await tree.process_frame
+	var rec: RecruitDialog = town.find_children("*", "RecruitDialog", true, false)[0]
+	check(rec.find_child("CaravanNote", true, false) != null, "says it goes by caravan")
+	rec._amounts["levy"] = 3
+	rec._buy("levy")
+	check_eq(run.caravans().size(), 1, "a caravan leaves")
+	scr._refresh()
+	check_eq(scr.view.caravan_pos.size(), 1, "and shows on the map")
+	scr.free()

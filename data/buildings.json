@@ -2,6 +2,8 @@
   "faction_rare": {"bastion": "crystal", "mire": "ichor"},
   "start_built": ["dwelling_1", "dwelling_2"],
   "market": {"sell": 100, "buy": 400},
+  "caravan": {"fee": 0.1, "move_per_day": 2000,
+    "_note": "Recruiting at the town with the hero away: +fee on gold, the units travel the road to the hero (map move cost, guards ignored) at move_per_day and join at the start of the day they arrive."},
   "shops": {
     "smithy": {"artifacts": {"minor": 2, "major": 1}, "price_mult": 1.5, "train": ["attack", "defense"]},
     "mage_guild": {"spells": 3, "spell_price": {"1": 1000, "2": 2000, "3": 3500}, "train": ["power", "knowledge"]},
@@ -21,6 +23,9 @@
      "names": {"bastion": "Sun Temple", "mire": "Hydra Fen"}},
     {"id": "market", "name": "Marketplace", "cost": {"gold": 500, "wood": 5}, "requires": [],
      "desc": "Trade: sell any resource for 100 gold, buy one for 400 gold."},
+    {"id": "caravan", "cost": {"gold": 1500, "wood": 5}, "requires": [],
+     "names": {"bastion": "Caravan Post", "mire": "Toad Caravan"},
+     "desc": "Recruit from anywhere: the units travel to your hero (+10% gold, a day or more on the way)."},
     {"id": "town_hall", "name": "Town Hall", "cost": {"gold": 1500}, "requires": [],
      "income": {"gold": 250}, "desc": "+250 gold per day."},
     {"id": "city_hall", "name": "City Hall", "cost": {"gold": 3000, "wood": 5, "ore": 5}, "requires": ["town_hall"],

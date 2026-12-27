@@ -168,3 +168,66 @@ func test_leftover_treasury_scores_a_little() -> void:
 		if p[0] == "Treasury left":
 			t = p[1]
 	check_eq(t, 10, "5000 gold / 500")
+
+
+## A run with the hero far from town (the town's pool topped up).
+func _away_run() -> RunState:
+	var run := _run()
+	var t := run.town()
+	for p in run.map.reachable_from(t.pos, true):
+		if maxi(absi(p.x - t.pos.x), absi(p.y - t.pos.y)) >= 12 and run.map.object_at(p) == null and run.map.guard_of(p) < 0:
+			run.hero.pos = p
+			break
+	t.data["pool"]["levy"] = 50
+	return run
+
+
+func test_recruiting_away_needs_a_caravan_post() -> void:
+	var run := _away_run()
+	check(not run.by_caravan(run.town_id))
+	check(not run.recruit(run.town_id, "levy", 5), "hero away, no Caravan Post: no recruiting")
+	check(run.build("caravan"))
+	check(run.by_caravan(run.town_id))
+	var cost := int(run.recruit_cost(run.town_id, "levy")["gold"])
+	check_eq(cost, roundi(int(run.unit_cost("levy")["gold"]) * 1.1), "+10% fee")
+	var gold: int = run.resources["gold"]
+	var before := run.hero.army_size()
+	var days := run.caravan_days()
+	check(days >= 1)
+	check(run.recruit(run.town_id, "levy", 5))
+	check_eq(run.resources["gold"], gold - 5 * cost, "paid now")
+	check_eq(run.hero.army_size(), before, "not with the hero yet")
+	check_eq(run.caravans().size(), 1)
+	check(run.recruit(run.town_id, "levy", 2))
+	check_eq(run.caravans().size(), 1, "same day: one caravan")
+	check_eq(int(run.caravans()[0]["units"]["levy"]), 7)
+	for i in days:
+		check(run.caravans().size() == 1, "on the road before day %d" % int(run.caravans()[0]["arrive"]) if not run.caravans().is_empty() else "")
+		run.end_day()
+	check(run.caravans().is_empty(), "arrived")
+	check_eq(run.hero.army_size(), before + 7, "joined the hero")
+
+
+func test_caravan_waits_for_room_in_the_army() -> void:
+	var run := _away_run()
+	run.build("caravan")
+	run.recruit(run.town_id, "levy", 3)
+	run.hero.army = []
+	for i in Hero.ARMY_SLOTS:
+		run.hero.army.append({"unit": ["crossbowman", "halberdier", "outrider", "sunblade", "wolf", "bandit", "harpy"][i], "count": 1})
+	for i in run.caravan_days():
+		run.end_day()
+	check_eq(run.caravans().size(), 1, "army full: it waits")
+	check(run.events.any(func(e): return e["type"] == "caravan_waiting"))
+	run.hero.army[0] = null
+	run.end_day()
+	check(run.caravans().is_empty(), "joins once there is room")
+	check(run.hero.army.any(func(e): return e != null and e["unit"] == "levy"))
+
+
+func test_recruiting_at_town_with_the_hero_there_is_instant_and_fee_free() -> void:
+	var run := _run()
+	run.build("caravan")
+	run.hero.pos = run.town().pos
+	check(not run.by_caravan(run.town_id))
+	check_eq(run.recruit_cost(run.town_id, "levy"), run.unit_cost("levy"))

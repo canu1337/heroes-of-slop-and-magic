@@ -395,12 +395,22 @@ func event_sound(e: Dictionary) -> String:
 		"encounter": return "encounter"
 		"level_up": return "level_up"
 		"artifact": return "artifact"
-		"units_joined": return "units_joined"
+		"units_joined", "caravan_arrived": return "units_joined"
 		"learn_spell": return "learn_spell"
 		"chest_xp": return "chest"
 		"backed_off", "retreated": return "back_off"
 		# run_over: silent; every run ends in a battle, whose end card already played the jingle.
 	return ""
+
+
+## "5 Levies, 1 Outrider".
+static func units_text(units: Dictionary) -> String:
+	var parts := []
+	for u in units:
+		var n := int(units[u])
+		var nm := UnitDB.get_type(u).name
+		parts.append("%d %s" % [n, UiKit.plural(nm) if n > 1 else nm])
+	return ", ".join(parts)
 
 
 func _process_events() -> void:
@@ -450,11 +460,21 @@ func _process_events() -> void:
 				else:
 					_say("%d %s came, but your army has no free slot for them." % [e["count"], nm])
 			"learn_spell":
-				if e["spell"] != "":
+				if e.get("source", "") == "guild":
+					var gs := Spells.get_def(e["spell"])
+					_say("You learn %s (%s)." % [gs["name"], Spells.school_name(gs["school"])])
+				elif e["spell"] != "":
 					var sp := Spells.get_def(e["spell"])
 					_say("The Mage Tower teaches you %s (%s). Your mana is restored." % [sp["name"], Spells.school_name(sp["school"])])
 				else:
 					_say("The Mage Tower has nothing new to teach, but your mana is restored.")
+			"caravan_sent":
+				_say("A caravan leaves town with %d %s: it reaches your hero on day %d." % [e["count"],
+					UiKit.plural(UnitDB.get_type(e["unit"]).name) if int(e["count"]) > 1 else UnitDB.get_type(e["unit"]).name, e["arrive"]])
+			"caravan_arrived":
+				_say("The caravan arrives: %s join your army." % units_text(e["units"]))
+			"caravan_waiting":
+				_say("The caravan with %s waits: your army has no free slot for them." % units_text(e["units"]))
 			"chest_xp":
 				_say("Your hero studies the chest's contents: +%d XP." % e["amount"])
 			"level_reward":
@@ -659,6 +679,9 @@ func _show_context(p: Vector2i) -> void:
 	_set_threat(run.threat(seen.id) if seen != null and seen.kind == "monster" else {})
 	var hint := ""
 	if run.map.in_bounds(p) and run.map.is_explored(p):
+		for c in run.caravans():
+			if run.caravan_tile(c) == p:
+				_hover_label.text = "Caravan: %s, reaches your hero on day %d" % [units_text(c["units"]), int(c["arrive"])]
 		if p == run.hero.pos:
 			var o := run.map.object_at(p)
 			hint = "Your hero" + (("   ·   %s to recruit" % ("A" if _pad_mode else "click")) if o != null and (o.kind == "town" or o.kind == "dwelling") else "")
@@ -742,6 +765,14 @@ func _refresh() -> void:
 	_days_left_label.add_theme_color_override("font_color", Palette.CREAM if left > 5 else Color("#ffb09a"))
 	_hero_card.show_hero(run)
 	_update_minimap()
+	var carts: Array[Vector2] = []
+	for c in run.caravans():
+		var tile := run.caravan_tile(c)
+		if run.map.is_explored(tile):
+			carts.append(MapView.tile_center(tile))
+	if carts != view.caravan_pos:
+		view.caravan_pos = carts
+		view.queue_redraw()
 	if run.map.in_bounds(view.cursor):
 		_show_context(view.cursor)
 	view.queue_redraw()

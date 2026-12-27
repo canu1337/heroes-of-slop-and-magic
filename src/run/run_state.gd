@@ -638,6 +638,7 @@ func _end_day() -> void:
 	events.append({"type": "new_day", "day": day, "income": income})
 	if day_of_week() == 1:
 		_new_week()
+	_deliver_caravans()
 	if day > day_limit:
 		var f: MapObject = map.objects[fortress_id]
 		_start_encounter("warlord_march", f)
@@ -935,6 +936,80 @@ func recruit_pool(object_id: int) -> Dictionary:
 	return {}
 
 
+## True if recruiting at `object_id` goes by caravan: the town, a Caravan Post, the hero away.
+func by_caravan(object_id: int) -> bool:
+	var o: MapObject = map.objects.get(object_id)
+	return o != null and o.kind == "town" and is_built("caravan") and not _next_to(o)
+
+
+func _next_to(o: MapObject) -> bool:
+	return maxi(absi(o.pos.x - hero.pos.x), absi(o.pos.y - hero.pos.y)) <= 1
+
+
+## Price of one creature recruited at `object_id`: unit_cost, plus the caravan fee on gold when sent.
+func recruit_cost(object_id: int, unit: String) -> Dictionary:
+	var cost := unit_cost(unit)
+	if by_caravan(object_id) and cost.has("gold"):
+		cost["gold"] = roundi(int(cost["gold"]) * (1.0 + float(Buildings.caravan()["fee"])))
+	return cost
+
+
+## Days a caravan leaving town today needs to reach the hero (at least 1): the road's move cost
+## (guards ignored) over the caravan's daily move.
+func caravan_days() -> int:
+	var res := map.find_path(town().pos, hero.pos, true)
+	var cost := int(res["costs"][-1]) if not res.is_empty() else 100 * maxi(absi(town().pos.x - hero.pos.x), absi(town().pos.y - hero.pos.y))
+	return maxi(1, ceili(cost / float(Buildings.caravan()["move_per_day"])))
+
+
+## Where a caravan is today: along the road from town to the hero, by the share of its trip done.
+func caravan_tile(c: Dictionary) -> Vector2i:
+	var res := map.find_path(town().pos, hero.pos, true)
+	if res.is_empty():
+		return town().pos
+	var trip := maxi(1, int(c["arrive"]) - int(c["left"]))
+	var share := clampf(float(day - int(c["left"])) / trip, 0.0, 1.0)
+	var costs: Array = res["costs"]
+	var want := share * float(costs[-1])
+	for i in costs.size():
+		if float(costs[i]) >= want:
+			return res["path"][maxi(1, i) if costs.size() > 1 else i]
+	return res["path"][-1]
+
+
+## Caravans on the road: [{units: {unit: count}, left: day, arrive: day}] (kept in the town's data).
+func caravans() -> Array:
+	return town().data.get("caravans", [])
+
+
+## Caravans whose day has come join the hero (start of a day). One without room in the army waits
+## for the next day (an event says so).
+func _deliver_caravans() -> void:
+	var t := town()
+	if not t.data.has("caravans"):
+		return
+	var still := []
+	for c: Dictionary in t.data["caravans"]:
+		if int(c["arrive"]) > day:
+			still.append(c)
+			continue
+		var joined := {}
+		var left := {}
+		for u in c["units"]:
+			if hero.can_add(u):
+				hero.add_units(u, int(c["units"][u]))
+				joined[u] = c["units"][u]
+			else:
+				left[u] = c["units"][u]
+		if not joined.is_empty():
+			events.append({"type": "caravan_arrived", "units": joined})
+		if not left.is_empty():
+			c["units"] = left
+			still.append(c)
+			events.append({"type": "caravan_waiting", "units": left})
+	t.data["caravans"] = still
+
+
 ## Price of one creature after artifact discounts (gold only).
 func unit_cost(unit: String) -> Dictionary:
 	var cost := UnitDB.get_type(unit).cost.duplicate()
@@ -948,24 +1023,41 @@ func max_recruitable(object_id: int, unit: String) -> int:
 	var avail: int = recruit_pool(object_id).get(unit, 0)
 	if not hero.can_add(unit):
 		return 0
-	return mini(avail, Economy.max_affordable(resources, unit_cost(unit)))
+	return mini(avail, Economy.max_affordable(resources, recruit_cost(object_id, unit)))
 
 
-## The hero must be standing on (or next to) the object. Returns true on success.
+## The hero must be standing on (or next to) the object, or, at the town with a Caravan Post, anywhere:
+## then the creatures are paid now (with the fee) and join on the day the caravan arrives.
+## Returns true on success.
 func recruit(object_id: int, unit: String, count: int) -> bool:
 	var o: MapObject = map.objects.get(object_id)
 	if o == null or count <= 0 or count > max_recruitable(object_id, unit):
 		return false
-	if maxi(absi(o.pos.x - hero.pos.x), absi(o.pos.y - hero.pos.y)) > 1:
+	var send := by_caravan(object_id)
+	if not send and not _next_to(o):
 		return false
 	_j("recruit", [object_id, unit, count])
-	var cost := unit_cost(unit)
+	var cost := recruit_cost(object_id, unit)
 	for r in cost:
 		resources[r] -= cost[r] * count
 	if o.kind == "town":
 		o.data["pool"][unit] -= count
 	else:
 		o.data["available"] -= count
+	if send:
+		var t := town()
+		if not t.data.has("caravans"):
+			t.data["caravans"] = []
+		var arrive := day + caravan_days()
+		# Same day, same arrival: one caravan carries them all.
+		for c: Dictionary in t.data["caravans"]:
+			if int(c["left"]) == day and int(c["arrive"]) == arrive:
+				c["units"][unit] = int(c["units"].get(unit, 0)) + count
+				events.append({"type": "caravan_sent", "unit": unit, "count": count, "arrive": arrive})
+				return true
+		t.data["caravans"].append({"units": {unit: count}, "left": day, "arrive": arrive})
+		events.append({"type": "caravan_sent", "unit": unit, "count": count, "arrive": arrive})
+		return true
 	hero.add_units(unit, count)
 	events.append({"type": "recruit", "unit": unit, "count": count})
 	return true

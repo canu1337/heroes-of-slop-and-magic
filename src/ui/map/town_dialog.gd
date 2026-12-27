@@ -10,8 +10,8 @@ extends Control
 signal closed
 
 const TABS := ["build", "recruit", "market", "shop"]
-const CARD := Vector2(184, 228)
-const COLUMNS := 6
+const CARD := Vector2(160, 228)
+const COLUMNS := 7
 
 var run: RunState
 var tab := "build"
@@ -41,13 +41,18 @@ func has_shop() -> bool:
 	return run.is_built("smithy") or run.is_built("mage_guild")
 
 
+## Recruiting is open: the hero is at the town, or a Caravan Post sends the recruits.
+func can_recruit() -> bool:
+	return hero_at_town() or run.is_built("caravan")
+
+
 func hero_at_town() -> bool:
 	var t := run.town()
 	return maxi(absi(t.pos.x - run.hero.pos.x), absi(t.pos.y - run.hero.pos.y)) <= 1
 
 
 func _build() -> void:
-	var box := UiKit.dialog_frame(self, "%s town" % run.faction.capitalize(), 1190, _close,
+	var box := UiKit.dialog_frame(self, "%s town" % run.faction.capitalize(), 1236, _close,
 		"RibbonNavy")
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 10)
@@ -98,7 +103,7 @@ func _tab_button(text: String, id: String, group: ButtonGroup) -> Button:
 
 
 func _show_tab(id: String) -> void:
-	if id == "recruit" and not hero_at_town():
+	if id == "recruit" and not can_recruit():
 		id = "build"
 	if id == "shop" and not has_shop():
 		id = "build"
@@ -133,7 +138,7 @@ func _show_tab(id: String) -> void:
 
 func _cycle_tab(step: int) -> void:
 	var open := TABS.filter(func(t: String) -> bool:
-		return t == "build" or (t == "recruit" and hero_at_town()) or (t == "market" and run.is_built("market")) \
+		return t == "build" or (t == "recruit" and can_recruit()) or (t == "market" and run.is_built("market")) \
 			or (t == "shop" and has_shop()))
 	var i := open.find(tab)
 	_show_tab(open[posmod(i + step, open.size())])
@@ -145,9 +150,11 @@ func _refresh() -> void:
 	var can_build := not run.built_today()
 	_build_token.text = "●  You can build today" if can_build else "○  Built today: more tomorrow"
 	_build_token.add_theme_color_override("font_color", Palette.GOOD if can_build else Palette.INK_DIM)
-	_btn_recruit.disabled = not hero_at_town()
-	_btn_recruit.tooltip_text = "" if hero_at_town() else "Your hero must be at the town to recruit."
-	_btn_recruit.text = "Recruit" if hero_at_town() else "Recruit (hero away)"
+	_btn_recruit.disabled = not can_recruit()
+	_btn_recruit.tooltip_text = "" if hero_at_town() else (
+		"Your hero is away: recruits go by caravan (+%d%% gold, %d day(s) on the road)." % [roundi(float(Buildings.caravan()["fee"]) * 100), run.caravan_days()]
+		if run.is_built("caravan") else "Your hero must be at the town to recruit (or build a Caravan Post).")
+	_btn_recruit.text = "Recruit" if hero_at_town() else ("Recruit (caravan)" if run.is_built("caravan") else "Recruit (hero away)")
 	_btn_market.visible = run.is_built("market")
 	_btn_shop.visible = has_shop()
 	var tab_buttons := {"build": _btn_build, "recruit": _btn_recruit, "market": _btn_market, "shop": _btn_shop}

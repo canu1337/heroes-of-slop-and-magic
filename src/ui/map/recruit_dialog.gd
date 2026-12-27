@@ -55,6 +55,13 @@ func _build() -> void:
 		_res_label = ResourceBar.new(15)
 		_res_label.alignment = BoxContainer.ALIGNMENT_CENTER
 		_box.add_child(_res_label)
+	if run.by_caravan(object_id):
+		var note := UiKit.label("Your hero is away: recruits go by caravan, +%d%% gold, and join on day %d (%d day(s) on the road)." % [
+			roundi(float(Buildings.caravan()["fee"]) * 100), run.day + run.caravan_days(), run.caravan_days()], 14)
+		note.name = "CaravanNote"
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_box.add_child(note)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
 	_box.add_child(_rows)
@@ -129,7 +136,7 @@ func _row(u: String, available: int) -> Control:
 	cost.alignment = BoxContainer.ALIGNMENT_CENTER
 	cost.add_theme_constant_override("separation", 2)
 	var price := ResourceBar.new(14)
-	price.show_values(run.unit_cost(u), false)
+	price.show_values(run.recruit_cost(object_id, u), false)
 	cost.add_child(price)
 	var av := UiKit.label("%d available" % available, 13)
 	av.theme_type_variation = "Dim"
@@ -140,7 +147,7 @@ func _row(u: String, available: int) -> Control:
 	amt.custom_minimum_size = Vector2(42, 0)
 	amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var plus := UiKit.button("+", _change.bind(u, 1), 36)
-	var buy := UiKit.button("Recruit", _buy.bind(u), 110)
+	var buy := UiKit.button("Send" if run.by_caravan(object_id) else "Recruit", _buy.bind(u), 110)
 	buy.theme_type_variation = "NavyButton"
 	buy.disabled = amount <= 0
 	for c in [minus, amt, plus, buy]:

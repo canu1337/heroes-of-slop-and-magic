@@ -16,6 +16,8 @@ var hero_draw_pos := Vector2.ZERO
 ## how far it leans into the step (radians, positive = forward).
 var hero_hop := 0.0
 var hero_lean := 0.0
+## Caravans on the road (world positions, set by MapScreen from RunState.caravans), drawn as wagons.
+var caravan_pos: Array[Vector2] = []
 var path: Array[Vector2i] = []
 var path_costs: Array[int] = []
 var cursor := Vector2i(-1, -1)
@@ -117,6 +119,7 @@ func _draw() -> void:
 		_tb.flush(self)
 	_pass = ToyDraw.ALL
 	_draw_path()
+	_draw_caravans()
 	_draw_hero()
 	if show_cursor and m.in_bounds(cursor):
 		draw_rect(Rect2(Vector2(cursor) * T + Vector2(2, 2), Vector2(T - 4, T - 4)), Color.WHITE, false, 2.5)
@@ -672,6 +675,16 @@ func _draw_object_toy(o: MapObject) -> bool:
 func _flag(at: Vector2, col: Color) -> void:
 	draw_line(at, at + Vector2(0, 16), Color("#2a2a2a"), 2.0)
 	draw_colored_polygon(PackedVector2Array([at, at + Vector2(12, 4), at + Vector2(0, 8)]), col)
+
+
+func _draw_caravans() -> void:
+	var spr := MapArt.sprite("caravan", run.faction)
+	for c in caravan_pos:
+		if spr.is_empty():
+			draw_circle(c, 9.0, Color("#8a5a2a"))
+			continue
+		ToyDraw.draw(self, spr["path"], c + Vector2(0, T * 0.3), spr["h"] * T, spr["w"] * T, Color.WHITE,
+			false, true, ToyDraw.ALL, null)
 
 
 func _draw_hero() -> void:

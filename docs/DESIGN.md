@@ -132,7 +132,7 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
 
 ## 5. Town & Economy
 - Resources: **gold, wood, ore, crystal, ichor**. Start: 2500 gold, 5 wood, 5 ore. Town: 1000 gold/day.
-- Buildings in `data/buildings.json`, one build per day, from anywhere (recruiting needs the hero at town).
+- Buildings in `data/buildings.json`, one build per day, from anywhere (recruiting needs the hero at town, or a Caravan Post).
   - Dwellings T1–T5 (T1, T2 pre-built). A new dwelling's first week of growth is available at once;
     only built dwellings grow. T5 needs the faction's rare resource ("$rare": crystal / ichor).
   - Town Hall (+250/day), City Hall (+500/day): pay back in ~6 days, so build early or never.
@@ -144,6 +144,10 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
     at that shop. Stock seeded per run / shop / week. Bought artifacts don't score (gold mustn't become Renown).
     Added after a playtest: gold had nothing to buy in the last week.
 - Renown also counts the treasury left: 1 per 500 gold of resource value.
+- Caravan Post / Toad Caravan: recruiting at the town with the hero away sends the creatures by caravan:
+  +10% gold, they follow the road (move cost, guards ignored) at 2000 a day, at least 1 day, and join at
+  the start of the day they arrive (wait while the army has no free slot). Drawn as a wagon on the map.
+  Replaces HoMM's ferry heroes (added after a playtest: walking back each week wasn't fun).
 - Weekly growth on day 1 of a week; pools accumulate.
 - Pace (bot estimate, all battles manual): ~20 min of clicks; a person probably 35–45 min.
   The map HUD shows real play time; the run-over screen reports it.

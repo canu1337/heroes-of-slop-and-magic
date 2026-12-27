@@ -152,7 +152,8 @@ func _can_pass(p: Vector2i) -> bool:
 
 ## Cheapest path from `from` to `to`. Guarded tiles and blocking objects can only be the destination.
 ## Returns {"path": Array[Vector2i] (from..to), "costs": Array[int] cumulative} or {} if unreachable.
-func find_path(from: Vector2i, to: Vector2i) -> Dictionary:
+## `ignore_guards`: zones and objects don't stop the path (the town's caravans).
+func find_path(from: Vector2i, to: Vector2i, ignore_guards := false) -> Dictionary:
 	if from == to or not is_passable(to):
 		return {}
 	var dist := {from: 0}
@@ -167,7 +168,7 @@ func find_path(from: Vector2i, to: Vector2i) -> Dictionary:
 		if p == to:
 			break
 		# From a tile we can't pass, the only way on is into the guarding monster itself (an attack).
-		var stuck := p != from and not _can_pass(p)
+		var stuck := p != from and not ignore_guards and not _can_pass(p)
 		var attack_target := guard_of(p) if stuck else -1
 		if stuck and (attack_target < 0 or obj_at.get(to, -2) != attack_target):
 			continue

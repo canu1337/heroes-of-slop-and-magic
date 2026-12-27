@@ -44,6 +44,12 @@ static func shops() -> Dictionary:
 	return _data["shops"]
 
 
+## Caravan settings: {fee, move_per_day}.
+static func caravan() -> Dictionary:
+	_load()
+	return _data["caravan"]
+
+
 static func rare_for(faction: String) -> String:
 	_load()
 	return _data["faction_rare"][faction]

@@ -902,6 +902,19 @@
       "prompt": "a toy swamp witch hut: a lopsided hut on chicken-leg stilts with a mossy thatched roof, a bubbling green cauldron by the door, hanging herbs, bottles and a glowing lantern",
       "height": 256,
       "color": "mire"
+    },
+    "bld_caravan": {
+      "kind": "object",
+      "prop": true,
+      "height": 256,
+      "prompt": "a toy merchant caravan: a small covered wagon with a cream canvas top and wooden wheels, pulled by a brown horse, crates and a little blue pennant on the wagon"
+    },
+    "bld_caravan_mire": {
+      "kind": "object",
+      "prop": true,
+      "height": 256,
+      "color": "mire",
+      "prompt": "a toy swamp caravan: a ramshackle cart with a patched hide cover and crooked wheels, pulled by a big green toad, sacks, jars and a bone charm hanging from it"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",
