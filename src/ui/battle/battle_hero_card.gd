@@ -1,7 +1,9 @@
 class_name BattleHeroCard
 extends VBoxContainer
 ## A side's card in battle: ribbon header (side colour), portrait, attack / defense / power, mana bar,
-## artifacts. The player's card holds the Spellbook button; the enemy's spells show on hover.
+## artifacts. The player's card holds the Spellbook button and, under it, quick-cast buttons for the spells
+## cast last (Settings.recent_spells; the first ones in the book before any cast); the enemy's spells
+## show on hover.
 
 var side := 0
 var header: Label
@@ -12,10 +14,14 @@ var _portrait: TextureRect
 var _body: PanelContainer
 var _mana_row: Control
 var _extra: Label
+var quick_box: VBoxContainer        ## player card: one row per quick spell (button, mana icon, cost)
+var quick_buttons: Dictionary = {}  ## spell id -> Button
+var _on_quick: Callable
 
 
-func _init(p_side: int, on_spells: Callable) -> void:
+func _init(p_side: int, on_spells: Callable, on_quick := Callable()) -> void:
 	side = p_side
+	_on_quick = on_quick
 	add_theme_constant_override("separation", 6)
 	var rib := UiKit.panel("RibbonNavy" if side == 0 else "RibbonRed")
 	rib.z_index = 1
@@ -53,6 +59,10 @@ func _init(p_side: int, on_spells: Callable) -> void:
 		InputHints.bind(spell_button, "Spells", ["B", "LT"])
 		spell_button.icon = UiKit.icon_texture("spellbook", 20)
 		col.add_child(spell_button)
+		quick_box = VBoxContainer.new()
+		quick_box.name = "QuickSpells"
+		quick_box.add_theme_constant_override("separation", 4)
+		col.add_child(quick_box)
 
 
 func show_side(title: String, hero: Variant, battle: Battle, army_sprite: String) -> void:
@@ -79,6 +89,8 @@ func show_side(title: String, hero: Variant, battle: Battle, army_sprite: String
 	stats["power"].visible = magic
 	if magic:
 		mana_bar.set_values(battle.mana[side], battle.max_mana[side])
+	if quick_box != null:
+		_show_quick(battle, magic)
 	var names := []
 	for id in battle.spells[side]:
 		names.append(Spells.get_def(id)["name"])
@@ -89,3 +101,40 @@ func show_side(title: String, hero: Variant, battle: Battle, army_sprite: String
 			arts.append(Artifacts.get_def(id)["name"])
 	_extra.text = "No hero" if not has_hero else ", ".join(arts)
 	_extra.visible = _extra.text != ""
+
+
+func _show_quick(battle: Battle, magic: bool) -> void:
+	var ids: Array = Settings.current.quick_spells(battle.spells[side]) if magic else []
+	if ids == quick_buttons.keys():
+		return
+	for c in quick_box.get_children():
+		quick_box.remove_child(c)
+		c.queue_free()
+	quick_buttons = {}
+	for id: String in ids:
+		var sp := Spells.get_def(id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 2)
+		var b := UiKit.button(str(sp["name"]), _on_quick.bind(id), 0, false)
+		b.icon = UiKit.icon_texture("school_" + str(sp["school"]), 14)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.disabled = true  # until update_quick (the HUD refresh) says it can be cast
+		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_constant_override("h_separation", 3)
+		b.tooltip_text = "%s: %s" % [sp["name"], Spells.describe(id, battle.spell_power(side, id))]
+		row.add_child(b)
+		row.add_child(UiKit.icon("mana", 14))
+		var cost := UiKit.label(str(battle.spell_cost(side, id)), 12)
+		row.add_child(cost)
+		quick_box.add_child(row)
+		quick_buttons[id] = b
+
+
+## Greys out the quick casts that can't be cast now (not our turn, already cast this round, mana, targets).
+func update_quick(battle: Battle, can_act: bool) -> void:
+	for id: String in quick_buttons:
+		var b: Button = quick_buttons[id]
+		b.disabled = not can_act or not battle.can_cast(side) or battle.mana[side] < battle.spell_cost(side, id) \
+			or battle.spell_targets(side, id).is_empty()

@@ -93,3 +93,21 @@ func test_hub_button_opens_settings() -> void:
 	b.pressed.emit()
 	check_eq(hub.find_children("*", "SettingsDialog", true, false).size(), 1, "opens the dialog")
 	hub.free()
+
+
+func test_recent_spells_feed_the_quick_casts() -> void:
+	var s := Settings.new()
+	check_eq(s.quick_spells(["firebolt", "haste", "slow", "bless"]), ["firebolt", "haste", "slow"], "before any cast: book order")
+	s.note_spell("bless")
+	s.note_spell("haste")
+	check_eq(s.recent_spells, ["haste", "bless"], "newest first")
+	check_eq(s.quick_spells(["firebolt", "haste", "slow", "bless"]), ["haste", "bless", "firebolt"], "recent first, then the book")
+	check_eq(s.quick_spells(["firebolt"]), ["firebolt"], "spells the hero doesn't know are skipped")
+	for id in ["a", "b", "c", "d"]:
+		s.note_spell(id)
+	check_eq(s.recent_spells.size(), Settings.RECENT_SPELLS, "capped")
+	var path := ProjectSettings.globalize_path("user://test_settings_recent.json")
+	s.path = path
+	s.save()
+	check_eq(Settings.load_from(path).recent_spells, s.recent_spells, "saved and loaded")
+	DirAccess.remove_absolute(path)

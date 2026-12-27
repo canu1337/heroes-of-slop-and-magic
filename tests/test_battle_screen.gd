@@ -322,3 +322,26 @@ func test_hovering_an_enemy_shows_its_reach() -> void:
 	scr._update_candidate()
 	check(scr.field.other_reach.is_empty(), "the acting stack shows no extra range")
 	scr.free()
+
+
+func test_quick_cast_from_hero_card() -> void:
+	var old := Settings.current
+	Settings.current = Settings.new()
+	var scr := _magic_screen()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	scr._refresh_side_panels()
+	scr._refresh_hud()  # as _advance does when the player's turn starts
+	var card := scr._hero_cards[0]
+	check_eq(card.quick_buttons.keys(), ["firebolt", "spirit_wolves"], "the hero's spells, book order")
+	var fb: Button = card.quick_buttons["firebolt"]
+	check(not fb.disabled, "castable on our turn")
+	fb.pressed.emit()
+	check_eq(scr._spell_mode, "firebolt", "aiming like from the spellbook")
+	var gob: BattleStack = null
+	for s in scr.battle.stacks:
+		if s.side == 1:
+			gob = s
+	scr._do({"type": Battle.Act.CAST, "spell": "firebolt", "dest": gob.pos, "target": gob.id})
+	check_eq(Settings.current.recent_spells, ["firebolt"], "the cast is remembered")
+	scr.free()
+	Settings.current = old

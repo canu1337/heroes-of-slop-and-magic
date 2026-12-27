@@ -13,6 +13,9 @@ var music := 0.7        ## 0..1
 var sfx := 0.8          ## 0..1
 var fullscreen := false
 var battle_speed := 0   ## index into BattleScreen.SPEEDS
+var recent_spells: Array = []  ## spell ids the player cast last (newest first): battle hero card quick casts
+
+const RECENT_SPELLS := 3
 
 
 static func load_from(p_path: String) -> Settings:
@@ -30,11 +33,35 @@ static func load_from(p_path: String) -> Settings:
 	s.sfx = clampf(float(d.get("sfx", s.sfx)), 0.0, 1.0)
 	s.fullscreen = bool(d.get("fullscreen", s.fullscreen))
 	s.battle_speed = clampi(int(d.get("battle_speed", s.battle_speed)), 0, 3)
+	var rec = d.get("recent_spells", [])
+	if rec is Array:
+		for id in rec:
+			if id is String and s.recent_spells.size() < RECENT_SPELLS:
+				s.recent_spells.append(id)
 	return s
 
 
+## The player cast `id`: it moves to the front of recent_spells (saved at once).
+func note_spell(id: String) -> void:
+	recent_spells.erase(id)
+	recent_spells.push_front(id)
+	recent_spells.resize(mini(recent_spells.size(), RECENT_SPELLS))
+	save()
+
+
+## Up to RECENT_SPELLS of `known` for the quick-cast buttons: the recently cast ones first, then the rest
+## in spellbook order.
+func quick_spells(known: Array) -> Array:
+	var out := []
+	for id in recent_spells + known:
+		if known.has(id) and not out.has(id) and out.size() < RECENT_SPELLS:
+			out.append(id)
+	return out
+
+
 func to_dict() -> Dictionary:
-	return {"music": music, "sfx": sfx, "fullscreen": fullscreen, "battle_speed": battle_speed}
+	return {"music": music, "sfx": sfx, "fullscreen": fullscreen, "battle_speed": battle_speed,
+		"recent_spells": recent_spells}
 
 
 func save() -> bool:

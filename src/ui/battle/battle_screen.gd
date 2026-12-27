@@ -159,6 +159,8 @@ func _do(action: Dictionary) -> void:
 	_busy = true
 	_clear_highlights()
 	if action["type"] == Battle.Act.CAST:
+		if battle.current.side == 0:
+			Settings.current.note_spell(action["spell"])  # the hero card's quick casts follow what you use
 		_spell_mode = ""
 		field.spell_targets = {}
 	if not battle.perform(action):
@@ -627,7 +629,7 @@ func _describe_spell(a: Dictionary) -> String:
 	var sp := Spells.get_def(id)
 	var power := battle.spell_power(side, id)
 	var amount := Spells.amount(id, power)
-	var txt := "Cast %s (%d mana)" % [sp["name"], int(sp["cost"])]
+	var txt := "Cast %s (%d mana)" % [sp["name"], battle.spell_cost(side, id)]
 	match sp["effect"]:
 		"damage", "chain", "drain":
 			var dmg := amount
@@ -725,10 +727,10 @@ func _open_spellbook() -> void:
 		cost.add_theme_constant_override("separation", 3)
 		cost.custom_minimum_size = Vector2(46, 0)
 		cost.add_child(UiKit.icon("mana", 20))
-		var n := UiKit.label(str(int(sp["cost"])), 16)
+		var n := UiKit.label(str(battle.spell_cost(side, id)), 16)
 		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		cost.add_child(n)
-		cost.tooltip_text = "%d mana" % int(sp["cost"])
+		cost.tooltip_text = "%d mana" % battle.spell_cost(side, id)
 		row.add_child(cost)
 		var d := UiKit.label("%s %d — %s" % [Spells.school_name(sp["school"]), int(sp["level"]), Spells.describe(id, power)], 13)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -789,6 +791,15 @@ func _close_log() -> void:
 func _close_spellbook() -> void:
 	if _spellbook != null:
 		_spellbook.visible = false
+
+
+## A quick-cast button on the hero card: like picking the spell in the spellbook.
+func _quick_cast(id: String) -> void:
+	if not _player_can_act() or _busy:
+		return
+	_spell_mode = ""
+	_pick_spell(id)
+	_update_candidate()
 
 
 func _pick_spell(id: String) -> void:
@@ -883,6 +894,7 @@ func _refresh_hud() -> void:
 		_top_bar.add_child(_turn_card(s, s == battle.current))
 	var can := _player_can_act()
 	_btn_spells.disabled = not can or not battle.has_hero[battle.current.side] or battle.max_mana[battle.current.side] <= 0
+	_hero_cards[0].update_quick(battle, can)
 	_btn_wait.disabled = not can or battle.current.waited
 	_btn_defend.disabled = not can
 	_btn_retreat.disabled = not can or not battle.can_retreat(battle.current.side)
@@ -1041,7 +1053,7 @@ func _build_ui() -> void:
 	add_child(top)
 
 	for side in 2:
-		var card := BattleHeroCard.new(side, _on_spells)
+		var card := BattleHeroCard.new(side, _on_spells, _quick_cast)
 		add_child(card)
 		_hero_cards.append(card)
 	_btn_spells = _hero_cards[0].spell_button
