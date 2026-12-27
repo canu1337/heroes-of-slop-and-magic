@@ -93,10 +93,13 @@ func _draw() -> void:
 			if not _explored(m, Vector2i(x, y)):
 				_floor_shadow(m, Vector2i(x, y))
 	_tb.flush(self)
-	for y in range(y0, y1 + 1):
-		for x in range(x0, x1 + 1):
-			if m.is_road(Vector2i(x, y)) and m.is_explored(Vector2i(x, y)):
-				_draw_road(m, Vector2i(x, y))
+	if terrain_style == "felt":
+		_draw_felt_roads(m)
+	else:
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				if m.is_road(Vector2i(x, y)) and m.is_explored(Vector2i(x, y)):
+					_draw_road(m, Vector2i(x, y))
 	# Toys in two passes: every ground shadow, then every sprite (row by row, so nearer ones overlap).
 	for pass_i: int in [ToyDraw.SHADOWS, ToyDraw.SPRITES]:
 		_pass = pass_i
@@ -299,7 +302,7 @@ func _felt_seams(m: AdventureMap, p: Vector2i) -> void:
 
 
 ## A running stitch along a polyline: 5 px stitches, 4 px gaps.
-func _dashes(pts: PackedVector2Array) -> void:
+func _dashes(pts: PackedVector2Array, col := STITCH_COL, width := 2.0) -> void:
 	var on := true
 	var left := 5.0
 	for i in range(1, pts.size()):
@@ -312,13 +315,187 @@ func _dashes(pts: PackedVector2Array) -> void:
 			if on:
 				var s0 := a + dir * pos
 				var s1 := a + dir * (pos + step)
-				_tb.line(s0 + Vector2(0.6, 0.8), s1 + Vector2(0.6, 0.8), STITCH_SHADOW, 2.0)
-				_tb.line(s0, s1, STITCH_COL, 2.0)
+				_tb.line(s0 + Vector2(0.6, 0.8), s1 + Vector2(0.6, 0.8), STITCH_SHADOW, width)
+				_tb.line(s0, s1, col, width)
 			pos += step
 			left -= step
 			if left <= 0.0:
 				on = not on
 				left = 5.0 if on else 4.0
+
+
+const ROAD_HALF := 10.0            # half width of the felt road strip (px)
+# The road's felt: the white snow felt dyed tan (keeps the fibres, any colour), sewn with soft cream thread
+# like the terrain seams (user, 2026-12-27: the old flat tan line did not fit the felt look; picked from
+# variants: orange felt read as a racetrack, dark thread as rails or film strip).
+const ROAD_FELT := Color("#cda574")
+var road_felt := ROAD_FELT
+var road_tex := AdventureMap.Terrain.SNOW
+var road_thread := Color(1, 0.95, 0.85, 0.55)
+var road_stitch_in := 2.6
+
+
+## Road tiles explored and linked to p (diagonals only where no orthogonal step links the two).
+func _road_links(m: AdventureMap, p: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for d in AdventureMap.DIRS:
+		if d.x != 0 and d.y != 0 and (m.is_road(p + Vector2i(d.x, 0)) or m.is_road(p + Vector2i(0, d.y))):
+			continue
+		if _explored(m, p + d) and m.is_road(p + d):
+			out.append(p + d)
+	return out
+
+
+## The explored road network as chains of tile centres: each runs between ends / junctions (or round a loop).
+func road_chains(m: AdventureMap) -> Array[PackedVector2Array]:
+	var links := {}
+	for y in m.height:
+		for x in m.width:
+			var p := Vector2i(x, y)
+			if m.is_road(p) and m.is_explored(p):
+				links[p] = _road_links(m, p)
+	var used := {}  # "a|b" edges already in a chain
+	var chains: Array[PackedVector2Array] = []
+	var starts: Array = links.keys().filter(func(p): return (links[p] as Array).size() != 2)
+	starts.append_array(links.keys())  # then whatever is left: loops
+	for s: Vector2i in starts:
+		for first: Vector2i in links[s]:
+			if used.has(_edge(s, first)):
+				continue
+			var pts := PackedVector2Array([tile_center(s)])
+			var prev := s
+			var cur := first
+			while true:
+				used[_edge(prev, cur)] = true
+				pts.append(tile_center(cur))
+				var nxt: Array = (links[cur] as Array).filter(func(q): return q != prev and not used.has(_edge(cur, q)))
+				if (links[cur] as Array).size() != 2 or nxt.is_empty():
+					break
+				prev = cur
+				cur = nxt[0]
+			chains.append(pts)
+	for p: Vector2i in links:  # a lone road tile
+		if (links[p] as Array).is_empty():
+			chains.append(PackedVector2Array([tile_center(p)]))
+	return chains
+
+
+static func _edge(a: Vector2i, b: Vector2i) -> String:
+	return "%d,%d|%d,%d" % ([a.x, a.y, b.x, b.y] if a < b else [b.x, b.y, a.x, a.y])
+
+
+## Chaikin corner cutting (ends kept): grid zigzags become soft curves.
+static func _smooth(pts: PackedVector2Array, rounds := 3) -> PackedVector2Array:
+	for r in rounds:
+		if pts.size() < 3:
+			return pts
+		var out := PackedVector2Array([pts[0]])
+		for i in pts.size() - 1:
+			out.append(pts[i].lerp(pts[i + 1], 0.25))
+			out.append(pts[i].lerp(pts[i + 1], 0.75))
+		out.append(pts[pts.size() - 1])
+		pts = out
+	return pts
+
+
+## Points `off` px to the left (negative: right) of a polyline, mitred at the joints.
+static func _offset_line(pts: PackedVector2Array, off: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in pts.size():
+		var a := pts[maxi(i - 1, 0)]
+		var b := pts[mini(i + 1, pts.size() - 1)]
+		var n := (b - a).normalized().orthogonal()
+		out.append(pts[i] + n * off)
+	return out
+
+
+## The road: a strip of tan felt laid on the mat. Soft shadow, darker cut edge, the felt, and a running stitch
+## along both edges; round pads at ends and junctions. Textured parts go in one triangle array.
+func _draw_felt_roads(m: AdventureMap) -> void:
+	var chains := road_chains(m).map(func(c): return _smooth(c))
+	var tex := _terrain_tex(road_tex)
+	var ends := {}
+	for c: PackedVector2Array in chains:
+		ends[c[0]] = true
+		ends[c[c.size() - 1]] = true
+	# Shadow (the strip lies on top of the mat), untextured.
+	for c: PackedVector2Array in chains:
+		_strip(_tb, c, ROAD_HALF + 1.0, Vector2(1.2, 2.2), Color(0, 0, 0, 0.22))
+	for e: Vector2 in ends:
+		_tb.polygon(_disk(e + Vector2(1.2, 2.2), ROAD_HALF + 1.0), Color(0, 0, 0, 0.22))
+	_tb.flush(self)
+	var felt := _TexStrips.new()
+	for layer in 2:  # cut edge, then the felt over it
+		var half := ROAD_HALF + (1.4 if layer == 0 else 0.0)
+		var col := road_felt.darkened(0.32) if layer == 0 else road_felt
+		for c: PackedVector2Array in chains:
+			felt.strip(c, half, col, TEX_SIZE)
+		for e: Vector2 in ends:
+			felt.disk(e, half, col, TEX_SIZE)
+	felt.flush(self, tex)
+	for c: PackedVector2Array in chains:
+		if c.size() >= 2:
+			_dashes(_offset_line(c, ROAD_HALF - road_stitch_in), road_thread, 1.6)
+			_dashes(_offset_line(c, -(ROAD_HALF - road_stitch_in)), road_thread, 1.6)
+	_tb.flush(self)
+
+
+static func _disk(c: Vector2, r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 20:
+		pts.append(c + Vector2.from_angle(TAU * i / 20) * r)
+	return pts
+
+
+## An untextured strip `half` px either side of a polyline, into a TriBatch.
+static func _strip(tb: TriBatch, pts: PackedVector2Array, half: float, shift: Vector2, col: Color) -> void:
+	if pts.size() < 2:
+		return
+	var l := _offset_line(pts, half)
+	var r := _offset_line(pts, -half)
+	for i in pts.size() - 1:
+		tb.polygon(PackedVector2Array([l[i] + shift, l[i + 1] + shift, r[i + 1] + shift, r[i] + shift]), col)
+
+
+## Textured triangles (world-aligned UVs, the texture repeats), drawn with one call.
+class _TexStrips:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+
+	func _add(p: Vector2, col: Color, tex_size: float) -> void:
+		pts.append(p)
+		cols.append(col)
+		uvs.append(p / tex_size)
+
+	func strip(line: PackedVector2Array, half: float, col: Color, tex_size: float) -> void:
+		if line.size() < 2:
+			return
+		var l := MapView._offset_line(line, half)
+		var r := MapView._offset_line(line, -half)
+		var base := pts.size()
+		for i in line.size():
+			_add(l[i], col, tex_size)
+			_add(r[i], col, tex_size)
+		for i in line.size() - 1:
+			var k := base + i * 2
+			idx.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
+
+	func disk(c: Vector2, r: float, col: Color, tex_size: float) -> void:
+		var base := pts.size()
+		_add(c, col, tex_size)
+		var ring := MapView._disk(c, r)
+		for p in ring:
+			_add(p, col, tex_size)
+		for i in ring.size():
+			idx.append_array([base, base + 1 + i, base + 1 + (i + 1) % ring.size()])
+
+	func flush(ci: CanvasItem, tex: Texture2D) -> void:
+		if idx.is_empty():
+			return
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols, uvs,
+			PackedInt32Array(), PackedFloat32Array(), tex.get_rid() if tex != null else RID())
 
 
 func _draw_road(m: AdventureMap, p: Vector2i) -> void:

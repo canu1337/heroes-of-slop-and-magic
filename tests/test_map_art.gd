@@ -26,3 +26,31 @@ func test_every_terrain_has_a_felt_texture() -> void:
 	for name: String in AdventureMap.Terrain.keys():
 		var path := "res://assets/terrain/felt/%s.png" % name.to_lower()
 		check(UnitSprites.load_path(path) != null, path)
+
+
+func _road_map(tiles: Array) -> AdventureMap:
+	var m := AdventureMap.new(12, 12)
+	for p: Vector2i in tiles:
+		m.road[m.idx(p)] = 1
+	m.reveal(Vector2i(6, 6), 20)
+	return m
+
+
+func test_road_chains() -> void:
+	var v := MapView.new()
+	var straight := v.road_chains(_road_map([Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]))
+	check_eq(straight.size(), 1, "a straight road is one chain")
+	check_eq(straight[0].size(), 4, "through every tile")
+	var tee := v.road_chains(_road_map([Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3), Vector2i(2, 4)]))
+	check_eq(tee.size(), 3, "a T junction: three arms")
+	var loop := v.road_chains(_road_map([Vector2i(2, 2), Vector2i(3, 2), Vector2i(3, 3), Vector2i(2, 3)]))
+	var edges := 0
+	for c in loop:
+		edges += c.size() - 1
+	check_eq(edges, 4, "a ring: every link drawn once")
+	check_eq(v.road_chains(_road_map([Vector2i(5, 5)])).size(), 1, "a lone tile still shows")
+	var fog := _road_map([Vector2i(1, 2), Vector2i(2, 2)])
+	fog.explored[fog.idx(Vector2i(2, 2))] = 0
+	var c := v.road_chains(fog)
+	check(c.size() == 1 and c[0].size() == 1, "unexplored road tiles are not drawn")
+	v.free()
