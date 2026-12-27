@@ -230,6 +230,8 @@ func _run_script() -> void:
 				await _shot(arg)
 			"settings":  # open the settings dialog over whatever is showing
 				SettingsDialog.open(self)
+			"battle":  # a random dev battle (e.g. to check a web build, which can't open other scenes)
+				_on_battle_requested({})
 		await get_tree().create_timer(0.25).timeout
 	if _args.has("screenshot"):
 		await get_tree().create_timer(float(_args.get("shot-after", "0.5"))).timeout

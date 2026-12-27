@@ -53,4 +53,5 @@ cp assets/audio/LICENSES.md "$OUT/web/LICENSES.md"
 rm -f "$OUT/heroes-of-slop-$VER-web.zip"
 (cd "$OUT/web" && python3 -I -m zipfile -c "../heroes-of-slop-$VER-web.zip" ./*)
 ls -la "$OUT/heroes-of-slop-$VER-web.zip"
+tools/web_smoke.sh | tail -3
 echo "   try it: tools/serve_web.sh  (then open http://localhost:8060)"

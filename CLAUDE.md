@@ -16,7 +16,11 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [wl_power=N] [wl_knowledge=N] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
 - Release: `tools/release.sh [--no-tests]` -> build/release/heroes-of-slop-<ver>-linux.tar.gz (smoke-tested in a
   throwaway XDG_DATA_HOME) and -web.zip (single-threaded web build; needs the web export templates);
-  `tools/serve_web.sh` serves it at localhost:8060. Version = project.godot `config/version` (main menu, saved
+  `tools/serve_web.sh` serves it at localhost:8060; `tools/web_smoke.sh` plays it in Firefox (Xvfb, throwaway
+  profile, Marionette via tools/web/marionette.py): menu + an AI battle, frames/s, screenshots in build/web_smoke/,
+  fails on engine errors in the browser console. Release web builds can't open another scene: use the
+  `battle` script step (dev args go in index.html's GODOT_CONFIG "args" after "--").
+  Fonts: Fredoka + bundled DejaVu Sans fallback, no system fonts (test_ui_kit checks every character). Version = project.godot `config/version` (main menu, saved
   in each run as `game_version`; bump it for every release). App icon / splash: `tools/art/app_icon.py`.
   `art/` and `build/` have `.gdignore` (never imported, never exported). Web: no Exit button, no fullscreen at launch.
 - Steam Deck (steamdeck.local, user deck, SSH key set up, SteamOS Desktop Mode / Wayland):
@@ -40,7 +44,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   Never let tests or dev runs write the real `user://profile.json` or `user://run.save`
   (in tests set `game._args = {"profile": ..., "save": ...}` before adding it to the tree).
   Game also takes `--screenshot=PATH "--script=click:x,y|key:E|pad:A|wait:1|shot:PATH"`
-  to drive the whole game with real input events (map tiles in tile coords); script step `settings` opens Settings.
+  to drive the whole game with real input events (map tiles in tile coords); script step `settings` opens Settings, `battle` a random battle.
 - Prefer `--click` / pushed input events over calling handlers directly when verifying input:
   a root Control with the default mouse filter once swallowed all field clicks while code-level checks passed.
 

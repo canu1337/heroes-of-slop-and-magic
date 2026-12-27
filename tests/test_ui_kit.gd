@@ -89,3 +89,31 @@ func test_battle_cards_show_stack_and_side() -> void:
 func test_every_resource_has_an_icon() -> void:
 	for r in Economy.resources():
 		check(ResourceLoader.exists("res://assets/icons/icon_res_%s.png" % r), "icon for " + str(r))
+
+
+## Every non-ASCII character in the UI text and data is drawn by the bundled fonts (no system fallback:
+## the web build has no system fonts, so a missing glyph would show as a box there).
+func test_bundled_fonts_cover_all_text() -> void:
+	var fonts: Array[FontFile] = [UiTheme.base_font()]
+	fonts.append_array(UiTheme.base_font().fallbacks)
+	var files: Array[String] = []
+	_walk("res://src", files)
+	_walk("res://data", files)
+	var missing := {}
+	for f in files:
+		for line in FileAccess.get_file_as_string(f).split("\\n"):
+			if line.strip_edges().begins_with("#"):
+				continue
+			for c in line:
+				var u := c.unicode_at(0)
+				if u > 127 and not fonts.any(func(ft: FontFile) -> bool: return ft.has_char(u)):
+					missing[c] = f
+	check_eq(missing, {}, "characters no bundled font has")
+
+
+func _walk(d: String, out: Array[String]) -> void:
+	for f in DirAccess.get_files_at(d):
+		if f.ends_with(".gd") or f.ends_with(".json"):
+			out.append(d + "/" + f)
+	for s in DirAccess.get_directories_at(d):
+		_walk(d + "/" + s, out)

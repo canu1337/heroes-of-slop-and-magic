@@ -28,11 +28,23 @@ static func apply(win: Window) -> void:
 	win.theme = get_theme()
 
 
+## Fredoka, with DejaVu Sans as the fallback for symbols it lacks (☠ ◀ ▶ ● ○ ✓ →). System fonts are
+## never used: a web build has none, so the desktop must look the same (test_ui_kit checks coverage).
+static func base_font() -> FontFile:
+	var fredoka: FontFile = load("res://assets/fonts/Fredoka.ttf")
+	if fredoka.fallbacks.is_empty():
+		var dejavu: FontFile = load("res://assets/fonts/DejaVuSans.ttf")
+		dejavu.allow_system_fallback = false
+		fredoka.allow_system_fallback = false
+		fredoka.fallbacks = [dejavu]
+	return fredoka
+
+
 ## Fredoka at a given weight (400 regular .. 700 bold).
 static func font(weight := 500) -> Font:
 	if not _fonts.has(weight):
 		var fv := FontVariation.new()
-		fv.base_font = load("res://assets/fonts/Fredoka.ttf")
+		fv.base_font = base_font()
 		var ts := TextServerManager.get_primary_interface()
 		fv.variation_opentype = {ts.name_to_tag("wght"): weight}
 		_fonts[weight] = fv
