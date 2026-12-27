@@ -73,6 +73,7 @@ var _btn_spells: Button
 var _end_overlay: Control
 var _end_label: Label
 var _end_title: Label
+var _end_losses: HBoxContainer  ## one column per side: its losses, one unit per row
 var _preview_panel: PanelContainer
 var _actions: GridContainer
 
@@ -990,22 +991,53 @@ func _show_end() -> void:
 	else:
 		title = "Defeat"
 	_end_title.text = title
-	var txt := ""
+	for c in _end_losses.get_children():
+		_end_losses.remove_child(c)
+		c.queue_free()
 	for side in 2:
-		txt += "%s lost: %s\n" % [titles[side], _losses_text(side)]
-	txt += "\nClick or press A to continue"
-	_end_label.text = txt
+		_end_losses.add_child(_losses_column(side))
+	for c in _end_losses.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE  # a click anywhere continues
+	_end_label.text = "Click or press A to continue"
 	_end_overlay.visible = true
 	_clear_highlights()
 	Audio.play("victory" if battle.winner == 0 and battle.retreated != 0 else "defeat")
 
 
-func _losses_text(side: int) -> String:
-	var parts := []
+## "<side> lost", then one row per stack that lost creatures: figure, -N, name (or "nothing").
+func _losses_column(side: int) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	var head := UiKit.label("%s lost" % titles[side], 18, Palette.SIDE_DARK[side])
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	var any := false
 	for s in battle.stacks:
-		if s.side == side and s.casualties() > 0:
-			parts.append("%d %s" % [s.casualties(), _plural(s.type.name) if s.casualties() > 1 else s.type.name])
-	return "nothing" if parts.is_empty() else ", ".join(parts)
+		if s.side != side or s.casualties() <= 0:
+			continue
+		any = true
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var img := TextureRect.new()
+		img.custom_minimum_size = Vector2(34, 34)
+		img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		var tex := UnitSprites.get_texture(s.type.id)
+		if tex != null:
+			var k := 32.0 / maxf(tex.get_width(), tex.get_height())
+			img.texture = UnitSprites.get_scaled(s.type.id, Vector2i(maxi(1, roundi(tex.get_width() * k)), maxi(1, roundi(tex.get_height() * k))))
+		row.add_child(img)
+		var n := UiKit.label("-%d" % s.casualties(), 17, Palette.BAD)
+		n.custom_minimum_size.x = 44
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(n)
+		row.add_child(UiKit.label(_plural(s.type.name) if s.casualties() > 1 else s.type.name, 16))
+		col.add_child(row)
+	if not any:
+		var none := UiKit.label("nothing", 16)
+		none.theme_type_variation = "Dim"
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(none)
+	return col
 
 
 func _log(line: String) -> void:
@@ -1115,6 +1147,11 @@ func _build_ui() -> void:
 	_end_label = UiKit.label("", 17)
 	_end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_end_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_end_losses = HBoxContainer.new()
+	_end_losses.name = "Losses"
+	_end_losses.alignment = BoxContainer.ALIGNMENT_CENTER
+	_end_losses.add_theme_constant_override("separation", 40)
+	ebox.add_child(_end_losses)
 	ebox.add_child(_end_label)
 	# Only the overlay itself handles clicks (anywhere continues): its children must not swallow them.
 	for c in _end_overlay.find_children("*", "Control", true, false):

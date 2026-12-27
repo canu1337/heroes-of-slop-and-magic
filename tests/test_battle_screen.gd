@@ -345,3 +345,20 @@ func test_quick_cast_from_hero_card() -> void:
 	check_eq(Settings.current.recent_spells, ["firebolt"], "the cast is remembered")
 	scr.free()
 	Settings.current = old
+
+
+func test_end_screen_lists_losses_one_unit_per_row() -> void:
+	var scr := _magic_screen()
+	var gob: BattleStack = null
+	for s in scr.battle.stacks:
+		if s.side == 1:
+			gob = s
+	gob.count -= 3
+	scr._show_end()
+	var cols := scr._end_losses.get_children()
+	check_eq(cols.size(), 2, "a column per side")
+	check_eq(cols[1].get_child_count(), 2, "header + one row for the stack that lost creatures")
+	var row: HBoxContainer = cols[1].get_child(1)
+	check_eq((row.get_child(1) as Label).text, "-3")
+	check_eq((cols[0].get_child(1) as Label).text, "nothing")
+	scr.free()
