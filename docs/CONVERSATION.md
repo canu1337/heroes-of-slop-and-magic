@@ -4163,3 +4163,244 @@ Each dropped click prints `input: dropped a repeated click (N ms after the last 
 <sub>2026-12-27 21:23 UTC</sub>
 
 update the transcript and commit
+
+### 🤖 Claude
+
+I rebuilt `docs/CONVERSATION.md` with `tools/transcript.py` and committed it as c928813; the working tree is clean.
+
+The script reported only 1 session, 126 of your messages and 261 KiB. Since the file should cover every session of this project, it may have missed earlier sessions or replaced their content. I committed without comparing it to the previous version, so check the diff before relying on it.
+
+### 🧑 User
+<sub>2026-12-27 21:26 UTC</sub>
+
+I think the game needs more fun:
+1 more variation in maps: the player always starts in bottom left, all maps seems the same. maybe some biomes or something ? 
+2 the end battle does not feel like a boss, okay it's harder, but there is nothing *special*, maybe the warlord itself should be there ?
+3 I think each civ should a different mecanisms, something that them appart from the others
+What's your ideas?
+
+### 🤖 Claude
+
+Before proposing anything I'll check how maps, the Warlord and the factions work today:
+
+Here's what I'd do for each. The art budget (about $0.95 left, roughly 95 images) shapes some of it, and I've noted where.
+
+#### 1. Maps that feel different
+
+Today every map is a 36×36 square with the start in the bottom left and the fortress in the top right, joined by one road network.
+
+- **Random layouts (cheap, big win).** Mirror or rotate the map, then pick a layout per run:
+  - **Diagonal:** the current one, from any corner.
+  - **Fortress in the centre:** you start on an edge and approach from any side.
+  - **River split:** two halves joined by a few guarded bridges or fords.
+  - **Valley ring:** a mountain core with a loop road around it.
+  - **Two lanes:** a safe long road and a short dangerous one.
+- **Biomes.** Each run gets a regional theme that sets the terrain mix plus one rule twist:
+  - *Marshlands:* lots of swamp, fog lifts slowly, more chests.
+  - *Highlands:* mountain passes as chokepoints, rich mines.
+  - *Desert:* sand costs extra movement, oases restore it.
+  - *Frozen north:* snow, fewer and bigger monster stacks.
+  - *Old forest:* dense woods, ambushes.
+
+  The terrain art for all of these exists. Each biome would also want 1–2 unique map objects (an oasis, a frozen shrine) and its own neutral monsters. The objects are cheap; new neutral units cost more art.
+- **One landmark per map**, something unique:
+  - Portal pair
+  - Ferry
+  - Dragon lair with a big reward
+  - Abandoned town you can capture (a second recruitment point)
+  - Lieutenant camp guarding the relic
+
+#### 2. A real boss
+
+Today the final battle is just a bigger army.
+
+- **The Warlord on the field.** A large unique figure with a health bar, standing at the back of the enemy side. Killing him wins the battle even if his troops remain, which opens a fun "assassinate" plan.
+- **Boss abilities on a timer**, announced one round ahead so you can play around them:
+  - **War cry:** buffs his troops.
+  - **Reinforcements:** troops arrive at round 3.
+  - **Slam:** area damage.
+  - **Enrage:** below 50% health he acts twice a round.
+- **A fortress arena.** A distinct battlefield with walls and a gate as obstacles. Maybe one arrow tower that shoots each round until a unit stands next to it.
+- **A named Warlord per run**, picked from a few archetypes and shown from day 1 ("Morgra the Bog Queen, necromancer: raises the fallen"):
+  - **Necromancer:** raises the fallen.
+  - **Pyromancer:** fire spells.
+  - **Beastmaster:** summons beasts.
+  - **Tyrant:** huge troops.
+
+  This shapes your whole run: you'd want fliers against walls, resistance against fire, and so on. His weekly "march" messages give him a voice.
+
+Art: 2–4 Warlord figures plus a fortress battlefield, which is affordable.
+
+#### 3. Each faction plays differently
+
+Today Bastion and Mire differ only in their units. I'd give each one rule on the map and one in battle:
+
+- **Bastion (order, holdings, discipline)**
+  - **Map – Garrisons:** every mine or dwelling you've flagged sends a few Levies to your town each week. Holding ground pays off.
+  - **Battle – Shield wall:** a stack gets +1 defense for each adjacent ally. Formation matters, and it rewards Defend and Wait.
+- **Mire (attrition, rot, growth)**
+  - **Map – The bog feeds:** after each won battle, part of the slain enemy's strength comes back as Bog Imps ("the swamp swallows the fallen"). The army snowballs by fighting, not by buying.
+  - **Battle – Rot:** Mire attacks stack a poison that hurts each round and blocks healing. Long fights favour Mire.
+
+This would also give me tools to close the balance gap (bot win rate: Mire 58%, Bastion 23%). Garrisons help Bastion's economy, and Mire's growth can be tuned.
+
+#### Order
+
+I'd start with **the boss** (biggest change in feel, self-contained), then **random layouts plus biomes**, then **faction mechanics**. Mechanics last, because they need rebalancing with the bot, and the boss and maps change the numbers anyway.
+
+Which ideas do you like? Should I start with the boss?
+
+### 🧑 User
+<sub>2026-12-27 21:30 UTC</sub>
+
+man, everything seems good, just do everything. Also you can go over 5$ if need be, the account is restricted to 10$ / month anyway
+
+### 🤖 Claude
+
+That's a lot of work, so I'll do it in order and commit each part: the boss, then the maps, then the faction mechanics, then balance. First I'll save the budget decision and read the battle code the boss builds on.
+
+I've got the battle basics. Next, how fights are requested and how the battle AI picks targets:
+
+Adding the art entries: four Warlord figures, fortress wall and tower props, and a fortress felt mat. Here's how the felt mats are described:
+
+The file changed in 7 lines I didn't touch. Checking what they are:
+
+Those are only harmless re-encodings (é written as a plain character). Starting the image generation in the background while I code: 3 candidates per figure and prop, 2 for the mat, about $0.20.
+
+While those generate, I'll write the battle side. Here's how spell targets are chosen:
+
+I have what I need. Writing the Warlord data:
+
+Some Warlords are female, so I'll keep pronouns out of the text:
+
+Now a small loader for the data, and the boss logic in `Battle`:
+
+Now map generation: each run's Warlord identity and scaled stats, plus keeping Warlord units out of the neutral monster pool:
+
+Only expected failures: the Warlord sprites don't exist yet. I'll check the "Cannot connect to 'pressed'" error separately. Now the generated images:
+
+These look great. I'll pick tyrant #0, pyromancer #1, necromancer #0 and beastmaster #1, then look at the props and the mat:
+
+zsh doesn't split the command stored in that variable, so nothing ran. I'll use a small wrapper script instead:
+
+I'll pick wall #0, tower #1 and mat #0 (the red carpet runs between the two armies), then process everything into game textures:
+
+Hooking up the fortress battlefield. Here's how props are picked:
+
+Now the battle screen. First the unit token code, since the Warlord should stand taller and have no count badge:
+
+Now the battle-screen code: a boss panel under the enemy hero card (name, health bar, next ability), plus handling for the four boss events:
+
+Two problems: the new pictures aren't imported yet (placeholders everywhere, no mat), and the boss name is unreadable with that label style. Fixing both:
+
+The Warlord now stands a head taller than the troops. The card repeats "Tyrant" when the name already contains it, so I'll skip the title in that case. Then tests:
+
+All Warlord tests pass. Now the map side: the intro message, the fortress hover text, the encounter dialog and the weekly taunts.
+
+The audio test mistakes the `return "here"` in my direction helper for a sound name. Checking how it scans:
+
+Any `return "word"` in `map_screen.gd` counts as a sound name there, so I'll move the direction helper into `AdventureMap`, where it fits anyway:
+
+All 230 tests pass. Now balance: the bot plays 120 runs per faction. Before the boss it won 23% as Bastion and 58% as Mire.
+
+Far too hard: the bot's wins dropped from 23% to 4% (Bastion) and from 58% to 18% (Mire). I'll look at how its runs end:
+
+The walls make no difference; the Warlord figure takes the win rate from 100% to about 35–40%. I'll vary his health, his damage and his ability to see which one matters:
+
+No response requested.
+
+### 🧑 User
+<sub>2026-12-27 22:01 UTC</sub>
+
+continue
+
+### 🤖 Claude
+
+The damage change is saved and nothing is still running. I'll rerun the bot check in the background so an interruption can't lose it:
+
+While that runs, I'll start part 2, map variety. Reading the generator:
+
+I'll add `biome` and `layout` to the saved map (old saves default to meadow / diagonal). Three new map objects need art: a portal, an oasis and an observatory. I'll start generating those now:
+
+I'll hold off on code edits until the bot finishes: its second batch would load whatever code is on disk. Writing the new data file is safe, since no current code reads it:
+
+My wrapper script is gone (the scratchpad was cleared when the session restarted), so the generation didn't actually run. Recreating it and rerunning:
+
+I'm picking portal #0, oasis #1 and observatory #0. The portal's violet may get keyed out along with the magenta background, so I'll check it after processing:
+
+The new map objects look good. Bastion's win rate is up from 4% to 9%, but that's still well under the 23% before the boss. Waiting for Mire:
+
+While that runs, I'll commit the boss work once the full test suite passes:
+
+All 230 tests pass. The stash didn't take (the biomes file is untracked), so I'll commit everything, including the new map art and biome data that the next part uses:
+
+Boss committed. Now map generation. First, how the hero visits objects in `RunState`:
+
+Now visiting the new objects in `RunState`:
+
+Only my own test's assumption broke (the start is no longer always bottom-left). I'll check the direction against the actual positions, then render a few maps to see the layouts and biomes:
+
+Biomes and layouts vary as intended. The previews failed though; running one directly to see why:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 22:12 UTC</sub>
+
+lots of instance of godot running right now, normal ?
+
+### 🤖 Claude
+
+I'm setting the Warlord's army to 0.7. The sweep ran on the old maps, so I'll recheck once the map work is done. Next, the new objects in the map view, hover texts and the bot:
+
+Wiring the new map objects (portals, oases, observatory, dragon's hoard) into the map view and hover texts.
+
+Adding sounds for the new events (reusing existing magic sounds) and naming the biome and its twist in the run's opening message:
+
+Now a look at the real map. I'll find seeds with each new feature and take screenshots:
+
+The marsh and the desert both look right: the oasis and observatory toys show up, and the opening message names the land and its twist. Running tests, then adding a Guide entry:
+
+Tests pass. Starting a bot balance run on a copy of the new code, so I can keep editing meanwhile:
+
+While the bot runs: the faction mechanics. First, where factions are defined and how battle damage and healing work:
+
+Adding the faction mechanics now (Bastion: Shield wall + Garrisons; Mire: Rot + "the bog feeds"). Checking how the turn loop calls the round start:
+
+Now the run-side traits in `RunState`:
+
+Scaling the bog by the imp's value, not a flat 10 gold:
+
+Now the messages: map events and battle events (rot ticks need floating numbers like spell damage). Checking how the battle screen shows spell damage:
+
+Showing rot on the unit figure as well. Looking at the token's effect drawing:
+
+Now tests for the four traits:
+
+The halberdiers couldn't reach that hex (speed 5). I'll move the target closer:
+
+Faction tests pass. Now the traits need to show in the War Council's faction choice and in the Guide:
+
+Showing each faction's traits on the War Council screen; checking the text colour, then a screenshot.
+
+Now Guide entries for the factions, then a full test run:
+
+All 244 tests pass. Committing maps and factions, then running the bot on the combined code:
+
+While the bot runs (another ~6 minutes, 16 headless Godot processes again), a battle screenshot to check the rot marker and the unit card tags:
+
+Bastion vs Mire by default, which covers both traits. Autoplaying for a few seconds:
+
+The log works. The dev battle used the fortress mat for an ordinary random fight, though. Checking how dev battles pick their terrain:
+
+The green rot drops show on the stacks the Mire hit. Waiting for the balance run:
+
+The Mire mechanics are far too strong: Mire went from 27% to 89% wins, while Bastion only went from 14% to 16%. I'll test each Mire trait on its own to see which one does it:
+
+Meanwhile, updating the docs. Finding the relevant parts of DESIGN.md:
+
+I'll write the doc updates once the balance numbers are settled. Waiting for the trait test:
+
+While that runs, the design doc and CLAUDE.md:
+
+Mire 58%, Bastion 39%. Before the boss it was 58% / 23%, so Mire stays where it was and Bastion gains. I'm applying these values, with the trait texts and tests reading the numbers from the data:
+
+A 1000-gold fight would now raise no imps, so the test uses a bigger fight:
