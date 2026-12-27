@@ -41,10 +41,24 @@ static func block_text(reason: String) -> String:
 		"known":
 			return "Known"
 		"slots":
-			return "No slot"
+			return "Slots full"
 		"cost":
-			return "Too dear"
+			return "Can't afford"
 	return "—"
+
+
+## Hover text on a disabled Buy button: why.
+static func block_tip(reason: String) -> String:
+	match reason:
+		"sold":
+			return "Bought this week: new stock comes next week."
+		"known":
+			return "Your hero already knows this spell."
+		"slots":
+			return "Every artifact slot is full."
+		"cost":
+			return "Not enough gold."
+	return ""
 
 
 func _refresh() -> void:
@@ -146,6 +160,7 @@ func _row(icon: String, title: String, desc: String, price: int, reason: String,
 	row.add_child(cost)
 	var b := UiKit.button("Buy" if reason == "" else block_text(reason), _buy.bind(buy, key), 92)
 	b.disabled = reason != ""
+	b.tooltip_text = block_tip(reason)
 	b.set_meta("key", key)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(b)
