@@ -1,15 +1,17 @@
 class_name TownDialog
 extends Control
 ## The town screen, one dialog with tabs (docs/UI.md): Build (one building per day, from anywhere),
-## Recruit (hero at the town), Market (once built). LB / RB or Q / E switch tabs. Emits `closed`.
-## Build: the five dwellings in a row (tier 1 → 5, with the creature each one recruits), the economy
-## and growth buildings below; every card shows what it gives, its cost (missing resources in red)
-## and what it still needs.
+## Recruit (hero at the town), Market (once built), Shop (Blacksmith / Mage Guild, ShopPage).
+## LB / RB or Q / E switch tabs. Emits `closed`.
+## Build: a row of the five dwellings (tier 1 → 5, with the creature each one recruits) and the
+## Marketplace, then economy, growth and shop buildings; every card shows its picture, what it gives,
+## its cost (missing resources in red) and what it still needs.
 
 signal closed
 
-const TABS := ["build", "recruit", "market"]
-const CARD := Vector2(196, 228)
+const TABS := ["build", "recruit", "market", "shop"]
+const CARD := Vector2(184, 228)
+const COLUMNS := 6
 
 var run: RunState
 var tab := "build"
@@ -21,6 +23,7 @@ var _page: VBoxContainer
 var _btn_build: Button
 var _btn_recruit: Button
 var _btn_market: Button
+var _btn_shop: Button
 var _focus_id := ""  # building to keep focused across refreshes
 
 
@@ -33,13 +36,18 @@ static func open(parent: Node, p_run: RunState) -> TownDialog:
 	return d
 
 
+## A Blacksmith or Mage Guild stands (the Shop tab shows).
+func has_shop() -> bool:
+	return run.is_built("smithy") or run.is_built("mage_guild")
+
+
 func hero_at_town() -> bool:
 	var t := run.town()
 	return maxi(absi(t.pos.x - run.hero.pos.x), absi(t.pos.y - run.hero.pos.y)) <= 1
 
 
 func _build() -> void:
-	var box := UiKit.dialog_frame(self, "%s town" % run.faction.capitalize(), 1060, _close,
+	var box := UiKit.dialog_frame(self, "%s town" % run.faction.capitalize(), 1190, _close,
 		"RibbonNavy")
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 10)
@@ -63,7 +71,8 @@ func _build() -> void:
 	_btn_build = _tab_button("Build", "build", group)
 	_btn_recruit = _tab_button("Recruit", "recruit", group)
 	_btn_market = _tab_button("Market", "market", group)
-	for b in [_btn_build, _btn_recruit, _btn_market]:
+	_btn_shop = _tab_button("Shop", "shop", group)
+	for b in [_btn_build, _btn_recruit, _btn_market, _btn_shop]:
 		tabs.add_child(b)
 	var hint := UiKit.label("", 12)
 	InputHints.bind_either(hint, "Q / E to switch", "LB / RB to switch")
@@ -91,6 +100,8 @@ func _tab_button(text: String, id: String, group: ButtonGroup) -> Button:
 func _show_tab(id: String) -> void:
 	if id == "recruit" and not hero_at_town():
 		id = "build"
+	if id == "shop" and not has_shop():
+		id = "build"
 	if id == "market" and not run.is_built("market"):
 		id = "build"
 	tab = id
@@ -101,7 +112,7 @@ func _show_tab(id: String) -> void:
 	match id:
 		"build":
 			_grid = GridContainer.new()
-			_grid.columns = 5
+			_grid.columns = COLUMNS
 			_grid.add_theme_constant_override("h_separation", 8)
 			_grid.add_theme_constant_override("v_separation", 10)
 			_page.add_child(_grid)
@@ -109,6 +120,10 @@ func _show_tab(id: String) -> void:
 			var r := RecruitDialog.page(run, run.town_id)
 			r.changed.connect(_refresh)  # the top bar's resources follow each purchase
 			_page.add_child(r)
+		"shop":
+			var sh := ShopPage.page(run)
+			sh.changed.connect(_refresh)
+			_page.add_child(sh)
 		"market":
 			var m := MarketDialog.page(run)
 			m.changed.connect(_refresh)
@@ -118,7 +133,8 @@ func _show_tab(id: String) -> void:
 
 func _cycle_tab(step: int) -> void:
 	var open := TABS.filter(func(t: String) -> bool:
-		return t == "build" or (t == "recruit" and hero_at_town()) or (t == "market" and run.is_built("market")))
+		return t == "build" or (t == "recruit" and hero_at_town()) or (t == "market" and run.is_built("market")) \
+			or (t == "shop" and has_shop()))
 	var i := open.find(tab)
 	_show_tab(open[posmod(i + step, open.size())])
 
@@ -133,7 +149,8 @@ func _refresh() -> void:
 	_btn_recruit.tooltip_text = "" if hero_at_town() else "Your hero must be at the town to recruit."
 	_btn_recruit.text = "Recruit" if hero_at_town() else "Recruit (hero away)"
 	_btn_market.visible = run.is_built("market")
-	var tab_buttons := {"build": _btn_build, "recruit": _btn_recruit, "market": _btn_market}
+	_btn_shop.visible = has_shop()
+	var tab_buttons := {"build": _btn_build, "recruit": _btn_recruit, "market": _btn_market, "shop": _btn_shop}
 	for k in tab_buttons:
 		tab_buttons[k].set_pressed_no_signal(k == tab)
 		tab_buttons[k].theme_type_variation = "NavyButton" if k == tab else ""

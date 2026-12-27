@@ -22,8 +22,13 @@ func _play(run: RunState, steps: int, manual_only := false) -> void:
 					b.perform(BattleAI.choose_action(b))
 				run.resolve_battle(RunState.battle_result(b))
 		elif i % 7 == 3:
-			run.build(["town_hall", "market", "dwelling_3", "well"][i % 4])
+			run.build(["town_hall", "market", "smithy", "mage_guild"][i % 4])
 			run.market_sell("wood", 1)
+			run.shop_train("attack")
+			for id in run.shop_spells():
+				run.shop_buy_spell(id)
+			for id in run.shop_artifacts():
+				run.shop_buy_artifact(id)
 			run.army_move(0, 4)
 			run.army_move(4, 0)
 		elif run.move_hero(fort) == 0:

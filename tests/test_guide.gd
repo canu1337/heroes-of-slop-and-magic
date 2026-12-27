@@ -25,6 +25,11 @@ func test_numbers_match_the_rules() -> void:
 	check(text.contains("(%d at the start)" % int(Economy.get_value("hero_move_points"))), "movement")
 	check(text.contains("%d weeks (%d days)" % [int(Economy.get_value("day_limit")) / 7, int(Economy.get_value("day_limit"))]), "run length")
 	check(text.contains("loses %d days" % int(Economy.get_value("retreat_days_lost"))), "retreat cost")
+	var shops := Buildings.shops()
+	check(text.contains("%d gold worth of resources still in your treasury" % RunState.TREASURY_RATE), "treasury rate")
+	check(text.contains("at %s times their worth" % str(shops["smithy"]["price_mult"])), "artifact price")
+	check(text.contains("costs %d gold more than the last (the first is %d)" % [int(shops["train_price"]["step"]), int(shops["train_price"]["base"])]), "lesson prices")
+	check(text.contains("sells %d spells a week" % int(shops["mage_guild"]["spells"])), "spells in stock")
 
 
 func test_dialog_switches_sections_and_closes_on_escape() -> void:

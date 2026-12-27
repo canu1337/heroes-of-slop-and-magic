@@ -59,6 +59,7 @@ func test_renown_parts_sum() -> void:
 	var run := RunState.create(9, "bastion", Meta.mods_for({}, 2))
 	run.stats["gathered_value"] = 5000
 	run.stats["kills_value"] = 3000
+	run.resources = {"gold": 0}  # no treasury part (test_town covers it)
 	run.over = true
 	var total := 0
 	for p in run.renown_parts():

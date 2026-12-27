@@ -413,3 +413,32 @@ func test_mire_towns_get_their_own_building_pictures() -> void:
 		check_eq(TownDialog.building_picture(id, "mire"), "res://assets/objects/bld_%s_mire.png" % id)
 		check_eq(TownDialog.building_picture(id, "bastion"), "res://assets/objects/bld_%s.png" % id, "bastion: shared")
 	check_eq(TownDialog.building_picture("dwelling_1", "mire"), "", "dwellings show their creature instead")
+
+
+func test_shop_tab_buys_and_refreshes_the_town_bar() -> void:
+	var scr := _screen()
+	var run := scr.run
+	run.resources["gold"] = 20000
+	run.resources["ore"] = 20
+	var town := TownDialog.open(scr, run)
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	check(not town._btn_shop.visible, "no Shop tab before a shop is built")
+	run.build("smithy")
+	town._refresh()
+	check(town._btn_shop.visible, "Shop tab once the Blacksmith stands")
+	_click_control(town._btn_shop)
+	await tree.process_frame
+	await tree.process_frame
+	var pages := town.find_children("*", "ShopPage", true, false)
+	check_eq(pages.size(), 1, "shop page shown")
+	var id: String = run.shop_artifacts()[0]
+	var buy: Button = null
+	for b: Button in pages[0].find_children("*", "Button", true, false):
+		if b.get_meta("key", "") == "artifact:" + id:
+			buy = b
+	check(buy != null and not buy.disabled, "Buy button for this week's first artifact")
+	_click_control(buy)
+	check(run.hero.artifacts.has(id), "bought")
+	check_eq(int(town._res_label.values["gold"]), int(run.resources["gold"]), "the town's bar follows")
+	scr.free()

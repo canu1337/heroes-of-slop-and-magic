@@ -38,6 +38,12 @@ static func market_rates() -> Dictionary:
 	return _data["market"]
 
 
+## Shop settings (data/buildings.json "shops"): stock, prices, training.
+static func shops() -> Dictionary:
+	_load()
+	return _data["shops"]
+
+
 static func rare_for(faction: String) -> String:
 	_load()
 	return _data["faction_rare"][faction]

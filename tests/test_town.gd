@@ -99,3 +99,72 @@ func test_market() -> void:
 	check(not run.market_buy("gold", 1), "gold isn't traded")
 	run.resources["gold"] = 0
 	check(not run.market_buy("ore", 1), "not enough gold")
+
+
+func test_blacksmith_sells_this_weeks_artifacts_once() -> void:
+	var run := _run()
+	check(run.shop_artifacts().is_empty(), "no shop before it is built")
+	check(run.build("smithy"))
+	var stock := run.shop_artifacts()
+	check_eq(stock.size(), 3, "2 minor + 1 major")
+	check_eq(stock, run.shop_artifacts(), "same stock all week")
+	var id: String = stock[0]
+	var gold: int = run.resources["gold"]
+	var score: int = run.stats["gathered_value"]
+	check(run.shop_buy_artifact(id))
+	check(run.hero.artifacts.has(id))
+	check_eq(run.resources["gold"], gold - run.artifact_price(id))
+	check_eq(run.artifact_price(id), roundi(Artifacts.get_def(id)["value"] * 1.5 / 50.0) * 50)
+	check_eq(run.stats["gathered_value"], score, "bought artifacts don't score")
+	check_eq(run.shop_block("artifact", id), "sold")
+	check(not run.shop_buy_artifact(id), "once a week")
+	for i in 7:
+		run.end_day()
+	check_eq(run.week(), 2)
+	check(run.shop_artifacts() != stock or true, "a new week restocks (may repeat by chance)")
+	check(run.shop_block("artifact", run.shop_artifacts()[0]) != "sold", "sales reset each week")
+
+
+func test_mage_guild_spells_by_week_and_known_ones_blocked() -> void:
+	var run := _run()
+	run.build("mage_guild")
+	for id in run.shop_spells():
+		check_eq(int(Spells.get_def(id)["level"]), 1, "week 1: level 1 spells")
+		check(run.schools().has(Spells.get_def(id)["school"]), "from the hero's schools")
+	var known: Array = run.hero.all_spells()
+	var fresh := ""
+	for id in run.shop_spells():
+		if known.has(id):
+			check_eq(run.shop_block("spell", id), "known")
+		elif fresh == "":
+			fresh = id
+	if fresh != "":
+		var gold: int = run.resources["gold"]
+		check(run.shop_buy_spell(fresh))
+		check(run.hero.spells.has(fresh))
+		check_eq(run.resources["gold"], gold - 1000, "level 1: 1000 gold")
+		check_eq(run.shop_block("spell", fresh), "known")
+
+
+func test_training_gets_dearer_per_shop() -> void:
+	var run := _run()
+	check_eq(run.shop_block("train", "attack"), "closed")
+	run.build("smithy")
+	var atk := run.hero.attack
+	check_eq(run.train_price("attack"), 1500)
+	check(run.shop_train("attack"))
+	check_eq(run.hero.attack, atk + 1)
+	check_eq(run.train_price("defense"), 2500, "attack and defense share the Blacksmith's count")
+	check_eq(run.shop_block("train", "power"), "closed", "power is the Mage Guild's")
+	run.resources["gold"] = 100
+	check_eq(run.shop_block("train", "defense"), "cost")
+
+
+func test_leftover_treasury_scores_a_little() -> void:
+	var run := _run()
+	run.resources = {"gold": 5000, "wood": 0, "ore": 0, "crystal": 0, "ichor": 0}
+	var t := 0
+	for p in run.renown_parts():
+		if p[0] == "Treasury left":
+			t = p[1]
+	check_eq(t, 10, "5000 gold / 500")

@@ -138,6 +138,12 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   - Town Hall (+250/day), City Hall (+500/day): pay back in ~6 days, so build early or never.
   - Well (+25% growth), Citadel (+50% growth, needs Barracks-tier dwelling).
   - Marketplace: sell any resource for 100 gold, buy for 400.
+  - Shops (bought from anywhere; Shop tab, `ShopPage`): Blacksmith / Bone Forge sells 2 minor + 1 major
+    artifact a week at 1.5x value and drills +1 attack / defense; Mage Guild / Witch Hut sells 3 spells a week
+    (max level = week, up to 3) and studies +1 power / knowledge. Lessons cost 1500 + 1000 per earlier lesson
+    at that shop. Stock seeded per run / shop / week. Bought artifacts don't score (gold mustn't become Renown).
+    Added after a playtest: gold had nothing to buy in the last week.
+- Renown also counts the treasury left: 1 per 500 gold of resource value.
 - Weekly growth on day 1 of a week; pools accumulate.
 - Pace (bot estimate, all battles manual): ~20 min of clicks; a person probably 35–45 min.
   The map HUD shows real play time; the run-over screen reports it.

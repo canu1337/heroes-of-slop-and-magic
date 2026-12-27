@@ -2,6 +2,12 @@
   "faction_rare": {"bastion": "crystal", "mire": "ichor"},
   "start_built": ["dwelling_1", "dwelling_2"],
   "market": {"sell": 100, "buy": 400},
+  "shops": {
+    "smithy": {"artifacts": {"minor": 2, "major": 1}, "price_mult": 1.5, "train": ["attack", "defense"]},
+    "mage_guild": {"spells": 3, "spell_price": {"1": 1000, "2": 2000, "3": 3500}, "train": ["power", "knowledge"]},
+    "train_price": {"base": 1500, "step": 1000},
+    "_note": "Stock is seeded per run, building and week. Training: the n-th lesson at a building costs base + step * n (both of its stats share the count)."
+  },
   "buildings": [
     {"id": "dwelling_1", "tier": 1, "cost": {"gold": 300}, "requires": [],
      "names": {"bastion": "Levy Camp", "mire": "Imp Burrow"}},
@@ -13,6 +19,8 @@
      "names": {"bastion": "Stables", "mire": "Wyrm Nest"}},
     {"id": "dwelling_5", "tier": 5, "cost": {"gold": 3500, "ore": 5, "$rare": 3}, "requires": ["dwelling_4"],
      "names": {"bastion": "Sun Temple", "mire": "Hydra Fen"}},
+    {"id": "market", "name": "Marketplace", "cost": {"gold": 500, "wood": 5}, "requires": [],
+     "desc": "Trade: sell any resource for 100 gold, buy one for 400 gold."},
     {"id": "town_hall", "name": "Town Hall", "cost": {"gold": 1500}, "requires": [],
      "income": {"gold": 250}, "desc": "+250 gold per day."},
     {"id": "city_hall", "name": "City Hall", "cost": {"gold": 3000, "wood": 5, "ore": 5}, "requires": ["town_hall"],
@@ -21,7 +29,11 @@
      "growth": 0.25, "desc": "+25% weekly growth for every dwelling."},
     {"id": "citadel", "name": "Citadel", "cost": {"gold": 2500, "wood": 5, "ore": 10}, "requires": ["well", "dwelling_3"],
      "growth": 0.5, "desc": "+50% more weekly growth for every dwelling."},
-    {"id": "market", "name": "Marketplace", "cost": {"gold": 500, "wood": 5}, "requires": [],
-     "desc": "Trade: sell any resource for 100 gold, buy one for 400 gold."}
+    {"id": "smithy", "cost": {"gold": 1500, "ore": 5}, "requires": [],
+     "names": {"bastion": "Blacksmith", "mire": "Bone Forge"},
+     "desc": "Shop: artifacts (new stock each week) and drills for attack / defense."},
+    {"id": "mage_guild", "cost": {"gold": 2000, "wood": 5, "ore": 5}, "requires": [],
+     "names": {"bastion": "Mage Guild", "mire": "Witch Hut"},
+     "desc": "Shop: spells (new each week) and study for power / knowledge."}
   ]
 }

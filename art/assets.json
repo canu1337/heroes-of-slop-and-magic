@@ -876,6 +876,32 @@
       "color": "mire",
       "prompt": "a toy swamp trader stall: a ramshackle wooden stall with a patched hide awning, jars of glowing potions, baskets of mushrooms, hanging dried fish and a hanging scale",
       "height": 256
+    },
+    "bld_smithy": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy blacksmith forge: a small stone and timber workshop with an open front, a glowing forge, an anvil with a hammer, a rack of swords and a shield on the wall",
+      "height": 256
+    },
+    "bld_mage_guild": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy mage guild: a slim round tower of pale stone with a pointed blue roof, star-shaped windows, a glowing crystal on top and a little balcony with books",
+      "height": 256
+    },
+    "bld_smithy_mire": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy swamp bone forge: a crooked hut of mud and driftwood around a forge glowing green, an anvil made of a big skull, bone blades and a hide shield hanging on posts",
+      "height": 256,
+      "color": "mire"
+    },
+    "bld_mage_guild_mire": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy swamp witch hut: a lopsided hut on chicken-leg stilts with a mossy thatched roof, a bubbling green cauldron by the door, hanging herbs, bottles and a glowing lantern",
+      "height": 256,
+      "color": "mire"
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

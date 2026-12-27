@@ -312,9 +312,13 @@ func _visit(o: MapObject) -> bool:
 	return false
 
 
-func _take_artifact(id: String) -> void:
+## `scores` = false for bought ones (gold spent in a shop mustn't turn into Renown).
+func _take_artifact(id: String, scores := true) -> void:
 	hero.artifacts.append(id)
-	if not found_artifacts.has(id):  # score each artifact once (no swap farming)
+	if not scores:
+		if not found_artifacts.has(id):
+			found_artifacts.append(id)
+	elif not found_artifacts.has(id):  # score each artifact once (no swap farming)
 		found_artifacts.append(id)
 		stats["gathered_value"] += int(Artifacts.get_def(id)["value"])
 	events.append({"type": "artifact", "artifact": id})
@@ -783,6 +787,140 @@ func market_buy(res: String, amount: int) -> bool:
 	return true
 
 
+# --- Shops (Blacksmith / Mage Guild) --------------------------------------------------
+# Bought from anywhere, like building. Stock is seeded per run, shop and week (no rng drawn), and
+# what was sold is kept in the town's data ("shop_sold": ["<week>:<id>"], "lessons": {shop: n}).
+
+## This week's artifacts at the Blacksmith (ids; [] if it isn't built).
+func shop_artifacts() -> Array:
+	if not is_built("smithy"):
+		return []
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "smithy", week()])
+	var out := []
+	var counts: Dictionary = Buildings.shops()["smithy"]["artifacts"]
+	for rarity in ["minor", "major"]:
+		var pool := Artifacts.pool(rarity)
+		for i in int(counts.get(rarity, 0)):
+			if pool.is_empty():
+				break
+			out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
+## This week's spells at the Mage Guild: up to the week's level (1, 2, then 3), from the hero's schools.
+func shop_spells() -> Array:
+	if not is_built("mage_guild"):
+		return []
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "mage_guild", week()])
+	var pool := Spells.pool(schools(), clampi(week(), 1, 3))
+	var out := []
+	while out.size() < int(Buildings.shops()["mage_guild"]["spells"]) and not pool.is_empty():
+		out.append(pool.pop_at(r.randi() % pool.size()))
+	return out
+
+
+func artifact_price(id: String) -> int:
+	var v := float(Artifacts.get_def(id)["value"]) * float(Buildings.shops()["smithy"]["price_mult"])
+	return roundi(v / 50.0) * 50
+
+
+func spell_price(id: String) -> int:
+	return int(Buildings.shops()["mage_guild"]["spell_price"][str(int(Spells.get_def(id)["level"]))])
+
+
+## The shop that trains a stat ("" if none does).
+static func trainer_of(stat: String) -> String:
+	for shop in ["smithy", "mage_guild"]:
+		if Buildings.shops()[shop]["train"].has(stat):
+			return shop
+	return ""
+
+
+## Price of the next lesson in `stat` (lessons at one shop get dearer, both of its stats together).
+func train_price(stat: String) -> int:
+	var cfg: Dictionary = Buildings.shops()["train_price"]
+	var n := int(town().data.get("lessons", {}).get(trainer_of(stat), 0))
+	return int(cfg["base"]) + int(cfg["step"]) * n
+
+
+func _sold(id: String) -> bool:
+	return town().data.get("shop_sold", []).has("%d:%s" % [week(), id])
+
+
+## Why a shop item can't be bought now ("" when it can): "busy", "closed" (shop not built / not in stock),
+## "sold" (bought this week), "slots" (no free artifact slot), "known" (spell already known), "cost".
+func shop_block(kind: String, id: String) -> String:
+	if not can_act():
+		return "busy"
+	var price := 0
+	match kind:
+		"artifact":
+			if not shop_artifacts().has(id):
+				return "closed"
+			if _sold(id):
+				return "sold"
+			if not hero.has_free_artifact_slot():
+				return "slots"
+			price = artifact_price(id)
+		"spell":
+			if not shop_spells().has(id):
+				return "closed"
+			if hero.all_spells().has(id):
+				return "known"
+			price = spell_price(id)
+		"train":
+			var shop := trainer_of(id)
+			if shop == "" or not is_built(shop):
+				return "closed"
+			price = train_price(id)
+		_:
+			return "closed"
+	return "cost" if resources["gold"] < price else ""
+
+
+func shop_buy_artifact(id: String) -> bool:
+	if shop_block("artifact", id) != "":
+		return false
+	_j("shop_buy_artifact", [id])
+	resources["gold"] -= artifact_price(id)
+	var t := town()
+	if not t.data.has("shop_sold"):
+		t.data["shop_sold"] = []
+	t.data["shop_sold"].append("%d:%s" % [week(), id])
+	_take_artifact(id, false)
+	events.append({"type": "shop", "kind": "artifact", "id": id})
+	return true
+
+
+func shop_buy_spell(id: String) -> bool:
+	if shop_block("spell", id) != "":
+		return false
+	_j("shop_buy_spell", [id])
+	resources["gold"] -= spell_price(id)
+	hero.spells.append(id)
+	events.append({"type": "shop", "kind": "spell", "id": id})
+	events.append({"type": "learn_spell", "spell": id, "source": "guild"})
+	return true
+
+
+## +1 attack / defense (Blacksmith) or power / knowledge (Mage Guild) on the hero's base stats.
+func shop_train(stat: String) -> bool:
+	if shop_block("train", stat) != "":
+		return false
+	_j("shop_train", [stat])
+	resources["gold"] -= train_price(stat)
+	var t := town()
+	if not t.data.has("lessons"):
+		t.data["lessons"] = {}
+	var shop := trainer_of(stat)
+	t.data["lessons"][shop] = int(t.data["lessons"].get(shop, 0)) + 1
+	hero.set(stat, int(hero.get(stat)) + 1)
+	events.append({"type": "shop", "kind": "train", "id": stat})
+	return true
+
+
 # --- Recruiting -------------------------------------------------------------------
 
 ## Units available to recruit at a town or dwelling: {unit: count}.
@@ -835,6 +973,9 @@ func recruit(object_id: int, unit: String, count: int) -> bool:
 
 # --- Score --------------------------------------------------------------------------
 
+## Gold value of leftover resources per point of Renown (gathered loot and kills: 100).
+const TREASURY_RATE := 500
+
 ## Meta currency earned by this run (so far).
 func renown() -> int:
 	var total := 0
@@ -850,7 +991,13 @@ func renown_parts() -> Array:
 	var kills := int(stats["kills_value"] / 100.0)
 	parts.append(["Resources gathered", gathered])
 	parts.append(["Enemies defeated", kills])
-	var sub := gathered + kills
+	# Whatever is left in the treasury still counts a little (1 per TREASURY_RATE of value).
+	var left := 0
+	for r in resources:
+		left += Economy.resource_value(r, maxi(0, int(resources[r])))
+	var treasury := left / TREASURY_RATE
+	parts.append(["Treasury left", treasury])
+	var sub := gathered + kills + treasury
 	if won:
 		var bonus := 100 + 5 * maxi(0, days_left())
 		parts.append(["Victory (+5 per day to spare)", bonus])

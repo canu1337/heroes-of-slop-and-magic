@@ -7,7 +7,7 @@
         {"term": "Goal", "icon": "threat", "text": "Defeat the Warlord in his fortress at the far side of the map. You can attack whenever you feel ready; when the time runs out, he marches on your hero and the final battle happens anyway."},
         {"term": "Days and weeks", "icon": "day", "text": "A run lasts 3 weeks (21 days). Each day your hero gets fresh movement and your town pays its income. Day 1 of every week, creatures are born in your dwellings and the monsters on the map grow."},
         {"term": "Losing", "icon": "retreat", "text": "Losing any battle ends the run. Retreating from a battle keeps your hero but loses the whole army: the hero goes back to town and loses 2 days."},
-        {"term": "Renown", "icon": "xp", "text": "What a run earns you, won or lost: resources gathered, enemies defeated, the Warlord, and days left on the clock. Spend it at the War Council on upgrades and unlocks. Higher difficulty pays more."}
+        {"term": "Renown", "icon": "xp", "text": "What a run earns you, won or lost: resources gathered, enemies defeated, the Warlord, days left on the clock, and 1 for every 500 gold worth of resources still in your treasury. Spend it at the War Council on upgrades and unlocks. Higher difficulty pays more."}
       ]
     },
     {
@@ -84,7 +84,8 @@
         {"term": "Income", "icon": "res_gold", "text": "The small green number under each resource in the top bar is what tomorrow brings; hover it to see where it comes from."},
         {"term": "Building", "icon": "town", "text": "One building per day, from anywhere on the map. Recruiting needs your hero in town."},
         {"term": "Growth", "icon": "army", "text": "Dwellings produce recruits on day 1 of each week; unbought ones pile up. The Well and Citadel make them grow faster."},
-        {"term": "Marketplace", "icon": "res_gold", "text": "Sell any resource for 100 gold, or buy one for 400."}
+        {"term": "Marketplace", "icon": "res_gold", "text": "Sell any resource for 100 gold, or buy one for 400."},
+        {"term": "Shops", "icon": "artifact", "text": "The Blacksmith sells 3 artifacts a week (at 1.5 times their worth) and drills +1 attack or defense; the Mage Guild sells 3 spells a week (up to level 1 in week 1, 2 in week 2, 3 after) and studies +1 power or knowledge. Each lesson at a shop costs 1000 gold more than the last (the first is 1500). You can buy from anywhere."}
       ]
     }
   ]
