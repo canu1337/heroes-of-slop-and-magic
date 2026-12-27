@@ -160,6 +160,12 @@ func _refresh() -> void:
 		UiKit.focus_later(focus)
 
 
+## The toy picture of a non-dwelling building ("" if there is none).
+static func building_picture(id: String) -> String:
+	var p := "res://assets/objects/bld_%s.png" % id
+	return p if ResourceLoader.exists(p) else ""
+
+
 func _card(id: String) -> Control:
 	var reason := run.build_block_reason(id)
 	var built := reason == "built"
@@ -173,15 +179,18 @@ func _card(id: String) -> Control:
 	name_l.add_theme_font_override("font", UiTheme.font(600))
 	name_l.clip_text = true
 	col.add_child(name_l)
+	# Picture: a dwelling shows its creature, the other buildings their toy (assets/objects/bld_<id>.png).
 	var u := Buildings.dwelling_unit(id, run.faction)
-	if u != "":
+	var pic := UnitSprites.unit_path(u) if u != "" else building_picture(id)
+	if pic != "" and ResourceLoader.exists(pic):
 		var img := TextureRect.new()
+		img.name = "Picture"
 		img.custom_minimum_size = Vector2(0, 76)
 		img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		var tex := UnitSprites.get_texture(u)
+		var tex := UnitSprites.load_path(pic)
 		if tex != null:
 			var k := minf(90.0 / tex.get_width(), 74.0 / tex.get_height())
-			img.texture = UnitSprites.get_scaled(u, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+			img.texture = UnitSprites.get_scaled_path(pic, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
 		if reason == "requires":
 			img.modulate = Color(1, 1, 1, 0.45)
 		col.add_child(img)

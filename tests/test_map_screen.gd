@@ -396,3 +396,13 @@ func test_guide_opens_from_pause_menu_and_f1() -> void:
 	scr.get_viewport().push_input(ev, true)
 	check_eq(scr.find_children("*", "GuideDialog", true, false).size(), 1, "F1 opens it too")
 	scr.free()
+
+
+func test_every_town_building_card_has_a_picture() -> void:
+	var scr := _screen()
+	var town := TownDialog.open(scr, scr.run)
+	for id in Buildings.all_ids():
+		var card := town._card(id)
+		check(card.find_child("Picture", true, false) != null, "%s card shows a picture" % id)
+		card.free()
+	scr.free()

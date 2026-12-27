@@ -140,6 +140,11 @@ def gen(ids: list, n: int, extra: str, refs: list, use_anchor: bool) -> None:
         r = requests.post(f"{API}/{endpoint}", headers=headers, json=body, timeout=600)
         if r.status_code != 200:
             print(f"{aid}: HTTP {r.status_code}: {r.text[:500]}")
+            if r.status_code == 401:
+                src = "$MODEL_API_KEY" if os.environ.get("MODEL_API_KEY") else (
+                    "$META_API_KEY" if os.environ.get("META_API_KEY") else "the key file")
+                print(f"  (the key came from {src}; the environment wins over "
+                      "~/.config/heroes-of-slop/model_api_key, so an old variable hides a new file)")
             continue
         out = r.json()["data"]
         add_spent(len(out))
