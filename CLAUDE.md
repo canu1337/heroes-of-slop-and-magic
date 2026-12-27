@@ -16,6 +16,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
 - `godot --headless --path . --script res://tools/run_bot.gd -- N [warlord=X] [income=N] [gold=N] [meta=max] [heat=N] [faction=ID] [wl_power=N] [wl_knowledge=N] [verbose]` plays N runs with a bot (also prints a human play-time estimate and how much of the map was used).
 - Release: `tools/release.sh [--no-tests]` -> build/release/heroes-of-slop-<ver>-linux.tar.gz (smoke-tested in a
   throwaway XDG_DATA_HOME) and -web.zip (single-threaded web build; needs the web export templates);
+  Web engine files are renamed index.<content hash>.* (tools/web/hash_names.py, cache busting); only index.html
+  keeps its name and must be served with Cache-Control no-cache (tools/web/Caddyfile.example).
   `tools/serve_web.sh` serves it at localhost:8060; `tools/web_smoke.sh` plays it in Firefox (Xvfb, throwaway
   profile, Marionette via tools/web/marionette.py): menu + an AI battle, frames/s, screenshots in build/web_smoke/,
   fails on engine errors in the browser console. Release web builds can't open another scene: use the

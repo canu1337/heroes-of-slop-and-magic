@@ -49,6 +49,7 @@ if [[ ! -f "$TPL/web_nothreads_release.zip" ]]; then
   exit 0
 fi
 godot --headless --path . --export-release "Web" "$OUT/web/index.html" >/dev/null 2>&1
+python3 -I tools/web/hash_names.py "$OUT/web"  # cache busting: engine files named after their content
 cp assets/audio/LICENSES.md "$OUT/web/LICENSES.md"
 rm -f "$OUT/heroes-of-slop-$VER-web.zip"
 (cd "$OUT/web" && python3 -I -m zipfile -c "../heroes-of-slop-$VER-web.zip" ./*)
