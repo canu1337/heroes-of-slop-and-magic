@@ -66,16 +66,27 @@ func _draw() -> void:
 	# Ground ring / shadow
 	var ring_col := Color(0, 0, 0, 0.35)
 	if active:
-		ring_col = Palette.ATTACK_FROM.lerp(Color.WHITE, 0.5 + 0.5 * sin(_pulse))
+		ring_col = Palette.ATTACK_FROM.lerp(Color.WHITE, 0.35 * (0.5 + 0.5 * sin(_pulse)))
 	elif targeted:
 		ring_col = Palette.TARGET
 	elif hovered:
 		ring_col = Palette.HOVER
+	if active:
+		# The acting stack: a soft gold glow on the floor and a thick pulsing gold ring (ink-edged so it
+		# reads on any felt), wider than the disc.
+		var p := 0.5 + 0.5 * sin(_pulse)
+		var gr := Vector2(radius * 0.98, radius * 0.42) * (1.0 + 0.05 * p)
+		_draw_ellipse(Vector2(0, FOOT_Y), gr, Color(Palette.ATTACK_FROM, 0.22 + 0.12 * p))
+		_draw_ellipse(Vector2(0, FOOT_Y), gr * 0.82, Color(Palette.ATTACK_FROM, 0.25 + 0.1 * p))
 	_draw_ellipse(Vector2(0, FOOT_Y), Vector2(radius * 0.62, radius * 0.24), Color(0, 0, 0, 0.35))
 	# Team disc: the side's colour, like a coloured stand under a toy.
 	_draw_ellipse(Vector2(0, FOOT_Y - 1), Vector2(radius * 0.56, radius * 0.2), Color(dark, 0.9))
 	_draw_ellipse_outline(Vector2(0, FOOT_Y - 1), Vector2(radius * 0.56, radius * 0.2), side_col.lightened(0.2), 2.0)
-	if active or targeted or hovered:
+	if active:
+		var rr := Vector2(radius * 0.84, radius * 0.35) * (1.0 + 0.04 * sin(_pulse))
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), rr, Color(Palette.INK, 0.8), 6.0)
+		_draw_ellipse_outline(Vector2(0, FOOT_Y), rr, ring_col, 3.5)
+	elif targeted or hovered:
 		_draw_ellipse_outline(Vector2(0, FOOT_Y), Vector2(radius * 0.66, radius * 0.27), ring_col, 2.5)
 
 	_draw_figure(o, side_col, dark)
