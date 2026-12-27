@@ -11,7 +11,10 @@ const TERRAIN_COL := {
 }
 
 var run: RunState
-var hero_draw_pos := Vector2.ZERO
+var hero_draw_pos := Vector2.ZERO:
+	set(v):
+		hero_draw_pos = v
+		redraw_overlay()
 ## While walking: how high the hero toy is lifted off the felt (px; its shadow stays on the ground) and
 ## how far it leans into the step (radians, positive = forward).
 var hero_hop := 0.0
@@ -33,6 +36,10 @@ var _tb := TriBatch.new()  # untextured shapes of the current pass, drawn in one
 var _pass := ToyDraw.ALL  # which part of the toys _draw is painting (see ToyDraw)
 const FLOOR := -1  # pseudo-terrain: no felt here (unexplored / off the map), the floor shows
 const TEX_SIZE := 576.0  # terrain textures cover 12 x 12 tiles (a multiple of T: regions never wrap)
+## Path, caravans, hero and cursor are drawn on this child node: they change often (hover, walking),
+## and redrawing them must not redraw the whole map underneath. Call `redraw_overlay()` for them.
+var overlay: Node2D
+var _ci: CanvasItem = self  # where the overlay functions draw (the overlay node while it paints)
 var _hero_face := 1.0  # +1 right / -1 left: the hero toy looks where it last moved
 var _hero_last_x := 0.0
 
@@ -118,11 +125,33 @@ func _draw() -> void:
 					_draw_object(o, font)
 		_tb.flush(self)
 	_pass = ToyDraw.ALL
+	redraw_overlay()
+
+
+func _ready() -> void:
+	overlay = Node2D.new()
+	overlay.name = "Overlay"
+	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	overlay.draw.connect(_draw_overlay)
+	add_child(overlay)
+
+
+## Redraws only what moves on top of the map (cheap): path, caravans, hero, cursor.
+func redraw_overlay() -> void:
+	if overlay != null:
+		overlay.queue_redraw()
+
+
+func _draw_overlay() -> void:
+	if run == null:
+		return
+	_ci = overlay
 	_draw_path()
 	_draw_caravans()
 	_draw_hero()
-	if show_cursor and m.in_bounds(cursor):
-		draw_rect(Rect2(Vector2(cursor) * T + Vector2(2, 2), Vector2(T - 4, T - 4)), Color.WHITE, false, 2.5)
+	if show_cursor and run.map.in_bounds(cursor):
+		overlay.draw_rect(Rect2(Vector2(cursor) * T + Vector2(2, 2), Vector2(T - 4, T - 4)), Color.WHITE, false, 2.5)
+	_ci = self
 
 
 func _hash(p: Vector2i) -> float:
@@ -673,17 +702,17 @@ func _draw_object_toy(o: MapObject) -> bool:
 
 
 func _flag(at: Vector2, col: Color) -> void:
-	draw_line(at, at + Vector2(0, 16), Color("#2a2a2a"), 2.0)
-	draw_colored_polygon(PackedVector2Array([at, at + Vector2(12, 4), at + Vector2(0, 8)]), col)
+	_ci.draw_line(at, at + Vector2(0, 16), Color("#2a2a2a"), 2.0)
+	_ci.draw_colored_polygon(PackedVector2Array([at, at + Vector2(12, 4), at + Vector2(0, 8)]), col)
 
 
 func _draw_caravans() -> void:
 	var spr := MapArt.sprite("caravan", run.faction)
 	for c in caravan_pos:
 		if spr.is_empty():
-			draw_circle(c, 9.0, Color("#8a5a2a"))
+			_ci.draw_circle(c, 9.0, Color("#8a5a2a"))
 			continue
-		ToyDraw.draw(self, spr["path"], c + Vector2(0, T * 0.3), spr["h"] * T, spr["w"] * T, Color.WHITE,
+		ToyDraw.draw(_ci, spr["path"], c + Vector2(0, T * 0.3), spr["h"] * T, spr["w"] * T, Color.WHITE,
 			false, true, ToyDraw.ALL, null)
 
 
@@ -695,18 +724,18 @@ func _draw_hero() -> void:
 	var spr := MapArt.sprite("hero", run.faction)
 	if not spr.is_empty():
 		# Walking: the toy hops (shadow stays on the felt) and rocks into the step, toward where it faces.
-		ToyDraw.draw(self, spr["path"], c + Vector2(0, T * 0.28), spr["h"] * T, spr["w"] * T, Color.WHITE,
+		ToyDraw.draw(_ci, spr["path"], c + Vector2(0, T * 0.28), spr["h"] * T, spr["w"] * T, Color.WHITE,
 			_hero_face < 0.0, true, ToyDraw.ALL, null, hero_hop, hero_lean * _hero_face)
 		return
-	draw_circle(c + Vector2(0, 16), 13.0, Color(0, 0, 0, 0.35))
+	_ci.draw_circle(c + Vector2(0, 16), 13.0, Color(0, 0, 0, 0.35))
 	# Horse
-	draw_rect(Rect2(c + Vector2(-14, 0), Vector2(28, 10)), Color("#6a4a2a"))
-	draw_line(c + Vector2(-10, 10), c + Vector2(-10, 18), Color("#4a3018"), 3.0)
-	draw_line(c + Vector2(10, 10), c + Vector2(10, 18), Color("#4a3018"), 3.0)
-	draw_rect(Rect2(c + Vector2(10, -6), Vector2(8, 10)), Color("#6a4a2a"))
+	_ci.draw_rect(Rect2(c + Vector2(-14, 0), Vector2(28, 10)), Color("#6a4a2a"))
+	_ci.draw_line(c + Vector2(-10, 10), c + Vector2(-10, 18), Color("#4a3018"), 3.0)
+	_ci.draw_line(c + Vector2(10, 10), c + Vector2(10, 18), Color("#4a3018"), 3.0)
+	_ci.draw_rect(Rect2(c + Vector2(10, -6), Vector2(8, 10)), Color("#6a4a2a"))
 	# Rider
-	draw_rect(Rect2(c + Vector2(-5, -14), Vector2(10, 14)), Palette.SIDE[0])
-	draw_circle(c + Vector2(0, -18), 5.0, Color("#f0d0a0"))
+	_ci.draw_rect(Rect2(c + Vector2(-5, -14), Vector2(10, 14)), Palette.SIDE[0])
+	_ci.draw_circle(c + Vector2(0, -18), 5.0, Color("#f0d0a0"))
 	_flag(c + Vector2(-8, -30), Palette.SIDE[0])
 
 
@@ -723,6 +752,6 @@ func _draw_path() -> void:
 		var c := tile_center(path[i])
 		if i == path.size() - 1:
 			var days := 0 if today else ceili(float(path_costs[i] - mp) / daily)
-			BoardMarks.token(self, c, 10.0, col, "" if days == 0 else str(days), 13)
+			BoardMarks.token(_ci, c, 10.0, col, "" if days == 0 else str(days), 13)
 		else:
-			BoardMarks.token(self, c, 4.5, col)
+			BoardMarks.token(_ci, c, 4.5, col)

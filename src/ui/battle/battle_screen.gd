@@ -278,7 +278,8 @@ func _play_event(e: Dictionary) -> void:
 			Audio.play("cast_fire" if sp["school"] == "blast" else "cast")
 			var at: Vector2 = BattleField.hex_center(e["target"]) if battle.in_bounds(e["target"]) \
 				else BattleField.hex_center(Vector2i(0 if e["side"] == 0 else Battle.COLS - 1, Battle.ROWS / 2))
-			field.float_text(at + Vector2(0, -40), sp["name"], Palette.SCHOOL.get(sp["school"], Palette.SPELL), _scaled(1.0))
+			if sp["effect"] != "buff":  # a buff names itself on the stack it lands on (the "buff" event)
+				field.float_text(at + Vector2(0, -40), sp["name"], Palette.SCHOOL.get(sp["school"], Palette.SPELL), _scaled(1.0))
 			_refresh_side_panels()
 			if _scaled(0.35) > 0.0:
 				await get_tree().create_timer(_scaled(0.35)).timeout

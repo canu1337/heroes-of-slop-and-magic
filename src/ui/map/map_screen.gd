@@ -24,12 +24,21 @@ const GUIDE_MAP := 5      # data/guide.json section opened from the map ("The ma
 const STEP_TIME := 0.11  # s per tile; the hero toy hops once per tile
 const HOP_PX := 7.0       # hop height
 const SCROLL_SPEED := 900.0
+const SCROLL_EASE := 14.0  # how fast scrolling reaches full speed / stops (1/s)
 const STICK_DEADZONE := 0.5
 
 var run: RunState
 var view: MapView
 var _cam := Vector2.ZERO
-var _area: Control
+var _area: Control  ## the whole screen: the map runs under the panels
+## The part of the screen no panel covers (screen coords): the camera centres and clamps on it.
+var _free := Rect2()
+## Arrow-key / stick scrolling eases in and out (px/s).
+var _scroll_vel := Vector2.ZERO
+## World rect the map last drew (the view grown by REDRAW_MARGIN): moving the camera inside it only
+## moves the map node, without redrawing every tile and toy.
+var _drawn := Rect2()
+const REDRAW_MARGIN := MapView.T * 40  # the maps are small (36 tiles): in practice, all of it at once
 var _res_label: ResourceBar
 var _day_label: Label
 var _time_label: Label
@@ -197,8 +206,12 @@ func _process(delta: float) -> void:
 					_stick_cooldown = 0.13
 			else:
 				_stick_cooldown = 0.0
-		if scroll != Vector2.ZERO:
-			_cam += scroll * SCROLL_SPEED * delta
+		var want := scroll.limit_length(1.0) * SCROLL_SPEED
+		_scroll_vel = _scroll_vel.lerp(want, 1.0 - exp(-delta * SCROLL_EASE))
+		if want == Vector2.ZERO and _scroll_vel.length() < 20.0:
+			_scroll_vel = Vector2.ZERO
+		if _scroll_vel != Vector2.ZERO:
+			_cam += _scroll_vel * delta
 			_apply_camera()
 
 
@@ -210,7 +223,7 @@ func _set_pad_mode(on: bool) -> void:
 	view.show_cursor = on
 	if on and not run.map.in_bounds(view.cursor):
 		view.cursor = run.hero.pos
-	view.queue_redraw()
+	view.redraw_overlay()
 
 
 func _move_cursor(step: Vector2i) -> void:
@@ -223,7 +236,7 @@ func _move_cursor(step: Vector2i) -> void:
 	_hover(n)
 	# Keep the cursor on screen.
 	var c := MapView.tile_center(n)
-	var half := _area.size / 2.0 - Vector2(MapView.T * 2, MapView.T * 2)
+	var half := _free.size / 2.0 - Vector2(MapView.T * 2, MapView.T * 2)
 	_cam.x = clampf(_cam.x, c.x - half.x, c.x + half.x) if half.x > 0 else c.x
 	_cam.y = clampf(_cam.y, c.y - half.y, c.y + half.y) if half.y > 0 else c.y
 	_apply_camera()
@@ -233,10 +246,16 @@ func _tile_at(screen_pos: Vector2) -> Vector2i:
 	return MapView.pixel_to_tile(view.get_global_transform_with_canvas().affine_inverse() * screen_pos)
 
 
+var _hovered := Vector2i(-99, -99)
+
+
 func _hover(p: Vector2i) -> void:
+	if p == _hovered and p == view.cursor:
+		return  # same tile: nothing to redraw (a full map redraw per mouse move made scrolling stutter)
+	_hovered = p
 	view.cursor = p
 	_show_context(p)
-	view.queue_redraw()
+	view.redraw_overlay()
 
 
 func _click_tile(p: Vector2i) -> void:
@@ -262,7 +281,7 @@ func _click_tile(p: Vector2i) -> void:
 	_show_context(p)
 	_hint_label.text = ("Reachable today" if days == 0 else "%d more day%s to get there" % [days, "" if days == 1 else "s"]) \
 		+ ("   ·   A again to go   ·   B cancel" if _pad_mode else "   ·   click again to go")
-	view.queue_redraw()
+	view.redraw_overlay()
 
 
 func _days_needed(costs: Array[int]) -> int:
@@ -276,7 +295,7 @@ func _clear_plan() -> void:
 	_planned_dest = Vector2i(-1, -1)
 	view.path = []
 	view.path_costs = []
-	view.queue_redraw()
+	view.redraw_overlay()
 
 
 # --- Actions ------------------------------------------------------------------------
@@ -285,7 +304,7 @@ func _clear_plan() -> void:
 func _hop_phase(t: float) -> void:
 	view.hero_hop = sin(t * PI) * HOP_PX if t < 1.0 else 0.0
 	view.hero_lean = sin(t * TAU) * 0.08 if t < 1.0 else 0.0
-	view.queue_redraw()
+	view.redraw_overlay()
 
 
 func _go(dest: Vector2i) -> void:
@@ -297,12 +316,14 @@ func _go(dest: Vector2i) -> void:
 	for i in range(_event_idx, run.events.size()):
 		if run.events[i]["type"] == "step":
 			steps.append(run.events[i]["pos"])
+	# The walk already happened in the logic (fog lifted, pickups taken): one map redraw now, then only
+	# the overlay (hero) moves along the steps.
+	view.queue_redraw()
 	for p in steps:
 		var tw := create_tween()
 		Audio.play("hero_step")
 		tw.tween_property(view, "hero_draw_pos", MapView.tile_center(p), STEP_TIME)
 		tw.parallel().tween_method(_hop_phase, 0.0, 1.0, STEP_TIME)
-		tw.tween_callback(view.queue_redraw)
 		await tw.finished
 		_follow_hero(p)
 	_hop_phase(1.0)
@@ -772,7 +793,7 @@ func _refresh() -> void:
 			carts.append(MapView.tile_center(tile))
 	if carts != view.caravan_pos:
 		view.caravan_pos = carts
-		view.queue_redraw()
+		view.redraw_overlay()
 	if run.map.in_bounds(view.cursor):
 		_show_context(view.cursor)
 	view.queue_redraw()
@@ -810,7 +831,7 @@ func _center_on(p: Vector2i) -> void:
 
 func _follow_hero(p: Vector2i) -> void:
 	var c := MapView.tile_center(p)
-	var half := _area.size / 2.0 - Vector2(MapView.T * 3, MapView.T * 3)
+	var half := _free.size / 2.0 - Vector2(MapView.T * 3, MapView.T * 3)
 	if absf(c.x - _cam.x) > half.x or absf(c.y - _cam.y) > half.y:
 		_cam = _cam.lerp(c, 0.5)
 		_apply_camera()
@@ -820,16 +841,19 @@ func _apply_camera() -> void:
 	if run == null or _area == null:
 		return
 	var world := Vector2(run.map.width, run.map.height) * MapView.T
-	var half := _area.size / 2.0
+	var half := _free.size / 2.0
 	_cam.x = clampf(_cam.x, half.x, maxf(half.x, world.x - half.x))
 	_cam.y = clampf(_cam.y, half.y, maxf(half.y, world.y - half.y))
-	view.position = (half - _cam).round()
-	view.visible_rect = Rect2(_cam - half, _area.size)
+	view.position = (_free.get_center() - _area.position - _cam).round()
 	_floor.origin = _area.position + view.position  # one floor: under the map and around the cards
 	if _minimap != null:
-		_minimap.view_tiles = Rect2((_cam - half) / MapView.T, _area.size / MapView.T)
+		_minimap.view_tiles = Rect2((_cam - half) / MapView.T, _free.size / MapView.T)
 		_minimap.queue_redraw()
-	view.queue_redraw()
+	var seen := Rect2(-view.position, _area.size)  # the whole screen, panels included
+	if not _drawn.encloses(seen):
+		_drawn = seen.grow(REDRAW_MARGIN)
+		view.visible_rect = _drawn
+		view.queue_redraw()
 
 
 # --- UI construction -------------------------------------------------------------------
@@ -1018,8 +1042,10 @@ func _layout() -> void:
 	var bottom: Control = get_node("Bottom")
 	bottom.position = Vector2(PAD_X, h - BOTTOM_H)
 	bottom.size = Vector2(map_w, BOTTOM_H - PAD_Y)
-	_area.position = Vector2(PAD_X, TOP_H + PAD_Y)
-	_area.size = Vector2(map_w, h - TOP_H - BOTTOM_H - 2 * PAD_Y)
-	_toasts.position = _area.position + Vector2(_area.size.x - 320, 10)
+	_free = Rect2(Vector2(PAD_X, TOP_H + PAD_Y), Vector2(map_w, h - TOP_H - BOTTOM_H - 2 * PAD_Y))
+	_area.position = Vector2.ZERO
+	_area.size = Vector2(w, h)
+	_drawn = Rect2()  # new size: draw again
+	_toasts.position = _free.position + Vector2(_free.size.x - 320, 10)
 	_toasts.size = Vector2(310, 0)
 	_apply_camera()

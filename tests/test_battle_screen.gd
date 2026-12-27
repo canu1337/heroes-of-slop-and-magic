@@ -362,3 +362,14 @@ func test_end_screen_lists_losses_one_unit_per_row() -> void:
 	check_eq((row.get_child(1) as Label).text, "-3")
 	check_eq((cols[0].get_child(1) as Label).text, "nothing")
 	scr.free()
+
+
+func test_a_buff_names_itself_once() -> void:
+	var scr := _magic_screen()
+	scr.speed_idx = 0  # normal playback: floating texts are shown
+	var me := scr.battle.current
+	scr._play_event({"type": "cast", "side": 0, "spell": "bless", "target": me.pos, "mana": 10})
+	scr._play_event({"type": "buff", "stack": me.id, "spell": "bless", "rounds": 2})
+	var named := scr.field.find_children("*", "Label", true, false).filter(func(l): return l.text == "Bless")
+	check_eq(named.size(), 1, "one \"Bless\" over the stack, not a second one from the cast")
+	scr.free()
