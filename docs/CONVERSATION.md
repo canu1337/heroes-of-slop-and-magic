@@ -3586,3 +3586,212 @@ The ink-edged gold ring and glow now stand out under the acting unit. Committing
 The end screen now lists losses as a column per side, one unit per row. I'm running the tests and taking a screenshot to check it.
 
 That reads well. Full suite, commit, and the transcript refresh:
+
+I've done everything on your list except the town building sprites. All 197 tests pass and everything is committed, including the refreshed `docs/CONVERSATION.md`.
+
+**This round**
+- **Battle AI:** your journal showed the problem. On rounds 1–3 the enemy hung back out of your reach. While waiting it headed for your single nearest unit, which could pull it sideways or away: in your wyrm fight both stacks went to the bottom corner while your army was at the top. Now:
+  - it holds back on round 1 only, half as much on round 2, then charges;
+  - it never holds back when its army is worth 1.3 times yours;
+  - while holding, it closes in on your army as a whole.
+- **Difficulty:** the enemy fights better now, so runs get harder. The bot's win rate dropped from 22% to 13% over 120 runs each. If that's too much, I can weaken guard armies or tune the heat levels. That's your call.
+- **Enemy range on hover:** hovering another stack tints the hexes it can walk to, plus the ring of hexes it could strike from there. Enemies show red, yours blue. A shooter's card says "shoots anywhere (8/12)".
+- **Quick casts:** under the Spells button on your hero card, there are buttons for the 3 spells you cast last (the first 3 in your book before any cast). They show the school icon, name and mana cost, and grey out when you can't cast. Spell costs everywhere now include discounts.
+- **Themed cursor:** a cream toy arrow with an ink outline. Screenshots don't capture the mouse pointer, so you'll see it next time you launch the game.
+- **Town screen:** resources now update right after each trade or recruit.
+- **Current unit:** the ring under it is wider and pulsing gold with a dark edge, plus a soft glow on the floor.
+- **Battle end screen:** each side gets its own column of losses, one row per unit: figure, -N, name.
+- **Runs archive:** test runs were saving their finished games into your runs folder (`user://runs`), so it was full of fake runs. Only your real save archives there now. I deleted the 20 files already there. They were all made by test runs, with no real runs of yours among them. Your fights were in your in-progress save (`run.save`), which I copied and replayed without touching it.
+
+**Earlier in the session**
+- No more thin lines over map sprites at large window sizes.
+- The spellbook shows spell costs with the mana icon.
+- The top bar shows each resource's daily income as +N under the amount; hover it to see where the income comes from.
+- The hero hops and leans along each map tile as it walks.
+- New felt road, sewn onto the mat.
+- The Guide: open it with F1, from the map's pause menu, or from the War Council.
+- v0.2.0 release, and the conversation transcript.
+- Firefox for the web test now runs off-screen. It still stops responding about once in 10–25 runs, cause unknown; the release script retries once.
+
+**Still blocked:** sprites for the five town buildings. The art service rejects the API key (error 401). Put a valid key in `$MODEL_API_KEY` or `~/.config/heroes-of-slop/model_api_key` and I'll generate them and add them to the town cards.
+
+### 🧑 User
+<sub>2026-12-27 18:54 UTC</sub>
+
+I've put another api key, I'm not sure why the previous one didn't work anymore
+
+### 🤖 Claude
+
+$3.57 of the $5 budget is spent, and these cost $0.01 each. I'll test the key with one image first:
+
+Still a 401. If an old key is still in your environment, it takes priority over the file. I'll check which key sources are set, without printing any of them:
+
+The new key is in the file, but my shell still has an older `$META_API_KEY`, and the script checks the environment first. I'll try once with the file key:
+
+The new key works. Generating the rest (14 more images, $0.14):
+
+These all look good. Picking one each and cutting them out:
+
+Adding a test that every building card has a picture, then a screenshot:
+
+Every building card has a picture now. One small fix to the art tool: a 401 will now say which key source it used, so a stale shell variable is easy to spot. Then commit:
+
+The town screen's five non-dwelling buildings now have toy pictures: Town Hall, City Hall, Well, Citadel and Marketplace. Locked buildings show theirs faded, like the creature pictures on the dwelling cards. A new test checks that every building card has a picture, all 198 tests pass, and it's committed.
+
+**Why the key seemed broken:** your new key in `~/.config/heroes-of-slop/model_api_key` works. But your shell still has an older key in the `META_API_KEY` environment variable, and the art script checks the environment before the file. So it kept sending the old, rejected key. I didn't print either key; I only checked that they differ. Then I ran the script without the variable, so it used the file.
+
+To fix it on your side, either remove `META_API_KEY` from your fish config or set it to the new key. Until then, every new shell will hit the same error. The script now also says where the key came from whenever it's rejected.
+
+**Cost:** 15 images for $0.15, so $3.72 of the $5 art budget is spent. I picked one of three images per building. The other candidates are in `art/raw/` if you'd rather swap any.
+
+### 🧑 User
+<sub>2026-12-27 18:59 UTC</sub>
+
+done, i've removed the invalid key
+Did you generate a sprite by building+civilization ?
+
+### 🤖 Claude
+
+No, I made one sprite per building, shared by both factions. They came out Bastion-flavoured: blue lion banners on the Town Hall, City Hall and Citadel, plus timber and red tiles. So a Mire town currently shows those same Bastion-looking buildings. The building names are the same for both factions, so the text doesn't give it away either; only the pictures look wrong.
+
+The art pipeline already has the Mire palette used for its creatures (mossy greens, muddy browns, sickly yellows, bone accents). I'd make a Mire set with swampier prompts, for example:
+- a stilt hut for the Town Hall
+- a mud-and-bone longhouse for the City Hall
+- a bog well
+- a root-and-stone citadel
+- a swamp trader's stall
+
+The town screen would pick `bld_<id>_mire.png` for Mire towns and fall back to the shared picture if one is missing. That's 15 more images (3 candidates each) for $0.15, bringing the art budget to $3.87 of $5.
+
+Should I generate the five Mire building sprites for $0.15 and wire them into the town screen?
+
+### 🧑 User
+<sub>2026-12-27 19:01 UTC</sub>
+
+yes go with the mire set
+
+### 🤖 Claude
+
+My shell started before you removed the old key, so it still has it. Running without that variable:
+
+Good set. The Town Hall and City Hall look alike, but the City Hall's bone totems mark it as the upgrade. Picking and wiring in:
+
+Mire towns now show their own building pictures:
+- **Town Hall:** a mud-and-reed hut on stilts with a green banner
+- **City Hall:** a bigger longhouse with bone totems and lanterns
+- **Well:** mossy rocks and roots around green water
+- **Citadel:** a black stone keep grown through with roots
+- **Marketplace:** a patched-hide stall with potions, mushrooms and dried fish
+
+Bastion towns keep the first set. If a faction has no picture for a building, the town screen falls back to the Bastion one. I checked a Mire town in a screenshot, all 199 tests pass, and it's committed.
+
+**Cost:** 15 images for $0.15, so $3.87 of the $5 art budget is spent. Town Hall and City Hall came out fairly alike (both thatched huts). The City Hall's bone totems and lanterns mark it as the upgrade, but I can reroll it if you'd like a bigger difference. The other candidates are in `art/raw/`.
+
+The old key was still set in my shell, because the shell started before you removed it, so I ran these without it. New shells you open will use the key file.
+
+### 🧑 User
+<sub>2026-12-27 19:05 UTC</sub>
+
+okay Then we have issues with gameplay:
+1 in the last week, ressources means mostly nothing, if you hired everything possible at -7 days, you can't do anything more in town
+2 maybe it's because the game is hard right now, but I had to fall back and wait for the end of the week. And having to back to town to get new units wasn't really fun in homm anyway, but it was solved by having ferry heroes bringing the new unit to the main heroes
+How should we fix these ?
+
+### 🤖 Claude
+
+Both problems come from the same rule: weekly growth is the only way to turn gold into army, and only at your town.
+
+**1. Gold has nothing to buy in the last week**
+
+The last growth comes on day 15. Once you've hired it and the buildings are done, gold has nowhere to go. Ways to fix it:
+
+- **Mercenaries, my pick:** a "Hire extra" option in the Recruit tab. Past the weekly pool you can still buy creatures, but each extra one costs more: +50%, then +100%, and so on, with a cap per week. Gold then always buys strength, just less efficiently. It's the most direct fix.
+- **Town shops:** a Blacksmith that sells a few artifacts each week, or a Mage Guild that sells spells, or training (gold for +1 attack or defense). These add variety, but each needs content and UI work.
+- **Leftover gold becomes Renown at the end of a run** (e.g. 1 Renown per 500 gold). Saving up gets a little value, but that does nothing for the last-week fight. Worth adding on top of another fix.
+
+**2. Walking back to town every week**
+
+A second hero to ferry units means more clicks and more turns to manage, and this is a short roguelite run. Lighter options:
+
+- **Caravan, my pick:** a new town building. Once built, you can recruit from anywhere. The units travel by road and join your hero after a few days, depending on distance. A little cart on the map follows the hero, and it costs a fee (say +10% gold). You get what HoMM ferry heroes gave you, without managing a second hero. The fee also gives gold a use (problem 1).
+- **Remote recruiting with instant delivery** at a steep premium (+30%). It's simpler to build, but it removes any reason to plan the route.
+- **A Recall spell or town portal:** the hero jumps to town and walks back. It cuts the trip in half but doesn't remove it.
+
+**Difficulty:** some of what you felt is probably the AI fix from earlier. It dropped the bot's win rate from 22% to 13%. Whatever we pick, I'll rebalance with the bot afterwards. If the game still feels too hard after that, I can also lower the strength of the map's guard monsters.
+
+Should I build Mercenaries (extra recruits at a rising price) and the Caravan building (recruit from anywhere, units delivered over a few days for a fee), then rebalance with the bot?
+
+### 🧑 User
+<sub>2026-12-27 19:08 UTC</sub>
+
+do the town shop (don't forget sprites) + leftover into renown, then caravan, then rebalance
+
+### 🤖 Claude
+
+I'll start by reading how artifacts, spells, buildings and the town tabs work today.
+
+Data first:
+
+Now the run logic:
+
+Replays call the journal ops generically, so the new actions replay as they are. Logic tests:
+
+The missing pictures are expected; those sprites come next. Updating the Renown test for the treasury part:
+
+Logic is in. Now the sprites: Blacksmith and Mage Guild, one per faction (12 images, $0.12):
+
+The old key is still in my shell's environment (it predates your change), so I'll run without it again:
+
+Sprites done. Now the town screen: building grid layout for 12 cards, and a Shop tab. Reading the dialog:
+
+Icons exist for artifacts, schools and every stat. Writing the Shop page:
+
+Wiring the Shop tab into the town screen. With 12 buildings, the grid goes to 6 columns:
+
+The grid fills in data order, so I'll put the Marketplace after the five dwellings. That gives a dwellings-plus-trade row and a row of economy, growth and shops:
+
+The new class needs an import pass to register:
+
+The grid fits. Now a look at the Shop tab with both shops built:
+
+Shop tab works. A UI test, then the full suite:
+
+All 204 pass. Adding the shops and the treasury to the Guide:
+
+The Guide's JSON got reformatted. I'll redo it as a minimal text edit so the diff stays small:
+
+Committing the shops and treasury, with a note in the design doc:
+
+Shops and treasury are committed. Now the Caravan. First, the recruit dialog and the map's pathfinding:
+
+Now the caravan logic:
+
+Delivery should handle a caravan whose first unit takes the army's last free slot, so I'll deliver unit by unit:
+
+Caravan logic passes its tests; the missing picture comes next. Two sprites, a toy covered wagon per faction (6 images, $0.06). The same toy will also mark the caravan on the map:
+
+Adding map messages for the caravan events, and fixing the spell message for Mage Guild purchases:
+
+Now the cart on the map. How MapView draws a toy at a tile:
+
+The caravan had already arrived (a one-day trip). Sending it farther and shooting on the day it leaves:
+
+All 208 pass. There's a new "ObjectDB instances leaked" warning, so I'll check where it comes from:
+
+Bot result with shops and caravan: 16/120 (13%), the same as before. Its Renown went up, though (398 vs 286). Before rebalancing, I'll see where it loses:
+
+Almost every loss is the final fight with the Warlord, on day 22 when he marches. The smarter AI makes his army hit harder. The knob is his army size (`warlord_strength`, now 0.9). Sweeping it:
+
+0.8 brings it back to 23%, where the game was before the AI fix (22%). Checking Mire at 0.8 too:
+
+Mire wins 58% at 0.8, far above Bastion. I'll check whether that gap already existed at 0.9:
+
+Tier 1 is way off: levies beat bog imps 96% of the time at equal gold, where the design doc says 50%. I'll check whether my AI change did that:
+
+Yes: the old AI gives 53%, the new one 96%. Looking at the two units:
+
+The imps are faster (6 vs 4). With the new AI they should strike first and win more, not less. I'll trace one fight:
+
+Tier 1 is back to 53%, and the other tiers are unchanged. Updating the caution test, then the bot at both Warlord strengths for both factions:
+
+These numbers exactly match the earlier ones, which is suspicious. Checking that the bot really runs the current code:
