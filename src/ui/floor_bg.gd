@@ -5,6 +5,12 @@ extends Control
 ## through unexplored tiles and the floor around the UI cards are one floor that scrolls with the map.
 
 var texture: Texture2D
+## Scale of the planks (the map screen's zoom), so the floor zooms with the map.
+var zoom := 1.0:
+	set(v):
+		if v != zoom:
+			zoom = v
+			queue_redraw()
 var origin := Vector2.ZERO:
 	set(v):
 		if v != origin:
@@ -23,5 +29,8 @@ func _draw() -> void:
 	if texture == null:
 		return
 	var ts := texture.get_size()
-	var phase := Vector2(fposmod(origin.x, ts.x), fposmod(origin.y, ts.y))
-	draw_texture_rect(texture, Rect2(phase - ts, size + ts * 2.0), true)
+	var tz := ts * zoom
+	var phase := Vector2(fposmod(origin.x, tz.x), fposmod(origin.y, tz.y))
+	draw_set_transform(phase - tz, 0.0, Vector2(zoom, zoom))
+	draw_texture_rect(texture, Rect2(Vector2.ZERO, size / zoom + ts * 2.0), true)
+	draw_set_transform(Vector2.ZERO)

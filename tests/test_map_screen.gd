@@ -469,6 +469,21 @@ func test_recruit_tab_sends_by_caravan_when_the_hero_is_away() -> void:
 	check_eq(run.caravans().size(), 1, "a caravan leaves")
 	scr._refresh()
 	check_eq(scr.view.caravan_pos.size(), 1, "and shows on the map")
+	var archer := ""
+	for u in run.recruit_pool(t.id):
+		if u != "levy" and run.max_recruitable(t.id, u) > 0:
+			archer = u
+			break
+	check(archer != "", "a second unit to buy")
+	scr._process_events()
+	var toasts := scr._toasts.get_children().filter(func(c): return not c.is_queued_for_deletion()).size()
+	rec._amounts[archer] = 1
+	rec._buy(archer)
+	scr._process_events()
+	check_eq(scr._toasts.get_children().filter(func(c): return not c.is_queued_for_deletion()).size(), toasts,
+		"the second unit updates the caravan's message instead of adding one")
+	check(scr._toasts.last().contains("3 Levies") and scr._toasts.last().contains(UnitDB.get_type(archer).name),
+		"one message lists both: " + scr._toasts.last())
 	scr.free()
 
 
@@ -541,3 +556,31 @@ func test_building_keeps_the_town_window_size() -> void:
 		await tree.process_frame
 	check_eq(box.size, before, "buying a building doesn't grow the window")
 	scr.free()
+
+
+func test_wheel_zooms_around_the_mouse() -> void:
+	var old := Settings.current
+	Settings.current = Settings.new()  # path "": never written
+	var scr := _screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var at := scr._free.get_center() + Vector2(60, 40)
+	var world_before: Vector2 = scr.view.get_global_transform_with_canvas().affine_inverse() * at
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_WHEEL_UP
+	ev.pressed = true
+	ev.position = at
+	scr._unhandled_input(ev)
+	for i in 120:
+		await tree.process_frame
+		if scr.zoom == scr._zoom_target:
+			break
+	check(scr.zoom > 1.1, "zoomed in: %.2f" % scr.zoom)
+	var world_after: Vector2 = scr.view.get_global_transform_with_canvas().affine_inverse() * at
+	check(world_after.distance_to(world_before) < 3.0, "the point under the mouse stays put (%s -> %s)" % [world_before, world_after])
+	check_eq(Settings.current.map_zoom, scr.zoom, "remembered")
+	for i in 20:
+		scr.zoom_by(1.0 / MapScreen.ZOOM_STEP, at)
+	check_eq(scr._zoom_target, MapScreen.ZOOM_MIN, "zoom out stops at the minimum")
+	scr.free()
+	Settings.current = old

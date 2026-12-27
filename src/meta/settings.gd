@@ -13,6 +13,7 @@ var music := 0.7        ## 0..1
 var sfx := 0.8          ## 0..1
 var fullscreen := false
 var battle_speed := 0   ## index into BattleScreen.SPEEDS
+var map_zoom := 1.0     ## adventure map zoom (MapScreen.ZOOM_MIN..ZOOM_MAX)
 var recent_spells: Array = []  ## spell ids the player cast last (newest first): battle hero card quick casts
 
 const RECENT_SPELLS := 3
@@ -33,6 +34,7 @@ static func load_from(p_path: String) -> Settings:
 	s.sfx = clampf(float(d.get("sfx", s.sfx)), 0.0, 1.0)
 	s.fullscreen = bool(d.get("fullscreen", s.fullscreen))
 	s.battle_speed = clampi(int(d.get("battle_speed", s.battle_speed)), 0, 3)
+	s.map_zoom = clampf(float(d.get("map_zoom", s.map_zoom)), 0.5, 1.6)
 	var rec = d.get("recent_spells", [])
 	if rec is Array:
 		for id in rec:
@@ -61,7 +63,7 @@ func quick_spells(known: Array) -> Array:
 
 func to_dict() -> Dictionary:
 	return {"music": music, "sfx": sfx, "fullscreen": fullscreen, "battle_speed": battle_speed,
-		"recent_spells": recent_spells}
+		"recent_spells": recent_spells, "map_zoom": map_zoom}
 
 
 func save() -> bool:

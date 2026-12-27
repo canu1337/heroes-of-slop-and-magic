@@ -6,7 +6,7 @@ extends Control
 ## Mouse: click a tile to preview the path, click it again to go. Right-drag scrolls.
 ## Gamepad: left stick / d-pad moves a tile cursor, A previews/goes, B clears the path,
 ## right stick scrolls, Y ends the day, X opens the town (when next to it), Select centres.
-## Keyboard: arrows / WASD scroll, E end day, T town, C centre, Space go.
+## Keyboard: arrows / WASD scroll, + / - zoom (or the mouse wheel), E end day, T town, C centre, Space go.
 
 signal battle_requested(request: Dictionary)
 signal run_closed  ## the player dismissed the run-over screen
@@ -25,6 +25,10 @@ const STEP_TIME := 0.11  # s per tile; the hero toy hops once per tile
 const HOP_PX := 7.0       # hop height
 const SCROLL_SPEED := 900.0
 const SCROLL_EASE := 14.0  # how fast scrolling reaches full speed / stops (1/s)
+const ZOOM_MIN := 0.5
+const ZOOM_MAX := 1.6
+const ZOOM_STEP := 1.15    # per wheel notch / +- key
+const ZOOM_EASE := 16.0    # how fast the zoom reaches its target (1/s)
 const STICK_DEADZONE := 0.5
 
 var run: RunState
@@ -38,6 +42,12 @@ var _scroll_vel := Vector2.ZERO
 ## World rect the map last drew (the view grown by REDRAW_MARGIN): moving the camera inside it only
 ## moves the map node, without redrawing every tile and toy.
 var _drawn := Rect2()
+## Map zoom (view scale): eased toward _zoom_target, keeping the world point under _zoom_anchor (screen)
+## in place. The map redraws (crisp toys at the new scale) once it settles.
+var zoom := 1.0
+var _zoom_target := 1.0
+var _zoom_anchor := Vector2.ZERO
+var _zoom_world := Vector2.ZERO
 const REDRAW_MARGIN := MapView.T * 40  # the maps are small (36 tiles): in practice, all of it at once
 var _res_label: ResourceBar
 var _day_label: Label
@@ -61,6 +71,8 @@ var _pad_mode := false
 var _stick_cooldown := 0.0
 var _dragging := false
 var _planned_dest := Vector2i(-1, -1)
+var _last_say_key := ""   # key of the newest message (see _say)
+var _sent_units := {}      # unit -> count in the caravan the newest message is about
 var _messages: Array[String] = []
 var _args: Dictionary = {}
 
@@ -88,6 +100,9 @@ func start(p_run: RunState, resumed := false) -> void:
 		_say("Run resumed: week %d, day %d. %d days remain." % [run.week(), run.day_of_week(), maxi(0, run.days_left())])
 	else:
 		_say("Week 1, day 1. The Warlord waits to the north-east; %d days remain. Take the relic near him, or he will." % run.days_left())
+	zoom = clampf(Settings.current.map_zoom, ZOOM_MIN, ZOOM_MAX)
+	_zoom_target = zoom
+	_drawn = Rect2()
 	_center_on(run.hero.pos)
 	_refresh()
 	if not run.pending.is_empty():
@@ -116,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		if _dragging:
-			_cam -= event.relative
+			_cam -= event.relative / zoom
 			_apply_camera()
 		elif not _pad_mode or event.relative.length() > 2.0:
 			_pad_mode = false
@@ -125,6 +140,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
 			_dragging = event.pressed
+		elif event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+			zoom_by(ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP, event.position)
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_pad_mode = false
 			view.show_cursor = false
@@ -134,6 +151,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventJoypadButton or absf(event.axis_value) > STICK_DEADZONE:
 			_set_pad_mode(true)
 
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]:
+		var zin: bool = event.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]
+		zoom_by(ZOOM_STEP if zin else 1.0 / ZOOM_STEP, _free.get_center())
 	if event.is_action_pressed("map_menu"):
 		get_viewport().set_input_as_handled()
 		_open_menu()
@@ -211,8 +232,48 @@ func _process(delta: float) -> void:
 		if want == Vector2.ZERO and _scroll_vel.length() < 20.0:
 			_scroll_vel = Vector2.ZERO
 		if _scroll_vel != Vector2.ZERO:
-			_cam += _scroll_vel * delta
+			_cam += _scroll_vel * delta / zoom
 			_apply_camera()
+	if zoom != _zoom_target:
+		zoom = lerpf(zoom, _zoom_target, 1.0 - exp(-delta * ZOOM_EASE))
+		if absf(zoom - _zoom_target) < 0.002:
+			zoom = _zoom_target
+		_keep_zoom_anchor()
+		if zoom == _zoom_target:
+			_zoom_settled()
+
+
+## Zooms by `factor` around `screen_pos` (the mouse; the free area's centre for keys), eased.
+func zoom_by(factor: float, screen_pos: Vector2) -> void:
+	var target := clampf(_zoom_target * factor, ZOOM_MIN, ZOOM_MAX)
+	if is_equal_approx(target, _zoom_target):
+		return
+	_zoom_target = target
+	_zoom_anchor = screen_pos
+	_zoom_world = view.get_global_transform_with_canvas().affine_inverse() * screen_pos
+
+
+## Instant zoom (no easing), e.g. restoring the saved one.
+func set_zoom(z: float) -> void:
+	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
+	_zoom_target = zoom
+	_apply_camera()
+	_zoom_settled()
+
+
+func _keep_zoom_anchor() -> void:
+	# view.position = free centre - cam * zoom, and the anchor's world point must stay under the anchor.
+	_cam = (_free.get_center() - _area.global_position - (_zoom_anchor - _area.global_position)) / zoom + _zoom_world
+	_apply_camera()
+
+
+func _zoom_settled() -> void:
+	_drawn = Rect2()  # redraw at the new scale: toys pick their pixel size from it
+	_apply_camera()
+	view.redraw_overlay()
+	if not is_equal_approx(Settings.current.map_zoom, zoom):
+		Settings.current.map_zoom = zoom
+		Settings.current.save()
 
 
 func _set_pad_mode(on: bool) -> void:
@@ -236,7 +297,7 @@ func _move_cursor(step: Vector2i) -> void:
 	_hover(n)
 	# Keep the cursor on screen.
 	var c := MapView.tile_center(n)
-	var half := _free.size / 2.0 - Vector2(MapView.T * 2, MapView.T * 2)
+	var half := _free.size / 2.0 / zoom - Vector2(MapView.T * 2, MapView.T * 2)
 	_cam.x = clampf(_cam.x, c.x - half.x, c.x + half.x) if half.x > 0 else c.x
 	_cam.y = clampf(_cam.y, c.y - half.y, c.y + half.y) if half.y > 0 else c.y
 	_apply_camera()
@@ -501,8 +562,7 @@ func _process_events() -> void:
 				else:
 					_say("The Mage Tower has nothing new to teach, but your mana is restored.")
 			"caravan_sent":
-				_say("A caravan leaves town with %d %s: it reaches your hero on day %d." % [e["count"],
-					UiKit.plural(UnitDB.get_type(e["unit"]).name) if int(e["count"]) > 1 else UnitDB.get_type(e["unit"]).name, e["arrive"]])
+				_caravan_sent(e)
 			"caravan_arrived":
 				_say("The caravan arrives: %s join your army." % units_text(e["units"]))
 			"caravan_waiting":
@@ -698,10 +758,23 @@ func _show_run_over() -> void:
 	d.chosen.connect(func(_i): run_closed.emit())
 
 
-func _say(msg: String) -> void:
-	_messages.append(msg)
+func _say(msg: String, key := "") -> void:
+	if key != "" and key == _last_say_key and not _messages.is_empty():
+		_messages[-1] = msg
+	else:
+		_messages.append(msg)
+	_last_say_key = key
 	if _toasts != null:
-		_toasts.add(msg)
+		_toasts.add(msg, key)
+
+
+## Units bought into one caravan (same day, same arrival) share one message, updated per purchase.
+func _caravan_sent(e: Dictionary) -> void:
+	var key := "caravan:%d:%d" % [run.day, int(e["arrive"])]
+	if key != _last_say_key:
+		_sent_units = {}
+	_sent_units[e["unit"]] = int(_sent_units.get(e["unit"], 0)) + int(e["count"])
+	_say("A caravan leaves town with %s: it reaches your hero on day %d." % [units_text(_sent_units), e["arrive"]], key)
 
 
 ## The context card under the map: what is at `p`, and what pressing / clicking does.
@@ -842,7 +915,7 @@ func _center_on(p: Vector2i) -> void:
 
 func _follow_hero(p: Vector2i) -> void:
 	var c := MapView.tile_center(p)
-	var half := _free.size / 2.0 - Vector2(MapView.T * 3, MapView.T * 3)
+	var half := _free.size / 2.0 / zoom - Vector2(MapView.T * 3, MapView.T * 3)
 	if absf(c.x - _cam.x) > half.x or absf(c.y - _cam.y) > half.y:
 		_cam = _cam.lerp(c, 0.5)
 		_apply_camera()
@@ -852,15 +925,18 @@ func _apply_camera() -> void:
 	if run == null or _area == null:
 		return
 	var world := Vector2(run.map.width, run.map.height) * MapView.T
-	var half := _free.size / 2.0
-	_cam.x = clampf(_cam.x, half.x, maxf(half.x, world.x - half.x))
-	_cam.y = clampf(_cam.y, half.y, maxf(half.y, world.y - half.y))
-	view.position = (_free.get_center() - _area.position - _cam).round()
+	var half := _free.size / 2.0 / zoom
+	# A map smaller than the view (zoomed out) sits in its middle.
+	_cam.x = world.x / 2.0 if world.x < 2.0 * half.x else clampf(_cam.x, half.x, world.x - half.x)
+	_cam.y = world.y / 2.0 if world.y < 2.0 * half.y else clampf(_cam.y, half.y, world.y - half.y)
+	view.scale = Vector2(zoom, zoom)
+	view.position = (_free.get_center() - _area.position - _cam * zoom).round()
 	_floor.origin = _area.position + view.position  # one floor: under the map and around the cards
+	_floor.zoom = zoom
 	if _minimap != null:
-		_minimap.view_tiles = Rect2((_cam - half) / MapView.T, _free.size / MapView.T)
+		_minimap.view_tiles = Rect2((_cam - half) / MapView.T, _free.size / zoom / MapView.T)
 		_minimap.queue_redraw()
-	var seen := Rect2(-view.position, _area.size)  # the whole screen, panels included
+	var seen := Rect2(-view.position / zoom, _area.size / zoom)  # the whole screen, panels included
 	if not _drawn.encloses(seen):
 		_drawn = seen.grow(REDRAW_MARGIN)
 		view.visible_rect = _drawn
