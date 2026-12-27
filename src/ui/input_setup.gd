@@ -38,6 +38,35 @@ static func ensure() -> void:
 	_add("ui_cancel", [], [JOY_BUTTON_B])
 
 
+## Repeated clicks: a second press of the same mouse button at the same spot within REPEAT_MS is
+## dropped (and its release), so one click can't buy twice or end two days. Faster than any
+## deliberate double click; it catches switch bounce and doubled events from the system.
+const REPEAT_MS := 70
+static var _last_press := {}   # button index -> [msec, position]
+static var _drop_release := {} # button index -> true
+
+
+## True if `event` is such a repeat (the caller drops it). `now` in msec (tests pass their own).
+static func repeated_click(event: InputEvent, now := -1) -> bool:
+	if not (event is InputEventMouseButton):
+		return false
+	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN \
+			or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+		return false
+	if now < 0:
+		now = Time.get_ticks_msec()
+	if not mb.pressed:
+		return _drop_release.erase(mb.button_index)
+	var last: Array = _last_press.get(mb.button_index, [-100000, Vector2.ZERO])
+	_last_press[mb.button_index] = [now, mb.position]
+	if now - int(last[0]) < REPEAT_MS and mb.position.distance_to(last[1]) < 8.0:
+		_drop_release[mb.button_index] = true
+		print("input: dropped a repeated click (%d ms after the last one)" % (now - int(last[0])))
+		return true
+	return false
+
+
 ## Analog triggers as buttons. Not in the InputMap: every motion event past the dead zone counts
 ## as a new "press" there, so a half-held trigger toggled things on and off. Feed every
 ## InputEventJoypadMotion here; it returns true once per pull (press at 0.6, release below 0.3).

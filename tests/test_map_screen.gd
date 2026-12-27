@@ -649,3 +649,33 @@ func test_triggers_zoom_and_scrolling_works_while_zooming() -> void:
 	check(scr._zoom_target < before, "LT zooms out")
 	scr.free()
 	Settings.current = old
+
+
+func test_repeated_clicks_are_dropped() -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = Vector2(300, 200)
+	ev.pressed = true
+	var up := ev.duplicate()
+	up.pressed = false
+	check(not InputSetup.repeated_click(ev, 10000), "a click")
+	check(not InputSetup.repeated_click(up, 10010), "its release")
+	check(InputSetup.repeated_click(ev, 10030), "the same click 30 ms later: dropped")
+	check(InputSetup.repeated_click(up, 10040), "and its release")
+	check(not InputSetup.repeated_click(ev, 10200), "a real double click (170 ms) goes through")
+	check(not InputSetup.repeated_click(up, 10210))
+	var far := ev.duplicate()
+	far.position = Vector2(500, 200)
+	check(not InputSetup.repeated_click(far, 10230), "a quick click elsewhere goes through")
+
+
+func test_end_day_twice_at_once_ends_one_day() -> void:
+	var scr := _screen()
+	var day := scr.run.day
+	scr._end_day()
+	scr._end_day()
+	check_eq(scr.run.day, day + 1, "one day")
+	scr._last_end_day -= MapScreen.END_DAY_GAP_MS
+	scr._end_day()
+	check_eq(scr.run.day, day + 2, "later: the next one")
+	scr.free()

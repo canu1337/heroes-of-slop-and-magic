@@ -74,6 +74,8 @@ var _pad_mode := false
 var _stick_cooldown := 0.0
 var _dragging := false
 var _planned_dest := Vector2i(-1, -1)
+const END_DAY_GAP_MS := 500
+var _last_end_day := -100000
 var _last_say_key := ""   # key of the newest message (see _say)
 var _sent_units := {}      # unit -> count in the caravan the newest message is about
 var _messages: Array[String] = []
@@ -477,6 +479,11 @@ func _go(dest: Vector2i) -> void:
 func _end_day() -> void:
 	if not _can_input() or not run.can_act():
 		return
+	# Half a second between two end days: a doubled click / key press ended two days at once.
+	var now := Time.get_ticks_msec()
+	if now - _last_end_day < END_DAY_GAP_MS:
+		return
+	_last_end_day = now
 	run.end_day()
 	if _planned_dest.x >= 0:
 		var res := run.path_to(_planned_dest)

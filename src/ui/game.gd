@@ -32,6 +32,11 @@ var _saved_events := -1
 var _save_timer := 0.0
 
 
+func _input(event: InputEvent) -> void:
+	if InputSetup.repeated_click(event):
+		get_viewport().set_input_as_handled()  # before the GUI sees it
+
+
 func _ready() -> void:
 	set_low_cpu(true)
 	InputSetup.ensure()
