@@ -1,7 +1,10 @@
 {
   "artifact": {
     "note": "should be a tada sound",
-    "verdict": "wrong"
+    "picks": [
+      "jingles/x/OGG/jingles_PIZZA/jingles_PIZZA03.ogg"
+    ],
+    "verdict": "ok"
   },
   "back_off": {
     "note": "",
@@ -9,7 +12,10 @@
   },
   "buff": {
     "note": "should be a generic magic psiou sound",
-    "verdict": "wrong"
+    "picks": [
+      "magic/magical_6_0.ogg"
+    ],
+    "verdict": "ok"
   },
   "buy": {
     "verdict": "ok"
@@ -30,11 +36,60 @@
   },
   "death": {
     "note": "should maybe different by factions ? or type of creatures ? like human a fire elemental don't sound the same",
-    "verdict": "wrong"
+    "picks": [],
+    "verdict": "unsure"
+  },
+  "death_beast": {
+    "picks": [
+      "creatures2/die_03.ogg",
+      "80-CC0-RPG-SFX_0/x/creature_die_01.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "death_brute": {
+    "picks": [
+      "creatures2/die_03.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "death_fire": {
+    "picks": [
+      "80-CC0-RPG-SFX_0/x/spell_fire_07.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "death_goblin": {
+    "picks": [
+      "creatures2/die_04.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "death_human": {
+    "picks": [
+      "creatures2/die_02.ogg",
+      "creatures2/die_01.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "death_slime": {
+    "picks": [
+      "creatures1/burble_01.ogg",
+      "creatures1/burble_02.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "death_stone": {
+    "picks": [
+      "80-CC0-RPG-SFX_0/x/item_stone_01.ogg"
+    ],
+    "verdict": "ok"
   },
   "defeat": {
     "note": "should be sad trumpet",
-    "verdict": "wrong"
+    "picks": [
+      "jingles_extra/medieval_defeat-theme.ogg"
+    ],
+    "verdict": "ok"
   },
   "defend": {
     "note": "yeah but a bit generic",
@@ -42,26 +97,100 @@
   },
   "encounter": {
     "note": "should be a small war /adventure like jingle",
-    "verdict": "wrong"
+    "picks": [
+      "jingles/x/OGG/jingles_PIZZA/jingles_PIZZA00.ogg",
+      "jingles/x/OGG/jingles_PIZZA/jingles_PIZZA06.ogg",
+      "jingles/x/OGG/jingles_PIZZA/jingles_PIZZA08.ogg"
+    ],
+    "verdict": "ok"
   },
   "flag_mine": {
     "note": "should have some of pickaxe or at least heavy metal sound",
-    "picks": [],
-    "verdict": "wrong"
+    "picks": [
+      "metal_wood/tools_02.ogg",
+      "metal_wood/tools_01.ogg"
+    ],
+    "verdict": "ok"
   },
   "hero_step": {
     "verdict": "ok"
   },
   "hit": {
     "note": "should maybe different by factions ? or type of creatures ? like human a fire elemental don't sound the same",
-    "verdict": "wrong"
+    "picks": [
+      "80-CC0-RPG-SFX_0/x/creature_hurt_02.ogg"
+    ],
+    "verdict": "unsure"
+  },
+  "hit_beast": {
+    "picks": [
+      "creatures1/roar_02.ogg",
+      "creatures1/roar_03.ogg",
+      "creatures1/monster_03.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "hit_brute": {
+    "picks": [
+      "creatures1/grunt_04.ogg",
+      "creatures1/grunt_03.ogg",
+      "creatures1/grunt_05.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "hit_fire": {
+    "picks": [
+      "creatures2/breath_02.ogg",
+      "80-CC0-RPG-SFX_0/x/spell_fire_02.ogg",
+      "80-CC0-RPG-SFX_0/x/spell_fire_01.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "hit_goblin": {
+    "picks": [
+      "creatures1/cute_03.ogg",
+      "creatures1/cute_02.ogg",
+      "creatures1/cute_01.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "hit_human": {
+    "picks": [
+      "creatures1/hurt_04.ogg",
+      "creatures1/hurt_05.ogg",
+      "creatures1/hurt_01.ogg",
+      "creatures1/ooh.ogg",
+      "creatures2/human_01.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "hit_slime": {
+    "picks": [
+      "80-CC0-RPG-SFX_0/x/creature_slime_01.ogg",
+      "80-CC0-RPG-SFX_0/x/creature_slime_02.ogg",
+      "80-CC0-RPG-SFX_0/x/creature_slime_04.ogg",
+      "80-CC0-RPG-SFX_0/x/creature_slime_03.ogg"
+    ],
+    "verdict": "ok"
+  },
+  "hit_stone": {
+    "picks": [
+      "80-CC0-RPG-SFX_0/x/stones_02.ogg",
+      "80-CC0-RPG-SFX_0/x/stones_01.ogg",
+      "80-CC0-RPG-SFX_0/x/stones_04.ogg",
+      "80-CC0-RPG-SFX_0/x/stones_03.ogg"
+    ],
+    "verdict": "ok"
   },
   "learn_spell": {
     "verdict": "ok"
   },
   "level_up": {
     "note": "should be a joyous medieval jingle",
-    "verdict": "wrong"
+    "picks": [
+      "jingles_extra/medieval_victory-theme.ogg"
+    ],
+    "verdict": "ok"
   },
   "melee": {
     "note": "okay but sounds like sharpening a knife",
@@ -79,20 +208,31 @@
     "picks": [
       "music/map_minstrel_dance.mp3"
     ],
-    "verdict": "wrong"
+    "verdict": "ok"
   },
   "music:map": {
     "note": "needs more alternatives",
-    "verdict": "wrong"
+    "picks": [
+      "music/harvest-season.mp3",
+      "music/map_minstrel_dance.mp3",
+      "music/map_kings_feast.mp3",
+      "music/exploration.mp3"
+    ],
+    "verdict": "ok"
   },
   "new_day": {
     "note": "should be a joyous medieval jingle",
-    "picks": [],
-    "verdict": "wrong"
+    "picks": [
+      "jingles_extra/WinStrings.ogg"
+    ],
+    "verdict": "ok"
   },
   "new_week": {
     "note": "should be a joyous medieval jingle",
-    "verdict": "wrong"
+    "picks": [
+      "jingles_extra/fanfare1_0.ogg"
+    ],
+    "verdict": "ok"
   },
   "pickup_gem": {
     "verdict": "ok"
@@ -104,23 +244,36 @@
     "verdict": "ok"
   },
   "pickup_wood": {
-    "note": "should be saw sound",
-    "verdict": "wrong"
+    "note": "okay but should be way shorter",
+    "picks": [
+      "metal_wood/saw_starninjas.ogg"
+    ],
+    "verdict": "ok"
   },
   "retreat": {
     "note": "should be sad trumpet",
-    "verdict": "wrong"
+    "picks": [
+      "jingles_extra/medieval_defeat-theme.ogg"
+    ],
+    "verdict": "ok"
   },
   "round": {
-    "note": "funny, sounds like someone flipping through a book"
+    "note": "funny, sounds like someone flipping through a book",
+    "verdict": "ok"
   },
   "shoot": {
-    "note": "needs a bow + arrow sound",
-    "verdict": "wrong"
+    "note": "okay but the sound plays 4 times",
+    "picks": [
+      "weapons/Crossbow_Bolt_Approach.ogg"
+    ],
+    "verdict": "ok"
   },
   "shrine": {
     "note": "should be some mystic sound or prayer",
-    "verdict": "wrong"
+    "picks": [
+      "magic/magical_1_0.ogg"
+    ],
+    "verdict": "ok"
   },
   "ui_click": {
     "verdict": "ok"
@@ -146,11 +299,17 @@
   },
   "units_joined": {
     "note": "I don't what should be here",
-    "verdict": "wrong"
+    "picks": [
+      "RPGsounds_Kenney/x/OGG/footstep01.ogg"
+    ],
+    "verdict": "ok"
   },
   "victory": {
     "note": "oh wow, very sad /defeat",
-    "verdict": "wrong"
+    "picks": [
+      "jingles/x/OGG/jingles_PIZZA/jingles_PIZZA10.ogg"
+    ],
+    "verdict": "ok"
   },
   "wait": {
     "verdict": "ok"

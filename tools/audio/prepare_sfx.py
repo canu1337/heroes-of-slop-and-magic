@@ -80,6 +80,8 @@ JINGLE_MAX_LEN = 6.0  # jingles (victory, level up, ...) are allowed to finish
 JINGLES = {"victory", "defeat", "level_up", "new_week", "artifact", "new_day", "encounter", "retreat"}
 VOICES = ["human", "goblin", "beast", "brute", "slime", "fire", "stone"]  # data/units.json "voice"
 REVIEW = ROOT / "tools" / "audio" / "review.json"
+FIRST_ONLY = {"shoot"}  # source files that repeat the sound (4 arrows in one file): keep the first one
+SHORTEN = {"pickup_wood": 0.6}  # s; long sources cut short (with a fade out)
 
 # Music candidates (build/audio_packs/music) -> where they come from (all CC0), for LICENSES.md.
 MUSIC_SOURCES = {
@@ -114,14 +116,37 @@ def peak_db(path: Path) -> float:
     return 0.0
 
 
-def build(src: Path, dst: Path, max_len: float = MAX_LEN) -> None:
+def duration(path: Path) -> float:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
+def first_gap(path: Path) -> float | None:
+    """Start of the first quiet gap (>= 0.1 s under -40 dB) after the sound begins, or None."""
+    err = ff("-i", str(path), "-af", "silencedetect=n=-40dB:d=0.1", "-f", "null", "-")
+    for line in err.splitlines():
+        if "silence_start:" in line:
+            t = float(line.split("silence_start:")[1].split()[0])
+            if t > 0.05:
+                return t
+    return None
+
+
+def build(src: Path, dst: Path, max_len: float = MAX_LEN, first_only: bool = False) -> None:
     trim = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.005,"
             "areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.02,areverse")
     tmp = dst.with_suffix(".tmp.wav")
     ff("-i", str(src), "-af", trim, "-ac", "1", "-ar", "44100", "-t", str(max_len), str(tmp))
+    if first_only and (gap := first_gap(tmp)) is not None:
+        cut = dst.with_suffix(".cut.wav")
+        ff("-i", str(tmp), "-t", f"{gap + 0.05:.3f}", str(cut))
+        cut.replace(tmp)
     gain = -1.0 - peak_db(tmp)  # peak at -1 dBFS; loudness per sound is set in data/audio.json
-    ff("-i", str(tmp), "-af", f"volume={gain}dB,afade=t=out:st={max_len - 0.05}:d=0.05", "-c:a", "libvorbis",
-       "-q:a", "5", str(dst))
+    length = duration(tmp)
+    fade = 0.15 if length >= max_len - 0.01 and max_len < 1.0 else 0.05
+    ff("-i", str(tmp), "-af", f"volume={gain}dB,afade=t=out:st={max(0.0, length - fade):.3f}:d={fade}",
+       "-c:a", "libvorbis", "-q:a", "5", str(dst))
     tmp.unlink()
 
 
@@ -149,26 +174,33 @@ def main() -> None:
             if not hits:
                 sys.exit(f"{sid}: nothing matches {g}")
             dst = OUT / f"{sid}_{len(files) + 1}.ogg"
-            build(hits[0], dst, JINGLE_MAX_LEN if sid in JINGLES else MAX_LEN)
+            max_len = JINGLE_MAX_LEN if sid in JINGLES else SHORTEN.get(sid, MAX_LEN)
+            build(hits[0], dst, max_len, sid in FIRST_ONLY)
             files.append(f"res://assets/audio/sfx/{dst.name}")
         sfx[sid] = {"files": files, "volume_db": vol, "pitch_jitter": jitter}
         print(f"{sid}: {len(files)}" + ("  (picked)" if sid in picks else ""))
     data = json.loads(DATA.read_text()) if DATA.exists() else {}
     data["sfx"] = sfx
     data.setdefault("music", {})
+    converted = {}  # source -> res path: a track picked for two places (hub and map) is stored once
     for key, chosen in picks.items():
         if not key.startswith("music:"):
             continue
         track = key[len("music:"):]
         music_dir = ROOT / "assets" / "audio" / "music"
         for old in list(music_dir.glob(f"{track}.ogg")) + list(music_dir.glob(f"{track}_*.ogg")):
-            old.unlink()
+            if f"res://assets/audio/music/{old.name}" not in converted.values():
+                old.unlink()
         files = []
         for i, rel in enumerate(chosen):  # several picks: one of them at random each time the track starts
             src = packs / rel
-            name = f"{track}.ogg" if len(chosen) == 1 else f"{track}_{i + 1}.ogg"
+            if rel in converted:
+                files.append(converted[rel])
+                continue
+            name = f"{track}.ogg" if len(chosen) == 1 else f"{track}_{len(files) + 1}.ogg"
             ff("-i", str(src), "-vn", "-ar", "44100", "-c:a", "libvorbis", "-q:a", "5", str(music_dir / name))
             files.append(f"res://assets/audio/music/{name}")
+            converted[rel] = files[-1]
             print(f"music {track}: {src.name}  -> credit in LICENSES.md: {MUSIC_SOURCES.get(src.name, '(unknown source!)')}")
         entry = data["music"].get(track, {"volume_db": -10})
         entry.pop("file", None)

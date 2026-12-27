@@ -34,7 +34,10 @@ which sound is in that script and in tools/audio/review.json "picks"):
     https://opengameart.org/content/medieval-rejoicing
 
 Music (assets/audio/music), CC0:
-- hub.ogg: "Medieval: Minstrel Dance" by RandomMind: https://opengameart.org/content/medieval-minstrel-dance
-- map.ogg: "Medieval: Market Day" (loop) by RandomMind: https://opengameart.org/content/medieval-market-day
+- hub.ogg (also one of the map tracks): "Medieval: Minstrel Dance" by RandomMind:
+  https://opengameart.org/content/medieval-minstrel-dance
+- map_1.ogg: "Medieval: Harvest Season" by RandomMind: https://opengameart.org/content/medieval-harvest-season
+- map_3.ogg: "Medieval: King's Feast" by RandomMind: https://opengameart.org/content/medieval-kings-feast
+- map_4.ogg: "Medieval: Exploration" by RandomMind: https://opengameart.org/content/medieval-exploration
 - battle_1.ogg: "Hope (Orchestral battle music)" by MintoDog: https://opengameart.org/content/hopeorchestral-battle-music
 - battle_2.ogg: "Wizard's Battlefield" by MintoDog: https://opengameart.org/content/wizards-battlefield
