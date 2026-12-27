@@ -369,10 +369,10 @@ func test_no_free_hit_when_staying_adjacent_or_not_adjacent() -> void:
 func test_ai_caution_holds_back_briefly_and_never_when_stronger() -> void:
 	var b := _battle([["wolf", 6]], [["wolf", 6]], 1)
 	check_eq(BattleAI.caution(b, 1), 1.0, "even fight, round 1: hold back")
-	b.round_num = 2
-	check_eq(BattleAI.caution(b, 1), 0.5, "round 2: half")
 	b.round_num = 3
-	check_eq(BattleAI.caution(b, 1), 0.0, "round 3: charge")
+	check_eq(BattleAI.caution(b, 1), 0.5, "round 3: half")
+	b.round_num = 5
+	check_eq(BattleAI.caution(b, 1), 0.0, "round 5: charge")
 	var strong := _battle([["wolf", 3]], [["wolf", 12]], 1)
 	check_eq(BattleAI.caution(strong, 1), 0.0, "the much stronger army charges at once")
 	check_eq(BattleAI.caution(strong, 0), 1.0, "the weaker one may still wait")

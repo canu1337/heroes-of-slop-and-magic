@@ -110,9 +110,9 @@ static func _position_score(b: Battle, s: BattleStack, pos: Vector2i, threat_mul
 
 
 ## How much a side cares about being hit first (0 = charge, 1 = careful).
-## Outgunned at range, or clearly the stronger army: charge. Otherwise hold back on round 1 only (let
-## them come and strike first), half as careful on round 2, then charge: longer standoffs read as an
-## AI that stands around.
+## Outgunned at range, or clearly the stronger army: charge. Otherwise careful, fading by a quarter a
+## round (to avoid stalemates). Fading faster (half a round) made faster stacks walk into reach
+## without striking: tier 1 went from 53% to 96% for the slower side.
 static func caution(b: Battle, side: int) -> float:
 	var mine := army_value(b, side)
 	if mine >= STRONGER * army_value(b, 1 - side):
@@ -127,7 +127,7 @@ static func caution(b: Battle, side: int) -> float:
 				theirs += st.total_hp() / float(st.type.hp) * st.type.value
 	if theirs > ours:
 		return 0.0
-	return clampf(1.0 - (b.round_num - 1) * 0.5, 0.0, 1.0)
+	return clampf(1.0 - (b.round_num - 1) * 0.25, 0.0, 1.0)
 
 
 ## Gold value of a side's living creatures.

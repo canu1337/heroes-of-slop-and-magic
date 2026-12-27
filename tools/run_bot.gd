@@ -126,6 +126,7 @@ func _play(run: RunState, verbose: bool) -> void:
 			continue
 		_build_something(run)
 		_recruit_here(run)
+		_shop(run)
 		var target := _choose_target(run)
 		var ev0 := run.events.size()
 		var moved := 0 if target.x < 0 else run.move_hero(target)
@@ -139,7 +140,9 @@ func _play(run: RunState, verbose: bool) -> void:
 					pace["events"] += 1
 
 
-const BUILD_ORDER := ["dwelling_3", "town_hall", "dwelling_4", "well", "market", "dwelling_5", "city_hall", "citadel"]
+const BUILD_ORDER := ["dwelling_3", "town_hall", "caravan", "dwelling_4", "well", "market", "dwelling_5", "city_hall", "citadel", "smithy", "mage_guild"]
+## Gold kept back for next week's recruits before shopping (none in the last week).
+const SHOP_RESERVE := 5000
 
 ## Builds the first affordable building in BUILD_ORDER (once a day); buys a missing rare
 ## resource for the top dwelling at the market.
@@ -174,7 +177,8 @@ func _worth_building(run: RunState, b: String) -> bool:
 
 func _recruit_here(run: RunState) -> void:
 	for o: MapObject in run.map.objects.values():
-		if (o.kind == "town" or o.kind == "dwelling") and maxi(absi(o.pos.x - run.hero.pos.x), absi(o.pos.y - run.hero.pos.y)) <= 1:
+		var near := maxi(absi(o.pos.x - run.hero.pos.x), absi(o.pos.y - run.hero.pos.y)) <= 1
+		if (o.kind == "town" or o.kind == "dwelling") and (near or (o.kind == "town" and run.by_caravan(o.id))):
 			var units := run.recruit_pool(o.id).keys()
 			units.sort_custom(func(a, b): return UnitDB.get_type(a).tier > UnitDB.get_type(b).tier)
 			var bought := false
@@ -182,6 +186,30 @@ func _recruit_here(run: RunState) -> void:
 				bought = run.recruit(o.id, u, run.max_recruitable(o.id, u)) or bought
 			if bought:
 				pace["visits"] += 1
+
+
+## Spends gold above the reserve (all of it in the last week) at the shops: the cheapest lesson,
+## battle artifacts, then spells, while anything is affordable.
+func _shop(run: RunState) -> void:
+	if not run.can_act():
+		return
+	var reserve := 0 if run.days_left() <= 7 else SHOP_RESERVE
+	for guard in 20:
+		var options := []  # [price, callable]
+		for stat in ["attack", "defense", "power", "knowledge"]:
+			if run.shop_block("train", stat) == "":
+				options.append([run.train_price(stat), run.shop_train.bind(stat)])
+		for id in run.shop_artifacts():
+			if run.shop_block("artifact", id) == "":
+				options.append([run.artifact_price(id), run.shop_buy_artifact.bind(id)])
+		for id in run.shop_spells():
+			if run.shop_block("spell", id) == "":
+				options.append([run.spell_price(id), run.shop_buy_spell.bind(id)])
+		options = options.filter(func(o): return run.resources["gold"] - int(o[0]) >= reserve)
+		if options.is_empty():
+			return
+		options.sort_custom(func(a, b): return a[0] < b[0])
+		options[0][1].call()
 
 
 ## Swap the least valuable carried artifact if the new one is worth more, else leave it.
@@ -221,7 +249,7 @@ func _choose_target(run: RunState) -> Vector2i:
 			"dwelling":
 				want = o.data["available"] > 0 and run.max_recruitable(o.id, o.data["unit"]) > 0
 			"town":
-				want = town_has and run.day_of_week() <= 2
+				want = town_has and run.day_of_week() <= 2 and not run.is_built("caravan")
 			"monster":
 				want = _monster_value(o) < FIGHT_RATIO * army
 		if not want:

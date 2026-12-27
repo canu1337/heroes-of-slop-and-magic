@@ -117,7 +117,10 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   road network (spanning tree over hubs + one loop), sealed pockets filled, then objects placed
   by difficulty = path distance from start. Guards on the main road and next to valuable objects.
   Monster strength 300 → 9500 gold value along a d^2.2 curve.
-- Warlord army = rival faction, `warlord_strength` (0.9) × weeks × full (unboosted) growth.
+- Warlord army = rival faction, `warlord_strength` (0.8) × weeks × full (unboosted) growth.
+  0.9 until the smarter battle AI (charges when 1.3x stronger, closes in on the whole army) and the
+  shops / Caravan Post: the bot then won Bastion 13%, Mire 37% (120 runs); at 0.8 Bastion 23%, Mire 58%.
+  The faction gap (Mire's Warlord fields Bastion troops) is open.
   Tuned with `tools/run_bot.gd` (which builds too): the bot wins 7/20 at 0.9 with town income 1000
   and 2500 starting gold. With income 500 / 1500 gold the bot won only 1/20 even at 0.6: buildings
   are a big gold sink, so the economy was raised (closer to HoMM2: castle 1000/day).

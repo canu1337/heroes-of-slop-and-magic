@@ -10,7 +10,7 @@ extends RefCounted
 
 const SIZE := 36
 ## Warlord army = this x (weeks of full faction growth).
-static var warlord_strength := 0.9
+static var warlord_strength := 0.8
 static var warlord_power := 2
 static var warlord_knowledge := 2
 const HUBS := 5
