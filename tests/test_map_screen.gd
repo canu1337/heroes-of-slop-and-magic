@@ -522,3 +522,22 @@ func test_path_dots_keep_their_colours_while_walking() -> void:
 	check_eq(scr.view.path_mp, -1, "back to normal once it stands")
 	check_eq(run.hero.pos, dest)
 	scr.free()
+
+
+func test_building_keeps_the_town_window_size() -> void:
+	var scr := _screen()
+	var run := scr.run
+	run.resources["gold"] = 20000
+	run.resources["wood"] = 20
+	run.resources["ore"] = 20
+	var town := TownDialog.open(scr, run)
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in 3:
+		await tree.process_frame
+	var box: Control = town.find_children("*", "VBoxContainer", true, false)[0]
+	var before := box.size
+	town._build_building("market")  # as the Build button does
+	for i in 3:
+		await tree.process_frame
+	check_eq(box.size, before, "buying a building doesn't grow the window")
+	scr.free()

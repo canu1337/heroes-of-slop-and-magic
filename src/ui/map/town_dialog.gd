@@ -10,7 +10,7 @@ extends Control
 signal closed
 
 const TABS := ["build", "recruit", "market", "shop"]
-const CARD := Vector2(160, 228)
+const CARD := Vector2(160, 234)
 const COLUMNS := 7
 
 var run: RunState
@@ -34,6 +34,21 @@ static func open(parent: Node, p_run: RunState) -> TownDialog:
 	d._build()
 	parent.add_child(d)
 	return d
+
+
+## Every tab gets the Build grid's height (rows of CARD), so the window doesn't jump between tabs.
+## From the card size, not measured: right after a purchase the new cards aren't laid out yet and their
+## wrapped labels report a huge height, which once blew the window up to full screen.
+## Once laid out, the grid's real height (a card with an extra line of text) also holds for the other tabs.
+func _fit_page_after_layout() -> void:
+	await get_tree().process_frame
+	if _grid != null and is_instance_valid(_grid) and _grid.is_inside_tree():
+		_page.custom_minimum_size.y = maxf(page_height(), _grid.size.y)
+
+
+static func page_height() -> float:
+	var rows := ceili(Buildings.all_ids().size() / float(COLUMNS))
+	return rows * CARD.y + (rows - 1) * 10.0
 
 
 ## A Blacksmith or Mage Guild stands (the Shop tab shows).
@@ -88,7 +103,7 @@ func _build() -> void:
 	box.add_child(HSeparator.new())
 
 	_page = VBoxContainer.new()
-	_page.custom_minimum_size = Vector2(0, CARD.y * 2 + 10)
+	_page.custom_minimum_size = Vector2(0, page_height())
 	box.add_child(_page)
 	box.add_child(UiKit.action_row([UiKit.button("Done", _close, 140)]))
 	_show_tab("build")
@@ -176,9 +191,7 @@ func _refresh() -> void:
 			focus = btn
 		if first_buildable == null and not btn.disabled:
 			first_buildable = btn
-	# Every tab keeps the Build grid's height (the tallest page; the town opens on it), so the window
-	# doesn't jump when switching tabs.
-	_page.custom_minimum_size.y = maxf(_page.custom_minimum_size.y, _grid.get_combined_minimum_size().y)
+	_fit_page_after_layout.call_deferred()
 	if focus == null or focus.disabled:
 		focus = first_buildable
 	if focus == null:
