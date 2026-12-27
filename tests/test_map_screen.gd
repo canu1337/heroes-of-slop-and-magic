@@ -594,6 +594,23 @@ func test_wheel_zooms_around_the_mouse() -> void:
 	check_eq(Settings.current.map_zoom, scr.zoom, "remembered")
 	for i in 20:
 		scr.zoom_by(1.0 / MapScreen.ZOOM_STEP, at)
-	check_eq(scr._zoom_target, MapScreen.ZOOM_MIN, "zoom out stops at the minimum")
+	check(absf(scr._zoom_target - MapScreen.ZOOM_MIN) < 0.001, "zoom out stops at the minimum")
+	check(absf(MapScreen.zoom_level(1.3) - pow(MapScreen.ZOOM_STEP, 2)) < 0.0001, "zoom goes by levels")
 	scr.free()
 	Settings.current = old
+
+
+func test_day_ribbon_never_covers_the_resources() -> void:
+	var scr := _screen()
+	var run := scr.run
+	for r in run.resources:
+		run.resources[r] = 9999999
+	scr._refresh()
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in 3:
+		await tree.process_frame
+	var ribbon: Control = scr.get_node("Day")
+	var bar: Control = scr._res_label
+	var bar_end := bar.global_position.x + bar.get_combined_minimum_size().x
+	check(ribbon.global_position.x >= bar_end, "ribbon (x %d) right of the amounts (end %d)" % [ribbon.global_position.x, bar_end])
+	scr.free()

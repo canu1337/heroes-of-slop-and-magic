@@ -42,23 +42,80 @@ static func get_scaled_path(path: String, px_size: Vector2i, pad := 0) -> Textur
 	var tex := load_path(path)
 	if tex == null or px_size.x < 1 or px_size.y < 1:
 		return tex
-	var key := "%s@%dx%d+%d" % [path, px_size.x, px_size.y, pad]
+	var key := scaled_key(path, px_size, pad)
 	if not _scaled.has(key):
+		misses += 1
 		var img := tex.get_image()
 		if img == null:
 			return tex
-		img = img.duplicate() as Image
-		img.clear_mipmaps()
-		if img.is_compressed():
-			img.decompress()
-		img.resize(px_size.x, px_size.y, Image.INTERPOLATE_LANCZOS)
-		if pad > 0:
-			img.convert(Image.FORMAT_RGBA8)
-			var big := Image.create_empty(px_size.x + 2 * pad, px_size.y + 2 * pad, false, Image.FORMAT_RGBA8)
-			big.blit_rect(img, Rect2i(Vector2i.ZERO, px_size), Vector2i(pad, pad))
-			img = big
-		_scaled[key] = ImageTexture.create_from_image(img)
+		_scaled[key] = ImageTexture.create_from_image(scale_image(img, px_size, pad))
 	return _scaled[key]
+
+
+static func scaled_key(path: String, px_size: Vector2i, pad: int) -> String:
+	return "%s@%dx%d+%d" % [path, px_size.x, px_size.y, pad]
+
+
+static func has_scaled(key: String) -> bool:
+	return _scaled.has(key)
+
+
+## The resize itself (pure: safe on a worker thread). `img` is not changed.
+static func scale_image(img: Image, px_size: Vector2i, pad: int) -> Image:
+	img = img.duplicate() as Image
+	img.clear_mipmaps()
+	if img.is_compressed():
+		img.decompress()
+	img.resize(px_size.x, px_size.y, Image.INTERPOLATE_LANCZOS)
+	if pad > 0:
+		img.convert(Image.FORMAT_RGBA8)
+		var big := Image.create_empty(px_size.x + 2 * pad, px_size.y + 2 * pad, false, Image.FORMAT_RGBA8)
+		big.blit_rect(img, Rect2i(Vector2i.ZERO, px_size), Vector2i(pad, pad))
+		img = big
+	return img
+
+
+## Scales ahead of time on worker threads (sizes the map will want at the next zoom level), so the
+## redraw then finds them cached. jobs: [[path, px_size, pad], ...]. Call poll_prefetch() each frame;
+## does nothing without thread support (the web build), where it would only stall.
+static var _jobs: Array = []
+static var misses := 0  # scaled on the spot (tests / perf probes)  # [task id, key, result holder]
+
+
+static func prefetch(jobs: Array) -> void:
+	if not OS.has_feature("threads"):
+		return
+	var queued := {}
+	for j in _jobs:
+		queued[j[1]] = true
+	for job: Array in jobs:
+		var key := scaled_key(job[0], job[1], job[2])
+		if _scaled.has(key) or queued.has(key):
+			continue
+		var tex := load_path(job[0])
+		var img: Image = tex.get_image() if tex != null else null
+		if img == null:
+			continue
+		queued[key] = true
+		var holder := [null]
+		var size: Vector2i = job[1]
+		var pad: int = job[2]
+		var id := WorkerThreadPool.add_task(func() -> void: holder[0] = scale_image(img, size, pad), false, "sprite prefetch")
+		_jobs.append([id, key, holder])
+
+
+## Turns finished prefetches into textures (main thread). True while some are still running.
+static func poll_prefetch() -> bool:
+	var left: Array = []
+	for j: Array in _jobs:
+		if WorkerThreadPool.is_task_completed(j[0]):
+			WorkerThreadPool.wait_for_task_completion(j[0])
+			if j[2][0] != null and not _scaled.has(j[1]):
+				_scaled[j[1]] = ImageTexture.create_from_image(j[2][0])
+		else:
+			left.append(j)
+	_jobs = left
+	return not _jobs.is_empty()
 
 
 ## Where the sprite stands, as a fraction of its width: the middle of the opaque pixels in its bottom

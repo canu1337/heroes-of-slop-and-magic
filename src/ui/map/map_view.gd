@@ -30,6 +30,10 @@ var path_mp := -1
 ## has already picked them up / flagged them), drawn instead of their current state. pos -> MapObject,
 ## null = nothing was there. MapScreen erases a tile as the hero reaches it.
 var ghosts := {}
+var _felt_key := 0
+var _sprites_drawn := {}  # ToyDraw.seen of the last full redraw (prefetch_scale)
+var _felt_corner_polys: Array = []  # [points, uvs, texture] per cut corner (see _draw)
+var _felt_seam_tris: Array = []     # TriBatch.take() of the seams
 var path_walked := 0
 var path_costs: Array[int] = []
 var cursor := Vector2i(-1, -1)
@@ -97,14 +101,24 @@ func _draw() -> void:
 		for p: Vector2i in by_terrain[t]:
 			_draw_tile(m, p)
 	if terrain_style == "felt":
-		for y in range(y0, y1 + 1):
-			for x in range(x0, x1 + 1):
-				if m.is_explored(Vector2i(x, y)):
-					_felt_corners(m, Vector2i(x, y))
-		for y in range(y0, y1 + 1):
-			for x in range(x0, x1 + 1):
-				if m.is_explored(Vector2i(x, y)):
-					_felt_seams(m, Vector2i(x, y))
+		# Corners and seams only change with exploration: built once, replayed on other redraws (they
+		# were most of a full redraw's cost, which made zooming hang).
+		var key := hash([x0, y0, x1, y1, m.explored, m.terrain, terrain_style])
+		if key != _felt_key:
+			_felt_key = key
+			_felt_corner_polys = []
+			for y in range(y0, y1 + 1):
+				for x in range(x0, x1 + 1):
+					if m.is_explored(Vector2i(x, y)):
+						_felt_corners(m, Vector2i(x, y))
+			for y in range(y0, y1 + 1):
+				for x in range(x0, x1 + 1):
+					if m.is_explored(Vector2i(x, y)):
+						_felt_seams(m, Vector2i(x, y))
+			_felt_seam_tris = _tb.take()
+		for c: Array in _felt_corner_polys:
+			draw_polygon(c[0], PackedColorArray([Color.WHITE]), c[1], c[2])
+		_tb.put(_felt_seam_tris)
 		_tb.flush(self)
 	for y in range(y0 - 1, y1 + 2):
 		for x in range(x0 - 1, x1 + 2):
@@ -118,6 +132,7 @@ func _draw() -> void:
 			for x in range(x0, x1 + 1):
 				if m.is_road(Vector2i(x, y)) and m.is_explored(Vector2i(x, y)):
 					_draw_road(m, Vector2i(x, y))
+	ToyDraw.seen = {}
 	# Toys in two passes: every ground shadow, then every sprite (row by row, so nearer ones overlap).
 	for pass_i: int in [ToyDraw.SHADOWS, ToyDraw.SPRITES]:
 		_pass = pass_i
@@ -134,6 +149,8 @@ func _draw() -> void:
 					_draw_object(o, font)
 		_tb.flush(self)
 	_pass = ToyDraw.ALL
+	_sprites_drawn = ToyDraw.seen
+	ToyDraw.seen = null
 	redraw_overlay()
 
 
@@ -143,6 +160,21 @@ func _ready() -> void:
 	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	overlay.draw.connect(_draw_overlay)
 	add_child(overlay)
+
+
+## Scales the map's toys ahead (worker threads) for drawing at `factor` times the current scale.
+func prefetch_scale(factor: float) -> void:
+	var s := get_screen_transform().get_scale().abs() * factor
+	var jobs: Array = []
+	for k: Array in _sprites_drawn:
+		jobs.append([k[0], Vector2i((k[1] * s).round()), 1])
+	UnitSprites.prefetch(jobs)
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if not UnitSprites.poll_prefetch():
+		set_process(false)
 
 
 ## Redraws only what moves on top of the map (cheap): path, caravans, hero, cursor.
@@ -305,7 +337,7 @@ func _felt_corners(m: AdventureMap, p: Vector2i) -> void:
 				uvs.append((reg.position + (q - origin)) / TEX_SIZE)
 		if tex == null:
 			continue
-		draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
+		_felt_corner_polys.append([pts, uvs, tex])
 
 
 ## Seams on this tile's side: a dark half-seam and a running stitch, straight along each edge that

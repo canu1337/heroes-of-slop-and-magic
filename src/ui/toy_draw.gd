@@ -12,6 +12,10 @@ extends RefCounted
 ## renderer batches runs of untextured shadows / same-texture sprites into few draw calls.
 enum { ALL, SHADOWS, SPRITES }
 
+## When not null, every sprite drawn is noted here: [path, size in local units] -> true (MapView uses it
+## to scale ahead for the next zoom level).
+static var seen = null
+
 
 ## Returns the drawn size in local units.
 static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max_w: float,
@@ -21,14 +25,22 @@ static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max
 	if tex == null:
 		return Vector2.ZERO
 	var size := tex.get_size() * minf(height / tex.get_height(), max_w / tex.get_width())
+	if seen != null and parts != SHADOWS:
+		seen[[path, size]] = true
 	var scale := ci.get_screen_transform().get_scale().abs()
 	var px := Vector2i((size * scale).round())
 	size = Vector2(px) / scale
 	var ry := clampf(size.x * 0.16, 3.0, 12.0)
 	var bottom := foot + Vector2(0, ry * 0.55)
 	if shadow and parts != SPRITES:
-		ellipse(ci, foot + Vector2(size.x * 0.06, -ry * 0.15), Vector2(size.x * 0.48, ry * 1.05), Color(0, 0, 0, 0.26), batch)
-		ellipse(ci, bottom - Vector2(0, ry * 0.35), Vector2(size.x * 0.34, ry * 0.5), Color(0, 0, 0, 0.3), batch)
+		# Soft edges (hard-edged, the two read as two separate shadows on light ground, e.g. sand): the
+		# fade runs across the old hard edge, solid inside ~0.8x, clear at 1.25x.
+		var own := batch == null
+		var tb := TriBatch.new() if own else batch
+		tb.soft_ellipse(foot + Vector2(size.x * 0.06, -ry * 0.15), Vector2(size.x * 0.48, ry * 1.05) * 1.25, Color(0, 0, 0, 0.36), 0.36)
+		tb.soft_ellipse(bottom - Vector2(0, ry * 0.35), Vector2(size.x * 0.34, ry * 0.5) * 1.3, Color(0, 0, 0, 0.42), 0.4)
+		if own:
+			tb.flush(ci)
 	if parts == SHADOWS:
 		return size
 	var fx := UnitSprites.foot_x(path)

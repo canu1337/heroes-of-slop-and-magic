@@ -25,6 +25,24 @@ func polygon(pts: PackedVector2Array, col: Color) -> void:
 		_idx.append_array([base, base + i, base + i + 1])
 
 
+## An ellipse that fades out at its edge: solid inside r * (1 - feather), clear at r (n points round).
+func soft_ellipse(c: Vector2, r: Vector2, col: Color, feather := 0.4, n := 24) -> void:
+	var base := _pts.size()
+	_pts.append(c)
+	_cols.append(col)
+	var clear := Color(col, 0.0)
+	for i in n:
+		var u := Vector2(cos(TAU * i / n), sin(TAU * i / n))
+		_pts.append(c + u * r * (1.0 - feather))
+		_cols.append(col)
+		_pts.append(c + u * r)
+		_cols.append(clear)
+	for i in n:
+		var a := base + 1 + i * 2
+		var b := base + 1 + ((i + 1) % n) * 2
+		_idx.append_array([base, a, b, a, a + 1, b + 1, a, b + 1, b])
+
+
 func rect(r: Rect2, col: Color) -> void:
 	polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), col)
 
@@ -53,6 +71,27 @@ func line(a: Vector2, b: Vector2, col: Color, width := 2.0) -> void:
 func polyline(pts: PackedVector2Array, col: Color, width := 2.0) -> void:
 	for i in range(1, pts.size()):
 		line(pts[i - 1], pts[i], col, width)
+
+
+## Everything collected so far, to replay later with put() (the batch is emptied).
+func take() -> Array:
+	var out := [_pts, _cols, _idx]
+	_pts = PackedVector2Array()
+	_cols = PackedColorArray()
+	_idx = PackedInt32Array()
+	return out
+
+
+## Appends shapes saved with take().
+func put(saved: Array) -> void:
+	var base := _pts.size()
+	_pts.append_array(saved[0])
+	_cols.append_array(saved[1])
+	if base == 0:
+		_idx.append_array(saved[2])
+	else:
+		for i: int in saved[2]:
+			_idx.append(base + i)
 
 
 ## Draws everything collected on `ci` (call inside its _draw) and empties the batch.

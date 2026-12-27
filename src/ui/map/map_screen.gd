@@ -25,9 +25,12 @@ const STEP_TIME := 0.11  # s per tile; the hero toy hops once per tile
 const HOP_PX := 7.0       # hop height
 const SCROLL_SPEED := 900.0
 const SCROLL_EASE := 14.0  # how fast scrolling reaches full speed / stops (1/s)
-const ZOOM_MIN := 0.5
-const ZOOM_MAX := 1.6
+## Zoom goes by levels ZOOM_STEP^k (k = ZOOM_LEVELS.x .. y): a level's toy sprites are scaled once,
+## and the next level up and down are scaled ahead on worker threads, so the map is crisp right away.
 const ZOOM_STEP := 1.15    # per wheel notch / +- key
+const ZOOM_LEVELS := Vector2i(-5, 3)
+const ZOOM_MIN := 0.4972   # ZOOM_STEP^-5
+const ZOOM_MAX := 1.5209   # ZOOM_STEP^3
 const ZOOM_EASE := 16.0    # how fast the zoom reaches its target (1/s)
 const STICK_DEADZONE := 0.5
 
@@ -81,6 +84,7 @@ func _ready() -> void:
 	InputSetup.ensure()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
+	view.draw.connect(_prefetch_zoom_neighbours, CONNECT_DEFERRED)  # each full map redraw (new toys explored)
 	resized.connect(_layout)
 	_layout()
 
@@ -100,7 +104,7 @@ func start(p_run: RunState, resumed := false) -> void:
 		_say("Run resumed: week %d, day %d. %d days remain." % [run.week(), run.day_of_week(), maxi(0, run.days_left())])
 	else:
 		_say("Week 1, day 1. The Warlord waits to the north-east; %d days remain. Take the relic near him, or he will." % run.days_left())
-	zoom = clampf(Settings.current.map_zoom, ZOOM_MIN, ZOOM_MAX)
+	zoom = zoom_level(Settings.current.map_zoom)
 	_zoom_target = zoom
 	_drawn = Rect2()
 	_center_on(run.hero.pos)
@@ -245,7 +249,7 @@ func _process(delta: float) -> void:
 
 ## Zooms by `factor` around `screen_pos` (the mouse; the free area's centre for keys), eased.
 func zoom_by(factor: float, screen_pos: Vector2) -> void:
-	var target := clampf(_zoom_target * factor, ZOOM_MIN, ZOOM_MAX)
+	var target := zoom_level(_zoom_target * factor)
 	if is_equal_approx(target, _zoom_target):
 		return
 	_zoom_target = target
@@ -255,10 +259,16 @@ func zoom_by(factor: float, screen_pos: Vector2) -> void:
 
 ## Instant zoom (no easing), e.g. restoring the saved one.
 func set_zoom(z: float) -> void:
-	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
+	zoom = zoom_level(z)
 	_zoom_target = zoom
 	_apply_camera()
 	_zoom_settled()
+
+
+## The zoom level nearest z.
+static func zoom_level(z: float) -> float:
+	var k := clampi(roundi(log(maxf(z, 0.01)) / log(ZOOM_STEP)), ZOOM_LEVELS.x, ZOOM_LEVELS.y)
+	return pow(ZOOM_STEP, k)
 
 
 func _keep_zoom_anchor() -> void:
@@ -274,6 +284,25 @@ func _zoom_settled() -> void:
 	if not is_equal_approx(Settings.current.map_zoom, zoom):
 		Settings.current.map_zoom = zoom
 		Settings.current.save()
+
+
+## The day ribbon: centred over the map area, but never over the resource amounts (big numbers once
+## overlapped the ichor count).
+func _place_ribbon() -> void:
+	var ribbon: Control = get_node_or_null("Day")
+	var top: Control = get_node_or_null("Top")
+	if ribbon == null or top == null or _res_label == null:
+		return
+	ribbon.size = ribbon.get_combined_minimum_size() + Vector2(40, 0)
+	var res_end := top.position.x + 16.0 + _res_label.get_combined_minimum_size().x + 16.0
+	ribbon.position = Vector2(maxf(((size.x - SIDE_W - PAD_X) - ribbon.size.x) / 2.0, res_end), 3)
+
+
+## Scales the toys for the next zoom level in and out ahead of time (worker threads).
+func _prefetch_zoom_neighbours() -> void:
+	for f: float in [ZOOM_STEP, 1.0 / ZOOM_STEP]:
+		if zoom * f <= ZOOM_MAX * 1.001 and zoom * f >= ZOOM_MIN * 0.999:
+			view.prefetch_scale(f)
 
 
 func _set_pad_mode(on: bool) -> void:
@@ -881,6 +910,7 @@ func _refresh() -> void:
 	_res_label.deltas = run.daily_income()
 	_res_label.delta_tips = income_tips(run)
 	_res_label.show_values(run.resources)
+	_place_ribbon.call_deferred()  # wider amounts / income push it right (after the bar re-measures)
 	var left := run.days_left()
 	_day_label.text = "Week %d  ·  Day %d" % [run.week(), run.day_of_week()]
 	_day_pips.set_filled(run.day_of_week())
@@ -1137,9 +1167,7 @@ func _layout() -> void:
 	var top: Control = get_node("Top")
 	top.position = Vector2(PAD_X, PAD_Y)
 	top.size = Vector2(w - 2 * PAD_X, TOP_H - PAD_Y)
-	var ribbon: Control = get_node("Day")
-	ribbon.size = ribbon.get_combined_minimum_size() + Vector2(40, 0)
-	ribbon.position = Vector2(((w - SIDE_W - PAD_X) - ribbon.size.x) / 2.0, 3)
+	_place_ribbon()
 	var side: Control = get_node("Side")
 	side.position = Vector2(w - SIDE_W - PAD_X, TOP_H + PAD_Y)
 	side.size = Vector2(SIDE_W, h - TOP_H - 2 * PAD_Y)
