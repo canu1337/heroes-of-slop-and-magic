@@ -233,8 +233,7 @@
     },
     "cast": {
       "files": [
-        "res://assets/audio/sfx/cast_1.ogg",
-        "res://assets/audio/sfx/cast_2.ogg"
+        "res://assets/audio/sfx/cast_1.ogg"
       ],
       "volume_db": -6,
       "pitch_jitter": 0.04

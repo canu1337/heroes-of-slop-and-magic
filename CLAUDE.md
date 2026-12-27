@@ -54,12 +54,15 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   prints frames drawn/s, draw calls/frame and which nodes redrew while idling on the map.
   Hub and map run in low-processor mode (`Game.set_low_cpu`: frames only on change; off in battles).
   Draw many small untextured shapes through `TriBatch` (one draw call), not one draw_* call each.
-- Audio: `python3 tools/audio/prepare_sfx.py /abs/packs_dir` rebuilds assets/audio/sfx from the CC0 packs
+- Audio: `python3 tools/audio/prepare_sfx.py [packs_dir=build/audio_packs]` rebuilds assets/audio/sfx from the CC0 packs
   (sources in assets/audio/LICENSES.md) and rewrites data/audio.json's "sfx". I can't hear: verify with
   `--audio-log` (game or battle scene) which prints every sound / music switch; the user judges by ear.
   Tests, headless runs, `--screenshot` runs and `--mute` are silent (no playback at all).
   The user reviews sounds with `godot --path . res://tools/sound_check.tscn` (play each file / as in game,
   OK / Wrong / Unsure + note); verdicts land in tools/audio/review.json: read it before changing sounds.
+  `python3 tools/audio/candidates.py` lists alternatives per sound (pools in that script) for the tool's
+  Alternatives view; the user's "picks" there override prepare_sfx.py's sources (music picks too).
+  The packs live in build/audio_packs/ (git-ignored; re-download from LICENSES.md if lost).
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
 
 ## Architecture

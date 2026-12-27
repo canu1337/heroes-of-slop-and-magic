@@ -1,0 +1,136 @@
+{
+  "artifact": {
+    "note": "lol sounds like a windows warning popup",
+    "verdict": "wrong"
+  },
+  "back_off": {
+    "note": "book sound too ?",
+    "verdict": "wrong"
+  },
+  "buff": {
+    "note": "metalic / drop of water sounds",
+    "verdict": "wrong"
+  },
+  "buy": {
+    "verdict": "ok"
+  },
+  "cast": {
+    "note": "1 is sneezing, 2 is ok"
+  },
+  "cast_fire": {
+    "verdict": "ok"
+  },
+  "chest": {
+    "note": "old creaky door",
+    "verdict": "wrong"
+  },
+  "death": {
+    "note": "generic sound ? sounds a bit like a toy hitting the ground",
+    "verdict": "wrong"
+  },
+  "defeat": {
+    "note": "kinda meh, not the correct emotion",
+    "verdict": "wrong"
+  },
+  "defend": {
+    "note": "yeah but a bit generic",
+    "verdict": "ok"
+  },
+  "encounter": {
+    "note": "generic paper / book sound",
+    "verdict": "wrong"
+  },
+  "flag_mine": {
+    "note": "weird metallic sound",
+    "verdict": "wrong"
+  },
+  "hero_step": {
+    "verdict": "ok"
+  },
+  "hit": {
+    "note": "generic toc sound",
+    "verdict": "wrong"
+  },
+  "learn_spell": {
+    "verdict": "ok"
+  },
+  "level_up": {
+    "note": "sad sound",
+    "verdict": "wrong"
+  },
+  "melee": {
+    "note": "okay but sounds like sharpening a knife",
+    "verdict": "ok"
+  },
+  "music:hub": {
+    "note": "too much toyy and high notes",
+    "verdict": "wrong"
+  },
+  "music:map": {
+    "verdict": "ok"
+  },
+  "new_day": {
+    "note": "dice sound",
+    "verdict": "wrong"
+  },
+  "new_week": {
+    "note": " bit short but joyous boing sound",
+    "verdict": "wrong"
+  },
+  "pickup_gem": {
+    "verdict": "ok"
+  },
+  "pickup_gold": {
+    "verdict": "ok"
+  },
+  "pickup_ore": {
+    "verdict": "ok"
+  },
+  "pickup_wood": {
+    "verdict": "wrong"
+  },
+  "retreat": {
+    "verdict": "wrong"
+  },
+  "round": {
+    "note": "funny, sounds like someone flipping through a book"
+  },
+  "shoot": {
+    "note": "sounds like lighting up a match",
+    "verdict": "wrong"
+  },
+  "shrine": {
+    "note": "someone sneezing ?",
+    "verdict": "wrong"
+  },
+  "ui_click": {
+    "verdict": "ok"
+  },
+  "ui_close": {
+    "verdict": "ok"
+  },
+  "ui_error": {
+    "note": "it's a lasery sound",
+    "verdict": "wrong"
+  },
+  "ui_open": {
+    "verdict": "ok"
+  },
+  "ui_tab": {
+    "verdict": "ok"
+  },
+  "unit_move": {
+    "verdict": "ok"
+  },
+  "units_joined": {
+    "note": "tick / plastic generic sound",
+    "verdict": "wrong"
+  },
+  "victory": {
+    "note": "oh wow, very sad /defeat",
+    "verdict": "wrong"
+  },
+  "wait": {
+    "verdict": "ok"
+  }
+}
