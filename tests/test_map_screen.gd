@@ -470,3 +470,55 @@ func test_recruit_tab_sends_by_caravan_when_the_hero_is_away() -> void:
 	scr._refresh()
 	check_eq(scr.view.caravan_pos.size(), 1, "and shows on the map")
 	scr.free()
+
+
+func test_town_tabs_keep_one_window_size() -> void:
+	var scr := _screen()
+	var run := scr.run
+	run.resources["gold"] = 20000
+	run.resources["wood"] = 20
+	run.resources["ore"] = 20
+	run.build("market")
+	run.town().data["built"].append("smithy")
+	var town := TownDialog.open(scr, run)
+	var tree := Engine.get_main_loop() as SceneTree
+	var sizes := {}
+	for t in ["build", "recruit", "market", "shop", "build"]:
+		town._show_tab(t)
+		for i in 3:
+			await tree.process_frame
+		var frame: Control = town.get_child(0)
+		sizes[t] = town.find_children("*", "VBoxContainer", true, false)[0].size
+	check_eq(sizes["recruit"], sizes["build"], "recruit = build")
+	check_eq(sizes["market"], sizes["build"], "market = build")
+	check_eq(sizes["shop"], sizes["build"], "shop = build")
+	scr.free()
+
+
+func test_path_dots_keep_their_colours_while_walking() -> void:
+	var scr := _screen()
+	var run := scr.run
+	var dest := Vector2i(-1, -1)
+	for p in run.map.reachable_from(run.hero.pos):
+		var res := run.path_to(p)
+		if not res.is_empty() and res["path"].size() >= 4 and res["costs"][-1] <= run.hero.move_points \
+				and run.map.object_at(p) == null and run.map.guard_of(p) < 0:
+			var clear := true
+			for q in res["path"]:
+				clear = clear and run.map.guard_of(q) < 0 and (q == run.hero.pos or run.map.object_at(q) == null)
+			if clear:
+				dest = p
+				break
+	check(dest.x >= 0, "a plain walk of 3+ steps exists")
+	var mp := run.hero.move_points
+	scr._click_tile(dest)
+	check_eq(scr.view.path.size() >= 4, true, "planned")
+	scr._click_tile(dest)  # go
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	check_eq(scr.view.path_mp, mp, "dots coloured by the move points at the start of the walk")
+	while scr._busy:
+		await tree.process_frame
+	check_eq(scr.view.path_mp, -1, "back to normal once it stands")
+	check_eq(run.hero.pos, dest)
+	scr.free()

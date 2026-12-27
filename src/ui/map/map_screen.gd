@@ -311,6 +311,7 @@ func _go(dest: Vector2i) -> void:
 	if not _can_input():
 		return
 	_busy = true
+	var mp_before := run.hero.move_points
 	run.move_hero(dest)
 	var steps: Array[Vector2i] = []
 	for i in range(_event_idx, run.events.size()):
@@ -319,14 +320,24 @@ func _go(dest: Vector2i) -> void:
 	# The walk already happened in the logic (fog lifted, pickups taken): one map redraw now, then only
 	# the overlay (hero) moves along the steps.
 	view.queue_redraw()
+	# The planned path keeps its colours from before the walk; each dot goes as the hero reaches it.
+	if not view.path.is_empty() and view.path[0] == MapView.pixel_to_tile(view.hero_draw_pos):
+		view.path_mp = mp_before
+	else:
+		view.path = []  # the walk doesn't follow the plan shown: drop it rather than mislead
+		view.path_costs = []
+	view.path_walked = 0
 	for p in steps:
 		var tw := create_tween()
 		Audio.play("hero_step")
 		tw.tween_property(view, "hero_draw_pos", MapView.tile_center(p), STEP_TIME)
 		tw.parallel().tween_method(_hop_phase, 0.0, 1.0, STEP_TIME)
 		await tw.finished
+		view.path_walked += 1
 		_follow_hero(p)
 	_hop_phase(1.0)
+	view.path_mp = -1
+	view.path_walked = 0
 	view.hero_draw_pos = MapView.tile_center(run.hero.pos)
 	if run.hero.pos == dest:
 		_clear_plan()

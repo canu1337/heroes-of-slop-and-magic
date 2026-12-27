@@ -22,6 +22,11 @@ var hero_lean := 0.0
 ## Caravans on the road (world positions, set by MapScreen from RunState.caravans), drawn as wagons.
 var caravan_pos: Array[Vector2] = []
 var path: Array[Vector2i] = []
+## While the hero walks: the move points it had when it set off (the logic has already spent them, so
+## colouring by what is left turned the dots ahead red), and how many path tiles it has walked so far
+## (those dots are gone). -1 / 0 when standing.
+var path_mp := -1
+var path_walked := 0
 var path_costs: Array[int] = []
 var cursor := Vector2i(-1, -1)
 var show_cursor := false
@@ -744,9 +749,9 @@ func _draw_path() -> void:
 		return
 	# Cardboard tokens: green for steps you reach today, red-brown for later days; the destination
 	# token shows how many more days it takes.
-	var mp := run.hero.move_points
+	var mp := run.hero.move_points if path_mp < 0 else path_mp
 	var daily := maxi(1, run.hero.daily_move())
-	for i in range(1, path.size()):
+	for i in range(1 + path_walked, path.size()):
 		var today := path_costs[i] <= mp
 		var col := Color("#a6d97e") if today else Color("#e59a7c")
 		var c := tile_center(path[i])

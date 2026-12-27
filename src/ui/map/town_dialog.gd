@@ -176,6 +176,9 @@ func _refresh() -> void:
 			focus = btn
 		if first_buildable == null and not btn.disabled:
 			first_buildable = btn
+	# Every tab keeps the Build grid's height (the tallest page; the town opens on it), so the window
+	# doesn't jump when switching tabs.
+	_page.custom_minimum_size.y = maxf(_page.custom_minimum_size.y, _grid.get_combined_minimum_size().y)
 	if focus == null or focus.disabled:
 		focus = first_buildable
 	if focus == null:
