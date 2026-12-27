@@ -3795,3 +3795,371 @@ The imps are faster (6 vs 4). With the new AI they should strike first and win m
 Tier 1 is back to 53%, and the other tiers are unchanged. Updating the caution test, then the bot at both Warlord strengths for both factions:
 
 These numbers exactly match the earlier ones, which is suspicious. Checking that the bot really runs the current code:
+
+The town shops, leftover Renown and the Caravan are in, and the game is rebalanced. All 208 tests pass and everything is committed.
+
+**Town shops** (both bought from anywhere, in a new Shop tab):
+- **Blacksmith / Bone Forge:** sells 2 minor and 1 major artifact each week, at 1.5 times their value. It also has drills for +1 attack or defense.
+- **Mage Guild / Witch Hut:** sells 3 spells each week, up to level 1 in week 1, level 2 in week 2, level 3 in week 3. It also has study for +1 power or knowledge.
+- **Lessons** start at 1500 gold and cost 1000 more each time, per shop. That gives last-week gold somewhere to go.
+- **Bought artifacts earn no Renown**, so gold can't be turned straight into score.
+
+**Leftover gold:** resources still in your treasury at the end now give 1 Renown per 500 gold of value. The Renown screen lists it as "Treasury left".
+
+**Caravan Post / Toad Caravan:** with it built, you can recruit at the town while your hero is away. The tab shows "Recruit (caravan)" with Send buttons. It costs 10% more gold. The units ride a wagon along the road (about 2000 movement a day, ignoring monsters) and join at the start of the day they arrive. If your army has no free slot, they wait. The wagon shows on the map, and hovering it says what it carries and when it arrives.
+
+**Sprites:** Blacksmith, Mage Guild and Caravan, each in a Bastion and a Mire version. The build screen now has 7 columns so all 13 buildings fit. The Guide explains the shops and the leftover-gold Renown.
+
+**Rebalance:**
+- **A bug from my earlier AI fix:** the tier sweep showed it broke even fights. Tier 1 levies started beating bog imps 96% of the time instead of 53%: I'd made the AI drop its caution too fast, so faster units walked into reach without attacking. Caution fades at the old rate again. The two parts you asked for stay: the stronger army charges, and holding units head for your army, not a corner. All tiers are back in the 40–60% range.
+- **The bot now plays like a player:** it builds the Caravan Post and the shops, recruits by caravan and spends spare gold at the shops.
+- **The Warlord is weaker:** almost every loss was the final fight against him. His army is now 0.8 of its size formula instead of 0.9, which brings the bot from 13% back to 23% wins with Bastion.
+
+**Still open:** Mire is much easier than Bastion. The bot wins 58% with Mire against 23% with Bastion. The gap was already there before today (37% vs 13% at the old Warlord strength). Each faction's Warlord fields the other faction's army, so Bastion players face Mire troops at the end. I'd fix that through the units rather than give each faction its own Warlord strength.
+
+**Art budget:** $4.05 of $5 spent. My shell still holds the old key, so I run the art tool without it. Your new key in the file works.
+
+### 🧑 User
+<sub>2026-12-27 19:51 UTC</sub>
+
+okay, I'm doing some playtesting now:
+first I think that making the window better doesn't change the render resolution and so text appears blurier
+
+### 🤖 Claude
+
+I'll render the same screen at 1280×800 and at 1920×1200, then compare the text up close:
+
+Launched straight at 1920×1200 (bottom), the text is sharp, so the engine does re-render text at the bigger size. You resized the window while the game was running, though, so I'll test that next:
+
+Your desktop is KDE on Wayland at 1.6× scale. Now, which driver did your own sessions use?
+
+The Linux smoke test fails on any ERROR line, so I'll give it an explicit X11 driver (`--display-driver x11`, which overrides the project setting):
+
+One risk to check: with `WAYLAND_DISPLAY` unset, the Wayland library falls back to a default socket name. If that socket exists, my off-screen test runs could open windows on your real desktop:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 19:54 UTC</sub>
+
+scrolling with arrow keys is not smooth at all
+the map doesn't go under the ui, which I think would look nice
+
+### 🤖 Claude
+
+Now the map scrolling. Here's how arrow keys move the camera today:
+
+Panels already stop the mouse, so the map only gets events in the gaps between them, which is what we want. Implementing both changes:
+
+`_move_cursor` sets the cursor tile before calling `_hover`, so my guard would skip the gamepad's context text. Using a separate last-hovered tile instead:
+
+Moving the cursor, path, caravans and hero onto an overlay node that redraws on its own:
+
+Now point the map screen's cursor, path and hero updates at the overlay instead of the whole map:
+
+Some places set the hero's position directly without asking for a redraw. A property setter that redraws the overlay covers them all:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 20:00 UTC</sub>
+
+When I use bless on a unit (crossbowmen), the "bless" blue text appears twice
+
+### 🤖 Claude
+
+While the tests run, I'll look at the bless text. Here's where the battle shows floating spell names:
+
+The name floats twice: once from the cast itself (at the target) and once from the buff landing on the stack. Checking the spell effect types:
+
+The bless fix passes its test. Now a visual check of the overlay change: the hero, a planned path and the cursor should all still draw. I'll plan a path with a click:
+
+That click landed on a forest tile. The hero still draws. I'll try a grass tile next to the castle:
+
+The path tokens draw on the overlay (green dots up the road), and the hero shows. Committing both fixes:
+
+One more check: the idle tool, to confirm the map still doesn't redraw while nothing moves:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 20:02 UTC</sub>
+
+the build and recruit tab don't have the same window height, haven't try the other tabs
+
+### 🤖 Claude
+
+The map stays idle: only the clock label redraws. Now the town page height:
+
+Making sure the test really catches the bug, by turning the fix off for a moment:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 20:03 UTC</sub>
+
+When my hero moves on the map the green dots showing its path changes to red, which is weird
+
+### 🤖 Claude
+
+The test fails without the fix, so it does catch the bug, and the fix is back in place. Now the path dots:
+
+A screenshot mid-walk to check the dots in place:
+
+The hero had already walked out of this crop. The test covers the colours, so I'll commit:
+
+I fixed all six things you reported. All 211 tests pass and each fix is committed. Restart the game to get them.
+
+- **Blurry text:** your game was running through XWayland, and KDE stretches XWayland windows to your 1.6× desktop scale. The project now uses Godot's native Wayland driver, so it should render at full resolution. Please check it after restarting. Where Wayland isn't available (the Deck's Gaming Mode, my off-screen tests), Godot falls back to X11 and logs three harmless errors.
+- **Choppy arrow-key scrolling:** every camera step used to redraw the whole map. Now the map is drawn once and only moved, and scrolling eases in and out. Hovering tiles and the hero walking no longer redraw the map either: they're on their own layer now. On my software renderer, a frame during scrolling went from about 250 ms to about 50 ms.
+- **Map under the UI:** the map now fills the screen under the panels and shows through the gaps. The camera still frames the open area, so the hero never ends up hidden behind a panel.
+- **Bless shown twice:** buff spells now float their name once, over the stack they hit.
+- **Town tab heights:** every tab now keeps the Build tab's height, so the window no longer jumps. A test checks Recruit, Market and Shop.
+- **Path dots turning red while walking:** the move points are spent before the walk animation plays, so the dots ahead looked out of reach. They now keep the colour they had when the hero set off, and each one disappears as the hero reaches it. A test covers this. My mid-walk screenshot cropped the hero out, so I haven't seen it on screen yet.
+
+### 🧑 User
+<sub>2026-12-27 20:13 UTC</sub>
+
+When I bought the sun temple (only build left to build were market, caravan blacksmith and mage guild) the town window went almost fullscreen
+
+### 🤖 Claude
+
+I'll reproduce it: build everything except the Marketplace, Caravan Post, Blacksmith and Mage Guild, then open the town:
+
+Your save opens the town at 1236×678, exactly the size I measured above. So buying the Sun Temple didn't change the window's size. What changed is that since today's update it has to fit 13 buildings in 7 columns, so it is now almost full-screen all the time (1236×678 of a 1280×800 screen). The Sun Temple was probably just the first time you saw the new size. If it really grew between two clicks in the same session, tell me and I'll dig further.
+
+I can make the window smaller in two ways:
+- **Compact cards for built buildings:** once a building is built, its card shrinks to the picture, the name and a ✓. Your town keeps its full look while building and gets small as it fills up. That's the one I'd do.
+- **Smaller cards for everything:** smaller picture and text. This saves only about 60 px of height, and the text gets small on the Deck.
+
+Should I make the cards of built buildings compact (picture, name and ✓ only) so the town window shrinks as the town fills up?
+
+### 🧑 User
+<sub>2026-12-27 20:15 UTC</sub>
+
+no, it happened again when buying the market place. the town screen is fine after closing and reopening the town screen
+
+### 🤖 Claude
+
+That points to the measurement in my tab-height fix. Right after a purchase, the new cards haven't been laid out yet, and an unlaid wrapped label reports a huge height (one word per line). The page then takes that as its minimum and never shrinks back. Reopening measures again before that happens, which is why the window comes back to normal. I'll compute the height from the card size instead:
+
+Fixed: buying a building no longer makes the town window jump to full screen. Restart the game to get it.
+
+The bug came from my earlier fix that kept all town tabs the same height. That fix measured the Build grid right after a purchase, before the new cards were laid out. At that moment their wrapped descriptions report a huge height, and the window kept it until you closed it. Reopening measured again before that happened, which is why it looked normal again.
+
+The page height now comes from the card size and is corrected once the cards are laid out, so it can't get stuck too big. A new test buys the Marketplace with the town open and checks that the window keeps its size; it fails without the fix. All 212 tests pass and it's committed.
+
+### 🧑 User
+<sub>2026-12-27 20:31 UTC</sub>
+
+in the shop, the text when not enough money is "Too dear", I don't understand it
+
+### 🤖 Claude
+
+I'll change it to "Can't afford" and add a hover explanation to each greyed-out button:
+
+The shop's greyed-out buttons now say "Can't afford" instead of "Too dear", and the price next to them stays red. While I was there, I changed "No slot" to "Slots full". Every greyed-out button also explains itself on hover: "Not enough gold.", "Bought this week: new stock comes next week.", "Your hero already knows this spell." or "Every artifact slot is full."
+
+I checked it in a screenshot, the map-screen tests pass, and it's committed.
+
+### 🧑 User
+<sub>2026-12-27 20:45 UTC</sub>
+
+add scroll wheel zoom / dezoom
+
+### 🤖 Claude
+
+I'll check how the map toys pick their sprite resolution, since zooming changes how big they appear on screen:
+
+Now the map screen:
+
+Restoring the saved zoom when a run starts:
+
+The zoom test passes: the point under the mouse stays put. Screenshots zoomed out and zoomed in:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 20:46 UTC</sub>
+
+i have one notification for each type of unit I buy with the caravan, compile it into one
+
+### 🤖 Claude
+
+Zoom works at both ends. Now the caravan notifications:
+
+I'll merge them: while the newest notification is about the same caravan (same day and arrival), each purchase updates it instead of adding a new one.
+
+When a card is replaced, the new one shouldn't fade in again, or it would flicker:
+
+The test caught that `_refresh` doesn't read new events. I'll check what does:
+
+Purchases are announced at the next move, all together, so the merge handles that case too. I'll make the test read the events the same way:
+
+Both are done: the map now zooms with the mouse wheel, and units bought into one caravan get a single notification. All 213 tests pass and both changes are committed. Restart the game to get them.
+
+**Zoom**
+- The mouse wheel zooms in and out around the pointer, so the spot under it stays put. The `+` and `-` keys zoom around the middle of the map.
+- It goes from 0.5× (most of the map at once) to 1.6×. I checked both ends in screenshots, and the toys are redrawn sharp at the new size once the zoom stops.
+- Zooming in or out is smooth, and the wooden floor zooms along with the map.
+- The game remembers your zoom between sessions.
+- The hint at the bottom of the map now mentions the wheel.
+- There's no gamepad zoom yet. I can put it on the triggers if you want it on the Deck.
+
+**Caravan notifications**
+Everything you buy into the same caravan (same day, same arrival day) now shares one notification, e.g. "A caravan leaves town with 3 Levies, 2 Crossbowmen: it reaches your hero on day 6." Each purchase updates that notification instead of adding a new one. A test buys two kinds of units and checks that only one notification appears and that it lists both.
+
+### 🧑 User
+<sub>2026-12-27 20:49 UTC</sub>
+
+on the map, I think that items disapears before the hero can get them, timing on the animations is off
+
+### 🤖 Claude
+
+The cause is my scrolling change: the walk happens in the game logic first, and the map redraws once before the walk animation starts, so pickups vanish right away. I'll keep the old look of each tile on the path until the hero reaches it.
+
+Now a test: put a resource pile on the path and check it stays drawn until the hero reaches it.
+
+The test checked halfway through the step, before the hero lands on the tile. I'll make it wait until the hero is exactly on the tile:
+
+I fixed it: items along the hero's path now stay on the map until the hero actually steps onto their tile. All 213 tests pass and it's committed. Restart the game to get it.
+
+The game logic does the whole walk, pickups included, before the animation plays. Earlier today I changed the map to redraw once per walk to make scrolling smooth. Since then, everything the hero collects on the way vanished the moment the hero set off.
+
+Now the map remembers how each tile on the route looked before the walk and keeps showing that until the hero arrives. The same applies to mines, which only show your flag once the hero reaches them.
+
+A test puts a wood pile in the middle of a path and checks that it is still drawn as the hero steps onto it, then gone once the hero stands there.
+
+### 🧑 User
+<sub>2026-12-27 20:51 UTC</sub>
+
+redrawing when zooming is slow, I can see the blurry sprites for maybe 500ms. Also the sprites are not at the exact same place before and after zooming. Also sand moutains have two shadows
+
+### 🤖 Claude
+
+Three separate things. I'll look at how the map scales its sprites, where it positions them, and the sand mountains:
+
+I'll measure both: how long the crisp redraw takes after a zoom, and how far the sprites move between the stretched picture and the redrawn one.
+
+Both pictures look nearly the same at this size. I'll measure the shift with numbers:
+
+The redrawn map lands in exactly the same place as the stretched one (0 px shift in four spots). So the jump must happen during the zoom itself. I'll record a real wheel zoom frame by frame:
+
+The zoom itself is accurate too, within a pixel. I'll check individual sprites with small windows, since big windows could hide one sprite moving:
+
+Only 1 px differences at 1.3×. I'll try the zoomed-out end, where rounding weighs more:
+
+I can't reproduce a visible shift here: in these tests nothing moves more than 1 px. Your window may be larger than mine, so I'll check how the game scales to the window:
+
+Even with every sprite already resized, a redraw still takes 350 ms. The resizing is only part of the cost; drawing the whole map is most of it. I'll time each part of the map drawing:
+
+Found it: the felt seams (the stitched dashed lines between terrains) take 230 ms. The resized sprites take about 230 ms more, but only the first time each zoom level is used. Here are the seams:
+
+The seams only change when you explore new tiles, so I'll cache their geometry instead of rebuilding it on every redraw. Here's the batching helper they go through:
+
+Sprite sizes are stored before scaling, so the next level can be prefetched right away:
+
+The first zoom stayed slow because the prefetch ran before the map was fully explored. I'll prefetch after every full map redraw instead (cheap when everything is already cached):
+
+Every zoom level is now ready before you reach it (about 1 sprite out of 200 still gets resized on the spot). On to the sand mountains:
+
+The code draws one shadow per mountain, so the second one is probably painted into the sand mountain picture itself. I'll compare it with the grey mountain:
+
+The sand mesa sprite looks like it has a dark patch painted at its base. I'll look at how it renders on the map:
+
+The shadows disappeared completely, not just their edges. I'll check whether my new drawing code or one of the other changes caused that:
+
+The new shape's geometry checks out. I'll put the old shadow code back temporarily to narrow it down:
+
+That run broke because the old file doesn't have the new `seen` field, so the picture is stale. I'll test just the shadow lines instead:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 21:00 UTC</sub>
+
+on my current save the week meter is overlapping the ichor count
+
+### 🤖 Claude
+
+The batch draws fine (red test rectangles), so the problem is in my new soft-ellipse shape. I'll draw it bright red to see what it does:
+
+The shape works; the shadows were just far too faint after softening. I'll make them darker:
+
+Still no visible shadow, so I'll test the real call with a bright color:
+
+The shadow sits mostly behind the sprite, and the fade made the part that sticks out nearly transparent. I'll fade outward from the old edge instead, so the visible part keeps its darkness:
+
+My edit didn't apply because the red test color was still in the file. Redoing it on the current text:
+
+My line replacement also removed the lines that create the batch. Fixing that by hand:
+
+The shadows are still much weaker than in the screenshot I took before these changes. I'll render the committed version for a direct comparison:
+
+The comparison is clear: before (top), each mesa has two hard dark outlines; now (bottom), one soft shadow. It's a little light, so I'll darken it slightly. Then I'll look at your week meter overlap.
+
+At 1280×800 your save shows no overlap, so it depends on the window size. I'll try a few:
+
+No overlap at any of these sizes, so I'll check how the week ribbon is positioned:
+
+The ribbon is only placed when the window is resized, not when the resource numbers change. I'll place it from both:
+
+The ribbon test passes. The zoom test only failed because the minimum is now a power of 1.15, so I'll compare approximately:
+
+All 214 tests pass (the leak warnings at exit were there before these changes). The shadow change also affects battles, so a quick battle screenshot:
+
+The battle props (palms, rocks) now have soft single shadows too. Committing:
+
+I fixed the slow zoom and the double shadows, and made a fix for the week meter that I couldn't confirm. I couldn't reproduce the sprites moving at all. All 214 tests pass and it's committed. Restart the game to get the changes.
+
+- **Slow, blurry zoom:** I measured 540 ms per zoom. Two things caused it:
+  - **Stitched seams between terrains:** they were redrawn every time and took about 230 ms. They're now built once and only rebuilt when you explore new tiles.
+  - **Resizing the sprites:** this took another 200 ms or so for each new zoom size. Zoom now moves through fixed levels, and the sprites for the next level in and out are resized in the background, so a wheel notch finds them ready.
+
+  It's now about 150 ms here, and that's on a software renderer. Most of that is the renderer itself, so it should be much quicker on your GPU. On the web build the background resizing is off, because that build has no threads.
+- **Sprites not in the same place:** I couldn't reproduce this. I compared the stretched picture during the zoom with the crisp one after it, at 1280×800 and 1920×1200, zooming in and out. Sprites moved by at most 1 px, and nearly all by 0. If you still see it, a screenshot before and after would help, along with your window size and where you zoomed.
+- **Two shadows on sand mountains:** every toy casts two shadows, a wide soft one and a darker one under its base. Both had hard edges, so on light sand under the wide mesas they showed as two separate outlines. They now fade out at the edges and blend into one shadow. That's on every map toy and battle prop, so the shadows look a little softer everywhere.
+- **Week meter over the ichor count:** with a copy of your save, I saw no overlap at any window size I tried. But the week meter was only placed when the window was resized, and it didn't account for the width of the resource numbers. It's now placed again whenever the numbers change, and it always stays to the right of them. A test with huge amounts checks it. If you still see the overlap, tell me your window size.
+
+### 🧑 User
+<sub>2026-12-27 21:06 UTC</sub>
+
+on my current save the week meter is overlapping the ichor count
+
+### 🤖 Claude
+
+You're still seeing it, so I'll check whether the game changes its UI scale based on your screen:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 21:06 UTC</sub>
+
+no it was an error
+
+### 🤖 Claude
+
+No problem. Your latest save (week 3, day 1) renders without the overlap: the week meter now starts just right of the ichor count. It sits slightly right of center now, because centered it would have covered the ichor count again.
+
+### 🧑 User
+<sub>2026-12-27 21:10 UTC</sub>
+
+add gamepad zoom on the triggers also I can't scroll for a few ms just after zooming
+
+### 🤖 Claude
+
+Now tests for both: a trigger pull zooms, and scrolling during a zoom still moves the camera:
+
+The camera was clamped at the map's edge (the hero starts near a corner). I'll start the test from the middle of the map:
+
+Checking that the test really catches the old behaviour, by turning the fix off for a moment:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-27 21:11 UTC</sub>
+
+sometimes double clicks happens (might be my mouse but I doubt it) like double buying or double passing the day
+
+### 🤖 Claude
+
+All three are done and committed, and all 217 tests pass. Restart the game to get them.
+
+**Trigger zoom:** LT zooms out and RT zooms in, one step per pull. In gamepad mode it zooms around the cursor tile, otherwise around the middle of the map. The gamepad hint on the map now mentions it.
+
+**Scrolling right after zooming:** while the zoom eased in, each frame reset the camera so the point under the mouse stayed fixed, which threw away any scrolling or dragging. Now scrolling moves that point along with the camera, so you can scroll during a zoom. A test checks this and fails without the fix.
+
+**Double clicks:** your run's action log shows two "end day" in a row (#169 and #170) with nothing in between, which fits what you saw. I can't tell whether it's the mouse or the system, since the log has no timestamps. Today's switch to native Wayland could also be sending some clicks twice. I added two guards:
+- **Repeated clicks:** a second press of the same mouse button at the same spot within 70 ms is dropped. A deliberate double click takes longer than that, so it still works.
+- **End day:** it's ignored for half a second after the previous one, which covers the keyboard and gamepad too.
+
+Each dropped click prints `input: dropped a repeated click (N ms after the last one)` to the console. If you see those lines in your debug output, we'll know it really was doubled input, and N will hint at the cause: near 0 ms points to the system, 10–60 ms to the mouse switch.
+
+### 🧑 User
+<sub>2026-12-27 21:23 UTC</sub>
+
+update the transcript and commit
