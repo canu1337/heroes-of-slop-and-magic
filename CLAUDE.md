@@ -58,6 +58,8 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   (sources in assets/audio/LICENSES.md) and rewrites data/audio.json's "sfx". I can't hear: verify with
   `--audio-log` (game or battle scene) which prints every sound / music switch; the user judges by ear.
   Tests, headless runs, `--screenshot` runs and `--mute` are silent (no playback at all).
+  The user reviews sounds with `godot --path . res://tools/sound_check.tscn` (play each file / as in game,
+  OK / Wrong / Unsure + note); verdicts land in tools/audio/review.json: read it before changing sounds.
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
 
 ## Architecture
