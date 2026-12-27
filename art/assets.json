@@ -841,6 +841,41 @@
       "prop": true,
       "prompt": "a toy market stall: a wooden stall with a striped awning, crates of fruit, barrels and a hanging scale",
       "height": 256
+    },
+    "bld_town_hall_mire": {
+      "kind": "object",
+      "prop": true,
+      "color": "mire",
+      "prompt": "a toy swamp town hall: a sturdy two-storey hut of mud and reeds on wooden stilts, a thatched roof with moss, a bone horn above the door and a small tattered green banner",
+      "height": 256
+    },
+    "bld_city_hall_mire": {
+      "kind": "object",
+      "prop": true,
+      "color": "mire",
+      "prompt": "a toy grand swamp longhouse: a big hall of dark logs and dried mud with a curved thatched roof, carved bone totems at the corners and glowing yellow lanterns",
+      "height": 256
+    },
+    "bld_well_mire": {
+      "kind": "object",
+      "prop": true,
+      "color": "mire",
+      "prompt": "a toy bog well: a round well of mossy rocks and gnarled roots with a little reed roof, a crank and a dripping wooden bucket of murky green water",
+      "height": 256
+    },
+    "bld_citadel_mire": {
+      "kind": "object",
+      "prop": true,
+      "color": "mire",
+      "prompt": "a toy swamp citadel: a tall keep of mossy black stone grown through with twisted roots, a heavy gate with bone spikes and two crooked towers",
+      "height": 256
+    },
+    "bld_market_mire": {
+      "kind": "object",
+      "prop": true,
+      "color": "mire",
+      "prompt": "a toy swamp trader stall: a ramshackle wooden stall with a patched hide awning, jars of glowing potions, baskets of mushrooms, hanging dried fish and a hanging scale",
+      "height": 256
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

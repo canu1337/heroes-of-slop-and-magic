@@ -406,3 +406,10 @@ func test_every_town_building_card_has_a_picture() -> void:
 		check(card.find_child("Picture", true, false) != null, "%s card shows a picture" % id)
 		card.free()
 	scr.free()
+
+
+func test_mire_towns_get_their_own_building_pictures() -> void:
+	for id in ["town_hall", "city_hall", "well", "citadel", "market"]:
+		check_eq(TownDialog.building_picture(id, "mire"), "res://assets/objects/bld_%s_mire.png" % id)
+		check_eq(TownDialog.building_picture(id, "bastion"), "res://assets/objects/bld_%s.png" % id, "bastion: shared")
+	check_eq(TownDialog.building_picture("dwelling_1", "mire"), "", "dwellings show their creature instead")

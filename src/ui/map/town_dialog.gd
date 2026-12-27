@@ -160,10 +160,13 @@ func _refresh() -> void:
 		UiKit.focus_later(focus)
 
 
-## The toy picture of a non-dwelling building ("" if there is none).
-static func building_picture(id: String) -> String:
-	var p := "res://assets/objects/bld_%s.png" % id
-	return p if ResourceLoader.exists(p) else ""
+## The toy picture of a non-dwelling building: the faction's own (bld_<id>_<faction>.png), else the
+## shared one ("" if there is none).
+static func building_picture(id: String, faction := "") -> String:
+	for p in ["res://assets/objects/bld_%s_%s.png" % [id, faction], "res://assets/objects/bld_%s.png" % id]:
+		if (faction != "" or not p.contains("_.png")) and ResourceLoader.exists(p):
+			return p
+	return ""
 
 
 func _card(id: String) -> Control:
@@ -181,7 +184,7 @@ func _card(id: String) -> Control:
 	col.add_child(name_l)
 	# Picture: a dwelling shows its creature, the other buildings their toy (assets/objects/bld_<id>.png).
 	var u := Buildings.dwelling_unit(id, run.faction)
-	var pic := UnitSprites.unit_path(u) if u != "" else building_picture(id)
+	var pic := UnitSprites.unit_path(u) if u != "" else building_picture(id, run.faction)
 	if pic != "" and ResourceLoader.exists(pic):
 		var img := TextureRect.new()
 		img.name = "Picture"
