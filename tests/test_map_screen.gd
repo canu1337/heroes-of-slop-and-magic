@@ -614,3 +614,38 @@ func test_day_ribbon_never_covers_the_resources() -> void:
 	var bar_end := bar.global_position.x + bar.get_combined_minimum_size().x
 	check(ribbon.global_position.x >= bar_end, "ribbon (x %d) right of the amounts (end %d)" % [ribbon.global_position.x, bar_end])
 	scr.free()
+
+
+func test_triggers_zoom_and_scrolling_works_while_zooming() -> void:
+	var old := Settings.current
+	Settings.current = Settings.new()  # path "": never written
+	var scr := _screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	scr._cam = Vector2(scr.run.map.width, scr.run.map.height) * MapView.T / 2.0  # away from the clamped edges
+	scr._apply_camera()
+	var z0 := scr._zoom_target
+	var pull := InputEventJoypadMotion.new()
+	pull.axis = JOY_AXIS_TRIGGER_RIGHT
+	pull.axis_value = 1.0
+	scr._unhandled_input(pull)
+	check(scr._zoom_target > z0, "RT zooms in")
+	var rel := InputEventJoypadMotion.new()
+	rel.axis = JOY_AXIS_TRIGGER_RIGHT
+	rel.axis_value = 0.0
+	scr._unhandled_input(rel)
+	# Mid-zoom, a pan must move the view (it used to be undone by the zoom until it settled).
+	scr._process(0.016)
+	check(scr.zoom != scr._zoom_target, "still easing")
+	var cam := scr._cam
+	scr._pan(Vector2(-40, 0))
+	scr._process(0.016)
+	check(scr._cam.x < cam.x - 30.0, "the pan sticks while zooming (%s -> %s)" % [cam, scr._cam])
+	var lt := InputEventJoypadMotion.new()
+	lt.axis = JOY_AXIS_TRIGGER_LEFT
+	lt.axis_value = 1.0
+	var before := scr._zoom_target
+	scr._unhandled_input(lt)
+	check(scr._zoom_target < before, "LT zooms out")
+	scr.free()
+	Settings.current = old

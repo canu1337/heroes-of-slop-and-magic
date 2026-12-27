@@ -5,7 +5,7 @@ extends Control
 ##
 ## Mouse: click a tile to preview the path, click it again to go. Right-drag scrolls.
 ## Gamepad: left stick / d-pad moves a tile cursor, A previews/goes, B clears the path,
-## right stick scrolls, Y ends the day, X opens the town (when next to it), Select centres.
+## right stick scrolls, LT / RT zoom, Y ends the day, X opens the town (when next to it), Select centres.
 ## Keyboard: arrows / WASD scroll, + / - zoom (or the mouse wheel), E end day, T town, C centre, Space go.
 
 signal battle_requested(request: Dictionary)
@@ -135,8 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		if _dragging:
-			_cam -= event.relative / zoom
-			_apply_camera()
+			_pan(-event.relative / zoom)
 		elif not _pad_mode or event.relative.length() > 2.0:
 			_pad_mode = false
 			view.show_cursor = false
@@ -155,6 +154,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventJoypadButton or absf(event.axis_value) > STICK_DEADZONE:
 			_set_pad_mode(true)
 
+	# Gamepad: the triggers zoom (around the cursor tile in pad mode).
+	for t: Array in [[JOY_AXIS_TRIGGER_RIGHT, ZOOM_STEP], [JOY_AXIS_TRIGGER_LEFT, 1.0 / ZOOM_STEP]]:
+		if InputSetup.trigger_pulled(event, t[0]):
+			var at := _free.get_center()
+			if _pad_mode:
+				at = view.get_global_transform_with_canvas() * MapView.tile_center(view.cursor)
+			zoom_by(t[1], at)
 	if event is InputEventKey and event.pressed and not event.echo \
 			and event.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]:
 		var zin: bool = event.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]
@@ -236,8 +242,7 @@ func _process(delta: float) -> void:
 		if want == Vector2.ZERO and _scroll_vel.length() < 20.0:
 			_scroll_vel = Vector2.ZERO
 		if _scroll_vel != Vector2.ZERO:
-			_cam += _scroll_vel * delta / zoom
-			_apply_camera()
+			_pan(_scroll_vel * delta / zoom)
 	if zoom != _zoom_target:
 		zoom = lerpf(zoom, _zoom_target, 1.0 - exp(-delta * ZOOM_EASE))
 		if absf(zoom - _zoom_target) < 0.002:
@@ -245,6 +250,15 @@ func _process(delta: float) -> void:
 		_keep_zoom_anchor()
 		if zoom == _zoom_target:
 			_zoom_settled()
+
+
+## Moves the camera by `world` px. While a zoom eases in, the point it zooms around moves along
+## (the zoom sets the camera from it each frame, which made scrolling stop until the zoom ended).
+func _pan(world: Vector2) -> void:
+	_cam += world
+	if zoom != _zoom_target:
+		_zoom_world += world
+	_apply_camera()
 
 
 ## Zooms by `factor` around `screen_pos` (the mouse; the free area's centre for keys), eased.
@@ -838,7 +852,7 @@ func _show_context(p: Vector2i) -> void:
 			var o := run.map.object_at(p)
 			hint = "Your hero" + (("   ·   %s to recruit" % ("A" if _pad_mode else "click")) if o != null and (o.kind == "town" or o.kind == "dwelling") else "")
 		else:
-			hint = ("A: plan a path   ·   B: back to the hero" if _pad_mode else "Click to plan a path, click again to go   ·   right-drag to scroll, wheel to zoom")
+			hint = ("A: plan a path   ·   B: back to the hero   ·   LT / RT: zoom" if _pad_mode else "Click to plan a path, click again to go   ·   right-drag to scroll, wheel to zoom")
 	_hint_label.text = hint
 
 
