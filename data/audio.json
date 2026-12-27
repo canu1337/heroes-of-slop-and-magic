@@ -100,8 +100,7 @@
     },
     "chest": {
       "files": [
-        "res://assets/audio/sfx/chest_1.ogg",
-        "res://assets/audio/sfx/chest_2.ogg"
+        "res://assets/audio/sfx/chest_1.ogg"
       ],
       "volume_db": -6,
       "pitch_jitter": 0.04
@@ -285,16 +284,19 @@
   },
   "music": {
     "hub": {
-      "file": "res://assets/audio/music/hub.ogg",
-      "volume_db": -8
+      "volume_db": -8,
+      "file": "res://assets/audio/music/hub.ogg"
     },
     "map": {
       "file": "res://assets/audio/music/map.ogg",
       "volume_db": -10
     },
     "battle": {
-      "file": "res://assets/audio/music/battle.ogg",
-      "volume_db": -10
+      "volume_db": -10,
+      "files": [
+        "res://assets/audio/music/battle_1.ogg",
+        "res://assets/audio/music/battle_2.ogg"
+      ]
     }
   }
 }

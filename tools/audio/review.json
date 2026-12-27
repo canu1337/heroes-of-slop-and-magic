@@ -1,35 +1,39 @@
 {
   "artifact": {
-    "note": "lol sounds like a windows warning popup",
+    "note": "should be a tada sound",
     "verdict": "wrong"
   },
   "back_off": {
-    "note": "book sound too ?",
-    "verdict": "wrong"
+    "note": "",
+    "verdict": "ok"
   },
   "buff": {
-    "note": "metalic / drop of water sounds",
+    "note": "should be a generic magic psiou sound",
     "verdict": "wrong"
   },
   "buy": {
     "verdict": "ok"
   },
   "cast": {
-    "note": "1 is sneezing, 2 is ok"
+    "note": "1 is sneezing, 2 is ok",
+    "verdict": "ok"
   },
   "cast_fire": {
     "verdict": "ok"
   },
   "chest": {
     "note": "old creaky door",
-    "verdict": "wrong"
+    "picks": [
+      "80-CC0-RPG-SFX_0/x/chain_03.ogg"
+    ],
+    "verdict": "ok"
   },
   "death": {
-    "note": "generic sound ? sounds a bit like a toy hitting the ground",
+    "note": "should maybe different by factions ? or type of creatures ? like human a fire elemental don't sound the same",
     "verdict": "wrong"
   },
   "defeat": {
-    "note": "kinda meh, not the correct emotion",
+    "note": "should be sad trumpet",
     "verdict": "wrong"
   },
   "defend": {
@@ -37,44 +41,57 @@
     "verdict": "ok"
   },
   "encounter": {
-    "note": "generic paper / book sound",
+    "note": "should be a small war /adventure like jingle",
     "verdict": "wrong"
   },
   "flag_mine": {
-    "note": "weird metallic sound",
+    "note": "should have some of pickaxe or at least heavy metal sound",
+    "picks": [],
     "verdict": "wrong"
   },
   "hero_step": {
     "verdict": "ok"
   },
   "hit": {
-    "note": "generic toc sound",
+    "note": "should maybe different by factions ? or type of creatures ? like human a fire elemental don't sound the same",
     "verdict": "wrong"
   },
   "learn_spell": {
     "verdict": "ok"
   },
   "level_up": {
-    "note": "sad sound",
+    "note": "should be a joyous medieval jingle",
     "verdict": "wrong"
   },
   "melee": {
     "note": "okay but sounds like sharpening a knife",
     "verdict": "ok"
   },
+  "music:battle": {
+    "picks": [
+      "music/battle_hope.ogg",
+      "music/battle_wizards_battlefield.ogg"
+    ],
+    "verdict": "ok"
+  },
   "music:hub": {
     "note": "too much toyy and high notes",
+    "picks": [
+      "music/map_minstrel_dance.mp3"
+    ],
     "verdict": "wrong"
   },
   "music:map": {
-    "verdict": "ok"
+    "note": "needs more alternatives",
+    "verdict": "wrong"
   },
   "new_day": {
-    "note": "dice sound",
+    "note": "should be a joyous medieval jingle",
+    "picks": [],
     "verdict": "wrong"
   },
   "new_week": {
-    "note": " bit short but joyous boing sound",
+    "note": "should be a joyous medieval jingle",
     "verdict": "wrong"
   },
   "pickup_gem": {
@@ -87,20 +104,22 @@
     "verdict": "ok"
   },
   "pickup_wood": {
+    "note": "should be saw sound",
     "verdict": "wrong"
   },
   "retreat": {
+    "note": "should be sad trumpet",
     "verdict": "wrong"
   },
   "round": {
     "note": "funny, sounds like someone flipping through a book"
   },
   "shoot": {
-    "note": "sounds like lighting up a match",
+    "note": "needs a bow + arrow sound",
     "verdict": "wrong"
   },
   "shrine": {
-    "note": "someone sneezing ?",
+    "note": "should be some mystic sound or prayer",
     "verdict": "wrong"
   },
   "ui_click": {
@@ -111,7 +130,10 @@
   },
   "ui_error": {
     "note": "it's a lasery sound",
-    "verdict": "wrong"
+    "picks": [
+      "kenney_interfaceSounds/x/Audio/error_008.ogg"
+    ],
+    "verdict": "ok"
   },
   "ui_open": {
     "verdict": "ok"
@@ -123,7 +145,7 @@
     "verdict": "ok"
   },
   "units_joined": {
-    "note": "tick / plastic generic sound",
+    "note": "I don't what should be here",
     "verdict": "wrong"
   },
   "victory": {

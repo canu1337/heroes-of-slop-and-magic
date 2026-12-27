@@ -52,6 +52,22 @@ static func play(id: String) -> void:
 
 
 ## Switches the music ("" stops it). The same track again keeps playing.
+## "<base>_<voice>" (e.g. hit_slime) if there is such a sound, else `base`. Returns the id played.
+static func play_voiced(base: String, voice: String) -> String:
+	var id := base + "_" + voice
+	if voice == "" or not has_sound(id):
+		id = base
+	play(id)
+	return id
+
+
+## A music track's files: "files" (one is picked at random each time the track starts) or "file".
+static func music_files(def: Dictionary) -> Array:
+	if def.has("files"):
+		return def["files"]
+	return [def["file"]] if def.has("file") else []
+
+
 static func music(track: String) -> void:
 	ensure()._switch_music(track)
 
@@ -199,7 +215,10 @@ func _switch_music(track: String) -> void:
 	var def: Dictionary = data()["music"].get(track, {})
 	if def.is_empty():
 		return
-	var s := _stream(str(def["file"]))
+	var files := music_files(def)
+	if files.is_empty():
+		return
+	var s := _stream(str(files[_rng.randi() % files.size()]))
 	if s == null:
 		return
 	if "loop" in s:

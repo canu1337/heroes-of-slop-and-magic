@@ -63,6 +63,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `python3 tools/audio/candidates.py` lists alternatives per sound (pools in that script) for the tool's
   Alternatives view; the user's "picks" there override prepare_sfx.py's sources (music picks too).
   The packs live in build/audio_packs/ (git-ignored; re-download from LICENSES.md if lost).
+  Units have a `voice` (data/units.json: human, goblin, beast, brute, slime, fire, stone): battles play
+  `hit_<voice>` / `death_<voice>` via `Audio.play_voiced` when picked, else plain hit / death.
+  A music track has "file" or "files" (one picked at random each start; `Audio.music_files`).
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
 
 ## Architecture

@@ -77,7 +77,8 @@ SOURCES = {
 
 MAX_LEN = 2.0  # s; sound effects never run longer
 JINGLE_MAX_LEN = 6.0  # jingles (victory, level up, ...) are allowed to finish
-JINGLES = {"victory", "defeat", "level_up", "new_week", "artifact"}
+JINGLES = {"victory", "defeat", "level_up", "new_week", "artifact", "new_day", "encounter", "retreat"}
+VOICES = ["human", "goblin", "beast", "brute", "slime", "fire", "stone"]  # data/units.json "voice"
 REVIEW = ROOT / "tools" / "audio" / "review.json"
 
 # Music candidates (build/audio_packs/music) -> where they come from (all CC0), for LICENSES.md.
@@ -90,7 +91,13 @@ MUSIC_SOURCES = {
     "battle_hope.ogg": "\"Hope (Orchestral battle music)\" by MintoDog, https://opengameart.org/content/hopeorchestral-battle-music",
     "battle_fairy_battles.ogg": "\"Fairy Battles\", https://opengameart.org/content/fairy-battles",
     "battle_heartfelt_loop.ogg": "\"Heartfelt Battle\", https://opengameart.org/content/heartfelt-battle-loopable-fantasy-stringspianohorn",
-    "battle_wizards_battlefield.ogg": "\"Wizard's Battlefield\", https://opengameart.org/content/wizards-battlefield",
+    "battle_wizards_battlefield.ogg": "\"Wizard's Battlefield\" by MintoDog, https://opengameart.org/content/wizards-battlefield",
+    "victory-theme.mp3": "\"Medieval: Victory Theme\" by RandomMind, https://opengameart.org/content/medieval-victory-theme",
+    "defeat-theme.mp3": "\"Medieval: Defeat Theme\" by RandomMind, https://opengameart.org/content/medieval-defeat-theme",
+    "rejoicing.mp3": "\"Medieval: Rejoicing\" by RandomMind, https://opengameart.org/content/medieval-rejoicing",
+    "harvest-season.mp3": "\"Medieval: Harvest Season\" by RandomMind, https://opengameart.org/content/medieval-harvest-season",
+    "exploration.mp3": "\"Medieval: Exploration\" by RandomMind, https://opengameart.org/content/medieval-exploration",
+    "battle.mp3": "\"Medieval: Battle\" by RandomMind, https://opengameart.org/content/medieval-battle",
 }
 
 
@@ -128,7 +135,12 @@ def main() -> None:
     for old in OUT.glob("*.ogg"):
         old.unlink()
     sfx = {}
-    for sid, (vol, jitter, globs) in SOURCES.items():
+    sources = dict(SOURCES)
+    for v in VOICES:  # creature-specific hits / deaths exist only once picked (else plain hit / death)
+        for base in ("hit", "death"):
+            if f"{base}_{v}" in picks:
+                sources[f"{base}_{v}"] = (SOURCES[base][0], SOURCES[base][1], [])
+    for sid, (vol, jitter, globs) in sources.items():
         files = []
         if sid in picks:
             globs = picks[sid]  # exact pack-relative paths chosen by ear
@@ -148,10 +160,24 @@ def main() -> None:
         if not key.startswith("music:"):
             continue
         track = key[len("music:"):]
-        src = packs / chosen[0]
-        dst = ROOT / "assets" / "audio" / "music" / f"{track}.ogg"
-        ff("-i", str(src), "-vn", "-ar", "44100", "-c:a", "libvorbis", "-q:a", "5", str(dst))
-        print(f"music {track}: {src.name}  -> credit in LICENSES.md: {MUSIC_SOURCES.get(src.name, '(unknown source!)')}")
+        music_dir = ROOT / "assets" / "audio" / "music"
+        for old in list(music_dir.glob(f"{track}.ogg")) + list(music_dir.glob(f"{track}_*.ogg")):
+            old.unlink()
+        files = []
+        for i, rel in enumerate(chosen):  # several picks: one of them at random each time the track starts
+            src = packs / rel
+            name = f"{track}.ogg" if len(chosen) == 1 else f"{track}_{i + 1}.ogg"
+            ff("-i", str(src), "-vn", "-ar", "44100", "-c:a", "libvorbis", "-q:a", "5", str(music_dir / name))
+            files.append(f"res://assets/audio/music/{name}")
+            print(f"music {track}: {src.name}  -> credit in LICENSES.md: {MUSIC_SOURCES.get(src.name, '(unknown source!)')}")
+        entry = data["music"].get(track, {"volume_db": -10})
+        entry.pop("file", None)
+        entry.pop("files", None)
+        if len(files) == 1:
+            entry["file"] = files[0]
+        else:
+            entry["files"] = files
+        data["music"][track] = entry
     DATA.write_text(json.dumps(data, indent=2) + "\n")
 
 

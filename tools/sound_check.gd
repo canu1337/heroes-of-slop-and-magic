@@ -13,7 +13,10 @@ const REVIEW := "res://tools/audio/review.json"
 const VERDICTS := ["ok", "wrong", "unsure"]
 const VERDICT_NAMES := ["OK", "Wrong", "Unsure"]
 const PACKS := "res://build/audio_packs/"
-const JINGLE_IDS := ["victory", "defeat", "level_up", "new_week", "artifact"]
+const JINGLE_IDS := ["victory", "defeat", "level_up", "new_week", "new_day", "artifact", "encounter", "retreat"]
+const VOICES := {"human": "Levy, Crossbowman, Halberdier, Outrider, Sunblade, Bandit",
+	"goblin": "Goblin, Bog Imp", "beast": "Wolf, Spirit Wolf, Harpy, Marsh Wyrm", "brute": "Troll, Ogre",
+	"slime": "Spitter, Mudhulk, Rot Hydra", "fire": "Fire Elemental", "stone": "Earth Elemental, Skeleton"}
 
 ## Where each sound plays in the game (so it can be judged in context).
 const WHERE := {
@@ -52,7 +55,7 @@ const WHERE := {
 	"defend": "A unit takes the Defend action.",
 	"wait": "A unit takes the Wait action.",
 	"round": "A new battle round starts.",
-	"retreat": "You retreat from a battle.",
+	"retreat": "You retreat from a battle (the army is lost).",
 	"music:hub": "Music: main menu and War Council.",
 	"music:map": "Music: the adventure map.",
 	"music:battle": "Music: battles.",
@@ -134,7 +137,12 @@ func _ready() -> void:
 	for id in data["sfx"]:
 		_add_row(list, id, data["sfx"][id]["files"])
 	for track in data["music"]:
-		_add_row(list, "music:" + track, [data["music"][track]["file"]])
+		_add_row(list, "music:" + track, Audio.music_files(data["music"][track]))
+	for v in VOICES:  # creature-specific hits / deaths: no sound yet until picked (plain hit / death until then)
+		for base in ["hit", "death"]:
+			var vid: String = base + "_" + v
+			if not data["sfx"].has(vid) and _candidates.has(vid):
+				_add_row(list, vid, [])
 	_select(0)
 	_refresh_status()
 	for a in OS.get_cmdline_user_args():  # dev: --screenshot=/abs.png (muted, quits)
@@ -154,7 +162,12 @@ func _add_row(list: VBoxContainer, id: String, files: Array) -> void:
 	var names := VBoxContainer.new()
 	names.custom_minimum_size.x = 420
 	names.add_child(UiKit.label(id, 17))
-	var where := UiKit.label(WHERE.get(id, ""), 12)
+	var desc: String = WHERE.get(id, "")
+	if desc == "" and (id.begins_with("hit_") or id.begins_with("death_")):
+		var v := id.get_slice("_", 1)
+		desc = "%s, for %s (%s). Not set yet: plays the plain %s sound." % [
+			"Hurt" if id.begins_with("hit_") else "Dies", v, VOICES.get(v, ""), id.get_slice("_", 0)]
+	var where := UiKit.label(desc, 12)
 	where.autowrap_mode = TextServer.AUTOWRAP_WORD
 	where.theme_type_variation = "Dim"
 	names.add_child(where)
@@ -165,6 +178,10 @@ func _add_row(list: VBoxContainer, id: String, files: Array) -> void:
 	var is_music := id.begins_with("music:")
 	if is_music:
 		plays.add_child(_nofocus(UiKit.button("Play / stop", func() -> void: _toggle_music(id), 120)))
+	elif files.is_empty():
+		var none := UiKit.label("(no sound yet)", 13)
+		none.theme_type_variation = "Dim"
+		plays.add_child(none)
 	else:
 		plays.add_child(_nofocus(UiKit.button("As in game", func() -> void: _play_game(id), 110)))
 		for i in files.size():
@@ -220,6 +237,8 @@ func _play_file(id: String, i: int) -> void:
 
 func _play_game(id: String) -> void:
 	_select(_index_of(id))
+	if not Audio.data()["sfx"].has(id):
+		return
 	var d := _def(id)
 	var files: Array = d["files"]
 	_player.stream = load(files[randi() % files.size()])
@@ -236,7 +255,8 @@ func _toggle_music(id: String) -> void:
 		_music_on = ""
 		return
 	var d: Dictionary = Audio.data()["music"][id.trim_prefix("music:")]
-	_music_player.stream = load(d["file"])
+	var files := Audio.music_files(d)
+	_music_player.stream = load(files[randi() % files.size()])
 	_music_player.volume_db = float(d.get("volume_db", 0.0))
 	_music_player.play()
 	_music_on = id
@@ -355,17 +375,22 @@ func _open_alternatives(id: String) -> void:
 		var path: String = c["path"]
 		var gain := float(c["gain_db"])
 		row.add_child(_nofocus(UiKit.button("Play", _play_candidate.bind(path, gain), 70)))
-		var name_l := UiKit.label(path.get_file().get_basename(), 15)
-		name_l.custom_minimum_size.x = 260
+		var many := _alt_targets.size() > 1
+		var name_l := UiKit.label(path.get_file().get_basename(), 14 if many else 15)
+		name_l.custom_minimum_size.x = 210 if many else 260
+		name_l.clip_text = true
 		row.add_child(name_l)
-		var pack := UiKit.label(path.get_slice("/", 0), 12)
+		var pack := UiKit.label(path.get_slice("/", 0), 11)
 		pack.theme_type_variation = "Dim"
-		pack.custom_minimum_size.x = 180
+		pack.custom_minimum_size.x = 110 if many else 180
+		pack.clip_text = true
 		row.add_child(pack)
 		var toggles := {}
 		for t in _alt_targets:
-			var label: String = "Use" if _alt_targets.size() == 1 else t.capitalize()
-			var b := _nofocus(UiKit.button(label, _toggle_pick.bind(t, path), 110))
+			var label: String = "Use" if not many else t.capitalize()
+			var b := _nofocus(UiKit.button(label, _toggle_pick.bind(t, path), 84 if many else 110))
+			if many:
+				b.add_theme_font_size_override("font_size", 13)
 			row.add_child(b)
 			toggles[t] = b
 		list.add_child(panel)

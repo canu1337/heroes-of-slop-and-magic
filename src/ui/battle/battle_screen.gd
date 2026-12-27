@@ -238,10 +238,12 @@ func _play_event(e: Dictionary) -> void:
 			if e["ranged"]:
 				Audio.play("shoot")
 				await _projectile(at.position, dt.position, dur)
-				Audio.play("hit")
+				Audio.play_voiced("hit", d.type.voice)
 			else:
 				await at.lunge_toward(dt.position, dur)
 				Audio.play("melee")
+				if Audio.has_sound("hit_" + d.type.voice):  # the target cries out (only with its own sound)
+					Audio.play("hit_" + d.type.voice)
 			dt.flash(dur)
 			dt.shown_count = maxi(0, dt.shown_count - int(e["kills"]))
 			dt.queue_redraw()
@@ -257,7 +259,7 @@ func _play_event(e: Dictionary) -> void:
 				_log("The %s are wiped out." % _plural(s.type.name))
 			else:
 				_log("The %s is slain." % s.type.name)
-			Audio.play("death")
+			Audio.play_voiced("death", s.type.voice)
 			await field.tokens[s.id].fade_out(_scaled(0.35))
 		"wait":
 			var s: BattleStack = battle.stacks[e["stack"]]
@@ -287,7 +289,7 @@ func _play_event(e: Dictionary) -> void:
 			if e["kills"] > 0:
 				txt += "  ☠%d" % e["kills"]
 			field.float_text(tok.position, txt, Palette.SPELL.lightened(0.3), _scaled(1.2))
-			Audio.play("hit")
+			Audio.play_voiced("hit", s.type.voice)
 			_log("%s: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
 				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
 		"buff":

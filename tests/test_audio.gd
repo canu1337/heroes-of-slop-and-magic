@@ -4,7 +4,8 @@ extends "res://tests/framework/test_case.gd"
 
 func _source_ids() -> Dictionary:
 	var ids := {}
-	var re := RegEx.create_from_string("Audio\\.play\\(\"([a-z_]+)\"")
+	# A whole literal id (not "hit_" + voice), or the base of a voiced sound (play_voiced("hit", ...)).
+	var re := RegEx.create_from_string("Audio\\.play(?:_voiced)?\\(\"([a-z_]+)\"[,)]")
 	var re2 := RegEx.create_from_string("return \"([a-z_]+)\"")
 	var stack := ["res://src"]
 	while not stack.is_empty():
@@ -43,7 +44,10 @@ func test_every_audio_file_loads() -> void:
 			check(load(f) is AudioStream, "loads " + str(f))
 	for t in ["hub", "map", "battle"]:
 		check(d["music"].has(t), "music for " + t)
-		check(load(d["music"][t]["file"]) is AudioStream, "music loads: " + t)
+		var files := Audio.music_files(d["music"][t])
+		check(not files.is_empty(), "music has files: " + t)
+		for f in files:
+			check(load(f) is AudioStream, "music loads: " + f)
 
 
 func test_play_and_music_switch_without_errors() -> void:
@@ -59,3 +63,16 @@ func test_play_and_music_switch_without_errors() -> void:
 	Audio.music("")
 	await tree.create_timer(Audio.FADE + 0.3).timeout  # let the fades finish (no streams held at exit)
 	check(AudioServer.get_bus_index("SFX") >= 0 and AudioServer.get_bus_index("Music") >= 0, "buses exist")
+
+
+func test_creature_voices() -> void:
+	var voices := ["human", "goblin", "beast", "brute", "slime", "fire", "stone"]
+	for id in UnitDB.all_ids():
+		var v := UnitDB.get_type(id).voice
+		check(v in voices, "%s has a known voice (%s)" % [id, v])
+	Audio.ensure()
+	check_eq(Audio.play_voiced("hit", "nonexistent"), "hit", "no voiced sound: the plain one")
+	check_eq(Audio.play_voiced("death", ""), "death")
+	for v in voices:
+		var id := Audio.play_voiced("hit", v)
+		check(id == "hit" or id == "hit_" + v, "voiced or plain")

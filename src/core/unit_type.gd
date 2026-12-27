@@ -8,6 +8,9 @@ const RARE_RESOURCE_VALUE := 200
 var id: String
 var name: String
 var faction: String
+## Sound family for hit / death sounds (human, goblin, beast, brute, slime, fire, stone): Audio
+## plays "hit_<voice>" / "death_<voice>" when data/audio.json has them, else plain "hit" / "death".
+var voice: String
 var tier: int
 var attack: int
 var defense: int
@@ -28,6 +31,7 @@ static func from_dict(type_id: String, d: Dictionary) -> UnitType:
 	t.id = type_id
 	t.name = d.get("name", type_id)
 	t.faction = d.get("faction", "neutral")
+	t.voice = d.get("voice", "")
 	t.tier = int(d.get("tier", 1))
 	t.attack = int(d["attack"])
 	t.defense = int(d["defense"])
