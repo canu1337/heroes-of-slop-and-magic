@@ -137,3 +137,23 @@ func test_menu_round_trip() -> void:
 	check_eq(g.menu.find_children("*", "SettingsDialog", true, false).size(), 1, "Settings from the menu")
 	g.free()
 	_clean()
+
+
+
+func test_test_saves_never_archive_into_the_real_runs_folder() -> void:
+	var g := Game.new()
+	g._save_path = SAVE
+	check(g._archive_dir() != RunSave.ARCHIVE_DIR, "a test save archives beside itself: " + g._archive_dir())
+	g._save_path = RunSave.DEFAULT_PATH
+	check_eq(g._archive_dir(), RunSave.ARCHIVE_DIR, "the real save keeps user://runs")
+	g.free()
+	_remove_test_archive()
+
+
+## The archive folder the flow tests' finished runs land in.
+static func _remove_test_archive() -> void:
+	var dir := SAVE.get_basename() + "_runs"
+	if DirAccess.dir_exists_absolute(dir):
+		for f in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir.path_join(f))
+		DirAccess.remove_absolute(dir)

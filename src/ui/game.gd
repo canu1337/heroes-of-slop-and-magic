@@ -105,9 +105,12 @@ func _process(delta: float) -> void:
 		autosave()
 
 
-## Finished runs are archived next to the run save (user://runs for the real one).
+## Finished runs are archived in user://runs for the real save only; any other save (tests, --save=)
+## gets its own folder beside it ("<save>_runs"): a test save in user:// once filled the real archive.
 func _archive_dir() -> String:
-	return _save_path.get_base_dir().path_join("runs")
+	if _save_path == RunSave.DEFAULT_PATH:
+		return RunSave.ARCHIVE_DIR
+	return _save_path.get_basename() + "_runs"
 
 
 func autosave() -> void:
