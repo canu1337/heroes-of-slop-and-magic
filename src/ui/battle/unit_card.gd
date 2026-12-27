@@ -63,7 +63,7 @@ func show_stack(s: BattleStack) -> void:
 		_sprite.flip_h = s.side == 1
 	var tags := []
 	if t.is_ranged():
-		tags.append("shots %d/%d" % [s.shots_left, t.shots])
+		tags.append("shoots anywhere (%d/%d)" % [s.shots_left, t.shots] if s.shots_left > 0 else "out of shots")
 	for ab in t.abilities:
 		tags.append(ab.replace("_", " "))
 	if s.defending:

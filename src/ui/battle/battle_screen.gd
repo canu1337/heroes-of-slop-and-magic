@@ -579,6 +579,9 @@ func _update_candidate() -> void:
 	field.show_cursor = true
 	var target_id: int = _candidate.get("target", -1) if not _candidate.is_empty() and _candidate["type"] != Battle.Act.CAST else -1
 	field.set_token_flags(_hover_stack.id if _hover_stack != null else -1, target_id)
+	# Hovering another stack (not the one acting, not while aiming a spell) shows where it can reach.
+	var other := _hover_stack if _hover_stack != null and _hover_stack != battle.current and _spell_mode == "" else null
+	field.show_reach_of(other, 0)  # side 0 = the player
 	field.queue_redraw()
 	_refresh_info()
 

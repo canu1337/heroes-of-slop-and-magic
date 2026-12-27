@@ -303,3 +303,22 @@ func test_battle_log_opens_with_every_line() -> void:
 	await tree.process_frame
 	check(scr._log_view.visible, "R3 opens it on a pad")
 	scr.free()
+
+
+func test_hovering_an_enemy_shows_its_reach() -> void:
+	var scr := _magic_screen()
+	var gob: BattleStack = null
+	for s in scr.battle.stacks:
+		if s.side == 1:
+			gob = s
+	scr.field.cursor = gob.pos
+	scr._update_candidate()
+	check(scr.field.other_enemy, "enemy tint")
+	check_eq(scr.field.other_reach.size(), scr.battle.reachable(gob).size(), "its walk range")
+	check(not scr.field.other_strike.is_empty(), "and the ring it can strike")
+	for p in scr.field.other_strike:
+		check(not scr.field.other_reach.has(p), "ring is outside the walk range")
+	scr.field.cursor = scr.battle.current.pos
+	scr._update_candidate()
+	check(scr.field.other_reach.is_empty(), "the acting stack shows no extra range")
+	scr.free()

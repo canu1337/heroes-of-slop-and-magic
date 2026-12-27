@@ -18,6 +18,11 @@ var path: Array[Vector2i] = []
 var spell_targets: Dictionary = {}  # Vector2i -> true (valid targets while aiming a spell)
 var spell_area: Array[Vector2i] = []  # hexes the aimed spell would affect
 var show_cursor := true
+## A hovered stack's reach (not the active one): where it can walk this turn, and the ring of hexes it
+## could strike from there. Tinted by side (enemy red, yours blue) so threats can be read before moving.
+var other_reach: Dictionary = {}    # Vector2i -> true
+var other_strike: Dictionary = {}   # Vector2i -> true
+var other_enemy := true
 ## Battle terrain (BattlefieldArt): picks the obstacle props. Set before bind().
 var terrain := BattlefieldArt.DEFAULT
 ## Felt-mat picture under the grid (the grid is then drawn as thin lines); null = flat hexes.
@@ -171,6 +176,12 @@ func _draw() -> void:
 				draw_polyline(pts, Palette.HEX_LINE, 1.5)
 			else:
 				draw_polyline(pts, Color(0.12, 0.1, 0.05, 0.28), 1.5)
+	if not other_reach.is_empty():
+		var tint := Palette.BAD if other_enemy else Palette.NAVY
+		for p: Vector2i in other_reach:
+			draw_colored_polygon(hex_corners(hex_center(p), R - 2.0), Color(tint, 0.26))
+		for p: Vector2i in other_strike:
+			draw_colored_polygon(hex_corners(hex_center(p), R - 2.0), Color(tint, 0.11))
 	for p: Vector2i in battle.obstacles:
 		if UnitSprites.load_path(BattlefieldArt.prop_path(BattlefieldArt.prop_for(terrain, p))) == null:
 			_draw_rock(hex_center(p))
@@ -198,6 +209,21 @@ func _draw_overlay() -> void:
 	var a := hex_center(attack_from)
 	var b := hex_center(attack_target)
 	BoardMarks.arrow(_fx, a.lerp(b, 0.15), a.lerp(b, 0.68), Color("#f2c14e"))
+
+
+## Fills other_reach / other_strike for stack s (empty for null or a dead stack).
+func show_reach_of(s: BattleStack, viewer_side: int) -> void:
+	other_reach = {}
+	other_strike = {}
+	if s == null or not s.is_alive():
+		return
+	other_enemy = s.side != viewer_side
+	for p in battle.reachable(s):
+		other_reach[p] = true
+	for p: Vector2i in other_reach:
+		for n in Hex.neighbors(p):
+			if battle.in_bounds(n) and not other_reach.has(n) and not battle.obstacles.has(n):
+				other_strike[n] = true
 
 
 func _outline(p: Vector2i, col: Color, w: float) -> void:
