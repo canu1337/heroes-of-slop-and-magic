@@ -113,11 +113,23 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   income), shrines (+1 attack/defense, once), creature dwellings (recruit, weekly growth),
   the player's town (recruit), the Warlord's fortress (assault = final battle).
 - Weekly: town and dwelling growth, neutral monsters grow by 10%.
-- Generation (`MapGenerator`): noise terrain + obstacles, start bottom-left, fortress top-right,
+- Generation (`MapGenerator`): noise terrain + obstacles, start and fortress per the layout,
   road network (spanning tree over hubs + one loop), sealed pockets filled, then objects placed
   by difficulty = path distance from start. Guards on the main road and next to valuable objects.
   Monster strength 300 → 9500 gold value along a d^2.2 curve.
-- Warlord army = rival faction, `warlord_strength` (0.8) × weeks × full (unboosted) growth.
+- **Map variety** (`data/biomes.json`, seeded per run; the first message names the land and its twist):
+  - Biome = terrain mix, obstacle density, local monsters (3x as likely) and one twist:
+    Green Meadows (none), Drowned Marshes (3 extra chests), Iron Highlands (narrow passes, extra gold + ore mine),
+    Burning Sands (4 oases: +600 movement once a day each), Frozen North (half the wandering monsters, stronger;
+    extra crystal mine), Old Forest (dense woods, extra wolf dwelling).
+  - Layout: corner to corner, fortress at the heart, river (3 fords), ring of peaks in the middle.
+  - Landmark: twin portals, dragon's hoard (5000 gold chest, big guard), observatory (reveals radius 14).
+  - Then the whole map is rotated / mirrored (8 ways): the start can be in any corner or side.
+  - Saves keep `map.biome` / `map.layout`. Changing the generator breaks replays of older runs (same seed, new map).
+- Warlord army = rival faction, `warlord_strength` (0.6) × weeks × full (unboosted) growth.
+  The Warlord in person (boss, v0.3): 0.8 → Bastion 9%, Mire 25%; then the new maps (biomes, layouts)
+  made runs harder (0.7: 14% / 27%); faction traits first had Mire at 89% (the bog fed 20 imps a fight).
+  Now (0.6, garrisons 4 / mine, rot 15%, bog 2% up to 6): Bastion 39%, Mire 58% (120 bot runs each).
   0.9 until the smarter battle AI (charges when 1.3x stronger, closes in on the whole army) and the
   shops / Caravan Post: the bot then won Bastion 13%, Mire 37% (120 runs); at 0.8 Bastion 23%, Mire 58%.
   The faction gap (Mire's Warlord fields Bastion troops) is open.
@@ -223,6 +235,13 @@ etc., `daily_move()`, `all_spells()`, `battle_stats()`), effects applied in RunS
 
 ## 7. Content (v1)
 Two playable factions with 5 tiers each, plus neutrals and a Warlord army.
+Each faction has a battle trait (every stack of its units, the Warlord's army too) and a run trait
+(`data/factions.json`, `Factions`; shown on the War Council and in the Guide):
+- Bastion: **Shield wall** (+1 defense per adjacent allied stack, up to +3; `BattleStack.formation_bonus`,
+  kept up to date by `Battle._update_formations`) and **Garrisons** (each week, 2 Levies per held mine in the town pool).
+- Mire: **Rot** (melee hits rot the target: a fifth of the hit again at each of the next 2 round starts, no healing
+  meanwhile) and **the bog feeds** (after a won battle, Bog Imps join worth 2% of the enemy's losses, up to 6: at 10% / 20 the free imps
+  snowballed, Mire won 89%).
 - **Bastion** (order, steel and sunlight): Levy, Crossbowman, Halberdier, Outrider, Sunblade.
 - **Mire** (swamp, rot and slime): Bog Imp, Spitter, Mudhulk, Marsh Wyrm, Rot Hydra.
 - Neutrals: Wolf, Bandit, Goblin, Harpy, Troll, Ogre.

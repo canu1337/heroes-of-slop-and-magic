@@ -3,17 +3,17 @@
   "bastion": {
     "traits": [
       {"id": "shield_wall", "name": "Shield wall", "text": "Bastion troops gain +1 defense for each allied stack next to them (up to +3)."},
-      {"id": "garrisons", "name": "Garrisons", "text": "Each week, every mine you hold sends 2 Levies to your town."}
+      {"id": "garrisons", "name": "Garrisons", "text": "Each week, every mine you hold sends 4 Levies to your town."}
     ],
     "shield_wall_per_ally": 1, "shield_wall_max": 3,
-    "garrison_unit": "levy", "garrison_per_mine": 2
+    "garrison_unit": "levy", "garrison_per_mine": 4
   },
   "mire": {
     "traits": [
-      {"id": "rot", "name": "Rot", "text": "Mire melee hits leave rot: the target takes a fifth of that hit again at the start of each of the next 2 rounds, and can't be healed while it rots."},
-      {"id": "bog_feeds", "name": "The bog feeds", "text": "After each won battle, Bog Imps rise from the slain and join your army: worth a tenth of what the enemy lost (up to 20)."}
+      {"id": "rot", "name": "Rot", "text": "Mire melee hits leave rot: the target takes 15% of that hit again at the start of each of the next 2 rounds, and can't be healed while it rots."},
+      {"id": "bog_feeds", "name": "The bog feeds", "text": "After each won battle, Bog Imps rise from the slain and join your army: worth 2% of what the enemy lost (up to 6)."}
     ],
-    "rot_share": 0.2, "rot_rounds": 2,
-    "bog_unit": "bog_imp", "bog_share": 0.1, "bog_max": 20
+    "rot_share": 0.15, "rot_rounds": 2,
+    "bog_unit": "bog_imp", "bog_share": 0.02, "bog_max": 6
   }
 }

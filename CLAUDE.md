@@ -78,11 +78,14 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   and commit when a chunk of work is done.
 
 ## Architecture
-- `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).
+- `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`),
+  `Factions` (`data/factions.json`: Bastion shield wall / garrisons, Mire rot / bog feeds).
 - `src/combat/` — `Battle` (deterministic state machine, seeded RNG, event log, hero spells via Act.CAST),
-  `Spells` (`data/spells.json`),
+  `Spells` (`data/spells.json`), `Warlords` (`data/warlords.json`: the boss archetypes; the boss is a
+  stack with `boss = true` from `hero["boss"]`, killing it wins; fortress walls when `boss.walls`),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
-- `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`,
+- `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`
+  (biomes / layouts / landmarks from `data/biomes.json`, then a random rotation / mirror),
   `Artifacts` (`data/artifacts.json`).
 - `src/town/` — `Buildings` (loads `data/buildings.json`; costs, names, dwelling → unit).
 - `src/meta/` — `Settings` (volumes, fullscreen, battle speed; `user://settings.json`, `Settings.current`;

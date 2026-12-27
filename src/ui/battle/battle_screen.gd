@@ -1335,6 +1335,11 @@ func _parse_args() -> void:
 		speed_idx = clampi(int(_args["speed"]), 0, SPEEDS.size() - 1)
 
 
+## Map terrains for random dev battles (the fortress mat is only for the Warlord, behind walls).
+static func _dev_open_terrains() -> Array:
+	return BattlefieldArt.terrains().filter(func(t: String) -> bool: return t != "fortress")
+
+
 func _dev_request() -> Dictionary:
 	var seed_value := int(_args["seed"]) if _args.has("seed") else randi()
 	var rng := RandomNumberGenerator.new()
@@ -1368,7 +1373,7 @@ func _dev_request() -> Dictionary:
 		"seed": seed_value,
 		"ai_sides": [1],
 		"titles": ["Bastion (you)", "Mire"],
-		"terrain": _args.get("terrain", BattlefieldArt.terrains()[rng.randi() % BattlefieldArt.terrains().size()]),
+		"terrain": _args.get("terrain", _dev_open_terrains()[rng.randi() % _dev_open_terrains().size()]),
 	}
 
 
