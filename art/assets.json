@@ -811,6 +811,36 @@
       "kind": "icon",
       "toy": true,
       "prompt": "a single chunky plastic toy knight helmet with two white feathered wings on its sides and a royal blue plume, like the helmet of the swordsman in @Image2, seen from the front three-quarter view, with a small toy sword crossed behind it"
+    },
+    "bld_town_hall": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy town hall: a sturdy two-storey timber and stone hall with a clock above the door, a red roof and a small banner",
+      "height": 256
+    },
+    "bld_city_hall": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy grand city hall: a big white stone hall with columns, a golden dome and flags on the corners",
+      "height": 256
+    },
+    "bld_well": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy village well: a round stone well with a little wooden roof, a crank and a wooden bucket",
+      "height": 256
+    },
+    "bld_citadel": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy citadel: a tall grey stone keep with battlements, a heavy wooden gate and two corner towers",
+      "height": 256
+    },
+    "bld_market": {
+      "kind": "object",
+      "prop": true,
+      "prompt": "a toy market stall: a wooden stall with a striped awning, crates of fruit, barrels and a hanging scale",
+      "height": 256
     }
   },
   "prop_style": "High-end 3D animated feature film render of a single toy terrain prop from a fantasy toy playset, like a real store-bought plastic toy: chunky simplified rounded shapes, glossy molded and painted plastic, thin molding seams, slight paint scuffs, bold readable silhouette, bright but natural colors. Warm cinematic soft lighting with gentle rim light. Full prop in frame, centered, three-quarter view from slightly above. No characters, no figures, no base plate.",

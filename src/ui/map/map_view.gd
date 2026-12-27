@@ -12,6 +12,10 @@ const TERRAIN_COL := {
 
 var run: RunState
 var hero_draw_pos := Vector2.ZERO
+## While walking: how high the hero toy is lifted off the felt (px; its shadow stays on the ground) and
+## how far it leans into the step (radians, positive = forward).
+var hero_hop := 0.0
+var hero_lean := 0.0
 var path: Array[Vector2i] = []
 var path_costs: Array[int] = []
 var cursor := Vector2i(-1, -1)
@@ -500,7 +504,9 @@ func _draw_hero() -> void:
 		_hero_last_x = c.x
 	var spr := MapArt.sprite("hero", run.faction)
 	if not spr.is_empty():
-		ToyDraw.draw(self, spr["path"], c + Vector2(0, T * 0.28), spr["h"] * T, spr["w"] * T, Color.WHITE, _hero_face < 0.0)
+		# Walking: the toy hops (shadow stays on the felt) and rocks into the step, toward where it faces.
+		ToyDraw.draw(self, spr["path"], c + Vector2(0, T * 0.28), spr["h"] * T, spr["w"] * T, Color.WHITE,
+			_hero_face < 0.0, true, ToyDraw.ALL, null, hero_hop, hero_lean * _hero_face)
 		return
 	draw_circle(c + Vector2(0, 16), 13.0, Color(0, 0, 0, 0.35))
 	# Horse

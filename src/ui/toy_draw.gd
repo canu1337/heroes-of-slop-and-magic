@@ -15,7 +15,8 @@ enum { ALL, SHADOWS, SPRITES }
 
 ## Returns the drawn size in local units.
 static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max_w: float,
-		tint := Color.WHITE, flip := false, shadow := true, parts := ALL, batch: TriBatch = null) -> Vector2:
+		tint := Color.WHITE, flip := false, shadow := true, parts := ALL, batch: TriBatch = null,
+		lift := 0.0, lean := 0.0) -> Vector2:
 	var tex := UnitSprites.load_path(path)
 	if tex == null:
 		return Vector2.ZERO
@@ -32,7 +33,8 @@ static func draw(ci: CanvasItem, path: String, foot: Vector2, height: float, max
 		return size
 	var fx := UnitSprites.foot_x(path)
 	var f := -1.0 if flip else 1.0
-	ci.draw_set_transform(bottom.round(), 0.0, Vector2(f, 1))
+	# `lift` raises the toy off the ground (its shadows stay), `lean` tilts it around its feet (radians, clockwise).
+	ci.draw_set_transform((bottom - Vector2(0, lift)).round(), lean, Vector2(f, 1))
 	# 1 px transparent border: the map draws with texture repeat on, so an edge must never wrap onto opaque pixels.
 	var pad := Vector2.ONE / scale
 	ci.draw_texture_rect(UnitSprites.get_scaled_path(path, px, 1),

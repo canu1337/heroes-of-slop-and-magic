@@ -20,7 +20,8 @@ const BOTTOM_H := 64.0   # context card (incl. its bottom margin)
 const GAP := 10.0        # between cards in the right column
 const PAD_X := 18.0      # floor margin left / right of the map and between map and column
 const PAD_Y := 7.0       # floor margin above / below the map
-const STEP_TIME := 0.07
+const STEP_TIME := 0.11  # s per tile; the hero toy hops once per tile
+const HOP_PX := 7.0       # hop height
 const SCROLL_SPEED := 900.0
 const STICK_DEADZONE := 0.5
 
@@ -276,6 +277,13 @@ func _clear_plan() -> void:
 
 # --- Actions ------------------------------------------------------------------------
 
+## One hop per tile: up and down (a sine arc), leaning forward on the way up and back on the way down.
+func _hop_phase(t: float) -> void:
+	view.hero_hop = sin(t * PI) * HOP_PX if t < 1.0 else 0.0
+	view.hero_lean = sin(t * TAU) * 0.08 if t < 1.0 else 0.0
+	view.queue_redraw()
+
+
 func _go(dest: Vector2i) -> void:
 	if not _can_input():
 		return
@@ -289,9 +297,11 @@ func _go(dest: Vector2i) -> void:
 		var tw := create_tween()
 		Audio.play("hero_step")
 		tw.tween_property(view, "hero_draw_pos", MapView.tile_center(p), STEP_TIME)
+		tw.parallel().tween_method(_hop_phase, 0.0, 1.0, STEP_TIME)
 		tw.tween_callback(view.queue_redraw)
 		await tw.finished
 		_follow_hero(p)
+	_hop_phase(1.0)
 	view.hero_draw_pos = MapView.tile_center(run.hero.pos)
 	if run.hero.pos == dest:
 		_clear_plan()
