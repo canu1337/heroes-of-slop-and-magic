@@ -528,13 +528,26 @@ func test_path_dots_keep_their_colours_while_walking() -> void:
 	var mp := run.hero.move_points
 	scr._click_tile(dest)
 	check_eq(scr.view.path.size() >= 4, true, "planned")
+	var pile_at: Vector2i = scr.view.path[2]
+	var pile := run.map.add_object("resource", pile_at, {"res": "wood", "amount": 5})
 	scr._click_tile(dest)  # go
 	var tree := Engine.get_main_loop() as SceneTree
 	await tree.process_frame
 	check_eq(scr.view.path_mp, mp, "dots coloured by the move points at the start of the walk")
+	check(run.map.object_at(pile_at) == null, "the logic has already picked up the wood")
+	check(scr.view.ghosts.has(pile_at) and scr.view.ghosts[pile_at].id == pile.id,
+		"but it is still drawn until the hero gets there")
+	while scr._busy and MapView.pixel_to_tile(scr.view.hero_draw_pos) != pile_at:
+		await tree.process_frame
+	check(scr.view.ghosts.has(pile_at), "still there as the hero steps onto it")
+	while scr._busy and scr.view.hero_draw_pos != MapView.tile_center(pile_at):
+		await tree.process_frame
+	await tree.process_frame
+	check(not scr.view.ghosts.has(pile_at), "gone once the hero reaches it")
 	while scr._busy:
 		await tree.process_frame
 	check_eq(scr.view.path_mp, -1, "back to normal once it stands")
+	check(scr.view.ghosts.is_empty(), "nothing left over")
 	check_eq(run.hero.pos, dest)
 	scr.free()
 

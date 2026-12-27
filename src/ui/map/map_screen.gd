@@ -373,7 +373,19 @@ func _go(dest: Vector2i) -> void:
 		return
 	_busy = true
 	var mp_before := run.hero.move_points
+	# How the objects along the way look now: they keep that look until the hero gets there.
+	var before := {}
+	var planned := run.path_to(dest)
+	for q: Vector2i in (planned["path"] if not planned.is_empty() else []):
+		var o := run.map.object_at(q)
+		before[q] = null if o == null else MapObject.new(o.id, o.kind, o.pos, o.data.duplicate(true))
 	run.move_hero(dest)
+	view.ghosts = {}
+	for q in before:
+		var now := run.map.object_at(q)
+		var was: MapObject = before[q]
+		if (now == null) != (was == null) or (now != null and (now.kind != was.kind or now.data != was.data)):
+			view.ghosts[q] = was
 	var steps: Array[Vector2i] = []
 	for i in range(_event_idx, run.events.size()):
 		if run.events[i]["type"] == "step":
@@ -394,9 +406,15 @@ func _go(dest: Vector2i) -> void:
 		tw.tween_property(view, "hero_draw_pos", MapView.tile_center(p), STEP_TIME)
 		tw.parallel().tween_method(_hop_phase, 0.0, 1.0, STEP_TIME)
 		await tw.finished
+		if view.ghosts.has(p):  # the hero is there: the pickup / flag happens now
+			view.ghosts.erase(p)
+			view.queue_redraw()
 		view.path_walked += 1
 		_follow_hero(p)
 	_hop_phase(1.0)
+	if not view.ghosts.is_empty():
+		view.ghosts = {}
+		view.queue_redraw()
 	view.path_mp = -1
 	view.path_walked = 0
 	view.hero_draw_pos = MapView.tile_center(run.hero.pos)

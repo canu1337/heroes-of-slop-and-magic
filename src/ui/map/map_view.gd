@@ -26,6 +26,10 @@ var path: Array[Vector2i] = []
 ## colouring by what is left turned the dots ahead red), and how many path tiles it has walked so far
 ## (those dots are gone). -1 / 0 when standing.
 var path_mp := -1
+## While the hero walks: how objects on tiles it hasn't reached yet looked before the walk (the logic
+## has already picked them up / flagged them), drawn instead of their current state. pos -> MapObject,
+## null = nothing was there. MapScreen erases a tile as the hero reaches it.
+var ghosts := {}
 var path_walked := 0
 var path_costs: Array[int] = []
 var cursor := Vector2i(-1, -1)
@@ -125,7 +129,7 @@ func _draw() -> void:
 				var d := m.deco[m.idx(p)]
 				if d != AdventureMap.Deco.NONE:
 					_draw_deco(p, d)
-				var o := m.object_at(p)
+				var o: MapObject = ghosts[p] if ghosts.has(p) else m.object_at(p)
 				if o != null:
 					_draw_object(o, font)
 		_tb.flush(self)
