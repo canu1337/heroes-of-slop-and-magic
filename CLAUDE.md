@@ -67,6 +67,9 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `hit_<voice>` / `death_<voice>` via `Audio.play_voiced` when picked, else plain hit / death.
   A music track has "file" or "files" (one picked at random each start; `Audio.music_files`).
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
+- `python3 tools/transcript.py` rebuilds docs/CONVERSATION.md (the user's prompts + Claude's replies from every
+  session of this project, no thinking / tool calls). The user wants it updated from time to time: rerun it
+  and commit when a chunk of work is done.
 
 ## Architecture
 - `src/core/` — pure logic: `Hex` (odd-r offset hex math), `UnitType`, `UnitDB` (loads `data/units.json`).

@@ -54,5 +54,12 @@ cp assets/audio/LICENSES.md "$OUT/web/LICENSES.md"
 rm -f "$OUT/heroes-of-slop-$VER-web.zip"
 (cd "$OUT/web" && python3 -I -m zipfile -c "../heroes-of-slop-$VER-web.zip" ./*)
 ls -la "$OUT/heroes-of-slop-$VER-web.zip"
-tools/web_smoke.sh | tail -3
+# Exit 2 = the tab stopped answering (rare, cause still unknown): retry once, loudly. Engine errors fail at once.
+st=0; tools/web_smoke.sh > build/web_smoke.log 2>&1 || st=$?
+if [[ $st == 2 ]]; then
+  echo "!! web smoke: the browser stopped answering; retrying once (the hang is a known open issue)"
+  st=0; tools/web_smoke.sh > build/web_smoke.log 2>&1 || st=$?
+fi
+grep -E "frames/s|WEB SMOKE|^!!" build/web_smoke.log
+[[ $st == 0 ]] || { echo "!! web smoke test failed (build/web_smoke.log)"; exit 1; }
 echo "   try it: tools/serve_web.sh  (then open http://localhost:8060)"

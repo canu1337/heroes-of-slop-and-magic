@@ -34,11 +34,12 @@ python3 -m http.server $PORT --bind 127.0.0.1 --directory $WEB >/dev/null 2>&1 &
 SRV=$!
 # Firefox must use the Xvfb display: under Wayland it would open on the user's desktop (and hang
 # whenever that window is covered or minimised).
-env -u WAYLAND_DISPLAY MOZ_ENABLE_WAYLAND=0 xvfb-run -a -s "-screen 0 1280x1000x24" timeout 180 firefox --no-remote --profile "$OUT/profile" --marionette > "$OUT/console.log" 2>&1 &
+env -u WAYLAND_DISPLAY MOZ_ENABLE_WAYLAND=0 xvfb-run -a -s "-screen 0 1280x1000x24" timeout 180 firefox --no-remote --width 1280 --height 900 --profile "$OUT/profile" --marionette > "$OUT/console.log" 2>&1 &
 FF=$!
 ok=1
-python3 -I tools/web/smoke.py "$OUT" "http://127.0.0.1:$PORT/index.html" menu 14 || ok=0
-python3 -I tools/web/smoke.py "$OUT" "http://127.0.0.1:$PORT/_smoke_battle.html" battle 14 || ok=0
+hung=0  # the browser stopped answering Marionette (a rare tab hang, cause unknown: see docs/DESIGN.md)
+python3 -I tools/web/smoke.py "$OUT" "http://127.0.0.1:$PORT/index.html" menu 14 || hung=1
+[[ $hung == 0 ]] && { python3 -I tools/web/smoke.py "$OUT" "http://127.0.0.1:$PORT/_smoke_battle.html" battle 14 || hung=1; }
 stop_ff  # Firefox itself (killing xvfb-run alone leaves it running)
 wait $FF 2>/dev/null  # let xvfb-run stop its Xvfb (killing it leaves the X server running)
 kill $SRV 2>/dev/null; wait $SRV 2>/dev/null
@@ -46,4 +47,6 @@ rm -f $WEB/_smoke_battle.html
 if grep -qE '^console\.error: "(ERROR|SCRIPT ERROR)' "$OUT/console.log"; then
   grep -E '^console\.error: "(ERROR|SCRIPT ERROR)' -A2 "$OUT/console.log" | head -20; ok=0
 fi
-[[ $ok == 1 ]] && echo "WEB SMOKE OK" || { echo "!! web smoke test failed (see $OUT/console.log)"; exit 1; }
+[[ $ok == 1 ]] || { echo "!! web smoke test failed: engine errors (see $OUT/console.log)"; exit 1; }
+[[ $hung == 0 ]] || { echo "!! web smoke test: the browser stopped answering (see $OUT/console.log)"; exit 2; }
+echo "WEB SMOKE OK"

@@ -234,4 +234,13 @@ Unit stats live in `data/units.json`.
 5. ✅ Town & economy (buildings, growth, income, market)
 6. ✅ Run loop: time limit, Warlord, scoring
 7. ✅ Meta hub (profile, upgrades, Mire unlock, difficulty levels)
-8. Art ✅, audio (sound effects ✅, music: provisional picks), gamepad / Steam Deck polish, settings ✅ (hub + pause menu), main menu ✅, packaging ✅ (Linux release + web build, v0.1.0)
+8. Art ✅, audio ✅ (sound effects and music picked by ear in tools/sound_check.tscn; creature voices), gamepad / Steam Deck polish, settings ✅ (hub + pause menu), main menu ✅, packaging ✅ (Linux release + web build, v0.2.0)
+
+## 10. Known issues
+- **Web: rare tab hang** (open). About 1 page load in 10–25 in the web smoke test, the tab stops answering
+  (Marionette screenshot / navigate time out); the user once saw the whole tab freeze on the War Council. Seen on
+  the menu and on the dev battle page (there right as the battle starts: map music logged, battle music never).
+  Not the cause: Firefox on the user's Wayland desktop (fixed, still happens on Xvfb), the window resize, hub.ogg.
+  A muted run never hung in 9 tries (not conclusive). No threads in game code. Stack captures are blocked by
+  Firefox's sandbox; next step: CPU of the content process at the hang (busy loop vs blocked), e.g.
+  sample all descendants of the Firefox process (page processes hang off a forkserver). release.sh retries the smoke once.

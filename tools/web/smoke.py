@@ -6,7 +6,6 @@ from marionette import M
 
 out, url, name, wait = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 m = M()
-m.cmd("WebDriver:SetWindowRect", {"width": 1280, "height": 900})
 m.cmd("WebDriver:Navigate", {"url": url})
 time.sleep(wait)
 m.shot(f"{out}/{name}.png")
