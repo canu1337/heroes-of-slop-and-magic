@@ -94,6 +94,46 @@
       "color": "neutral",
       "prompt": "A big-bellied ogre with a tree-trunk club over the shoulder, crude belt and loincloth."
     },
+    "skeleton_archer": {
+      "kind": "unit",
+      "color": "summon_bone",
+      "prompt": "A skeleton archer drawing a longbow, a quiver of arrows on its back, hollow eye sockets, a ragged hood."
+    },
+    "fire_imp": {
+      "kind": "unit",
+      "color": "summon_fire",
+      "prompt": "A small fire imp with bat wings and a pointed tail, crouched to pounce, flames for hair, mean scowl."
+    },
+    "giant_spider": {
+      "kind": "unit",
+      "color": "neutral",
+      "prompt": "A giant hairy spider with eight bristly legs, raised front legs and big fangs, many eyes."
+    },
+    "goblin_shaman": {
+      "kind": "unit",
+      "color": "neutral",
+      "prompt": "A goblin shaman in a bone necklace and feather headdress, raising a gnarled staff topped with a glowing green skull."
+    },
+    "stone_golem": {
+      "kind": "unit",
+      "color": "summon_earth",
+      "prompt": "A hulking stone golem made of carved blocks, huge fists, glowing runes on its chest."
+    },
+    "basilisk": {
+      "kind": "unit",
+      "color": "neutral",
+      "prompt": "A basilisk: a six-legged scaly lizard with a crest of horns and glowing yellow eyes, low to the ground."
+    },
+    "treant": {
+      "kind": "unit",
+      "color": "neutral",
+      "prompt": "A treant: a walking oak tree with a stern bark face, branch arms with clawed twigs, roots for feet, leaves on top."
+    },
+    "young_dragon": {
+      "kind": "unit",
+      "color": "neutral",
+      "prompt": "A young red dragon with spread wings, long neck, horns and a spiked tail, a small puff of flame at its jaws."
+    },
     "troll": {
       "kind": "unit",
       "color": "neutral",

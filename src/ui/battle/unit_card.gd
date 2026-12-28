@@ -66,6 +66,10 @@ func show_stack(s: BattleStack) -> void:
 		tags.append("shoots anywhere (%d/%d)" % [s.shots_left, t.shots] if s.shots_left > 0 else "out of shots")
 	for ab in t.abilities:
 		tags.append(ab.replace("_", " "))
+	if s.elite != "":
+		tags.append("Elite: " + Elites.describe(s.elite))
+	if s.stunned:
+		tags.append("stunned")
 	if s.defending:
 		tags.append("defending")
 	if s.summoned:
@@ -77,4 +81,6 @@ func show_stack(s: BattleStack) -> void:
 	if s.rot_rounds > 0:
 		tags.append("Rotting: -%d (%d), no healing" % [s.rot_dmg, s.rot_rounds])
 	_tags.text = " · ".join(tags)
-	_tags.tooltip_text = _tags.text
+	_tags.tooltip_text = _tags.text if t.desc == "" else t.desc + "\n" + _tags.text
+	if t.desc != "":
+		_tags.text = t.desc + (" · " + _tags.text if _tags.text != "" else "")

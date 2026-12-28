@@ -22,6 +22,14 @@ var shots: int
 var growth: int
 var cost: Dictionary
 var abilities: PackedStringArray
+## Battle traits the creature always has (same keys as artifact / elite traits: stun_chance, regen,
+## lifesteal, ...; plus explode = damage per starting creature to its neighbours when wiped out,
+## breath = its melee hit also burns the stack behind the target).
+var traits: Dictionary
+## A spell effect its hits put on the target: {spell, rounds} (e.g. a spider's web = slow).
+var on_hit: Dictionary
+## One line on what makes it special (unit card, Guide).
+var desc: String
 ## Gold-equivalent worth of one creature.
 var value: int
 
@@ -45,6 +53,9 @@ static func from_dict(type_id: String, d: Dictionary) -> UnitType:
 	for k in d.get("cost", {}):
 		t.cost[k] = int(d["cost"][k])
 	t.abilities = PackedStringArray(d.get("abilities", []))
+	t.traits = d.get("traits", {})
+	t.on_hit = d.get("on_hit", {})
+	t.desc = d.get("desc", "")
 	t.value = 0
 	for k in t.cost:
 		t.value += t.cost[k] if k == "gold" else t.cost[k] * RARE_RESOURCE_VALUE

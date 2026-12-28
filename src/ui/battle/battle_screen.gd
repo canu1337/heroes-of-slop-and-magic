@@ -333,6 +333,11 @@ func _play_event(e: Dictionary) -> void:
 			Audio.play_voiced("hit", s.type.voice)
 			_log("%s: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
 				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
+		"explode":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.float_text(field.tokens[s.id].position + Vector2(0, -22), "Boom!", Color("#ff8a2a"), _scaled(1.0))
+			_log("The %s explode, burning everything next to them for %d!" % [_plural(s.type.name), e["damage"]])
+			Audio.play("cast_fire")
 		"stun":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			field.float_text(field.tokens[s.id].position + Vector2(0, -22), "Stunned!", Color("#ffd24a"), _scaled(0.9))

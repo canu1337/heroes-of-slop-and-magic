@@ -453,6 +453,12 @@ func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retalia
 		defender.rot_dmg = maxi(defender.rot_dmg, ceili(dmg * float(f["rot_share"])))
 		defender.rot_rounds = int(f["rot_rounds"])
 		events.append({"type": "rot", "stack": defender.id, "damage": defender.rot_dmg, "rounds": defender.rot_rounds})
+	if not attacker.type.on_hit.is_empty() and defender.is_alive() and not defender.boss \
+			and not spell_immune(defender):  # a web, a hex: on any hit
+		var oh := attacker.type.on_hit
+		var sp: String = oh["spell"]
+		defender.effects[sp] = maxi(int(defender.effects.get(sp, 0)), int(oh["rounds"]))
+		events.append({"type": "buff", "stack": defender.id, "spell": sp, "rounds": defender.effects[sp]})
 	if not ranged and attacker.is_alive():
 		var ls := trait_of(attacker, "lifesteal")
 		if ls > 0.0 and attacker.rot_rounds <= 0:
@@ -463,6 +469,10 @@ func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retalia
 		if stun > 0.0 and not retaliation and defender.is_alive() and not defender.boss and rng.randf() < stun:
 			defender.stunned = true
 			events.append({"type": "stun", "stack": defender.id})
+	if not ranged and not retaliation and trait_of(attacker, "breath") > 0.0 and attacker.is_alive():
+		var behind := stack_at(hex_behind(attacker.pos, defender.pos))
+		if behind != null and behind.is_alive() and behind != attacker:
+			_spell_damage(behind, roll_damage(attacker, behind, false), "breath")
 	_update_formations()
 
 
@@ -631,13 +641,15 @@ func targets_for(side: int, id: String) -> Array[Vector2i]:
 	match sp["target"]:
 		"enemy":
 			for st in living(1 - side):
-				out.append(st.pos)
+				if not spell_immune(st):
+					out.append(st.pos)
 		"ally":
 			for st in living(side):
-				out.append(st.pos)
+				if not spell_immune(st):
+					out.append(st.pos)
 		"ally_wounded":
 			for st in living(side):
-				if st.total_hp() < st.initial_count * st.type.hp:
+				if st.total_hp() < st.initial_count * st.type.hp and not spell_immune(st):
 					out.append(st.pos)
 		"hex":
 			for y in ROWS:
@@ -662,9 +674,9 @@ func spell_affected(side: int, id: String, target: Vector2i) -> Array[BattleStac
 		"damage":
 			if sp["target"] == "hex":
 				for st in stacks:
-					if st.is_alive() and Hex.distance(st.pos, target) <= int(sp.get("radius", 0)):
+					if st.is_alive() and Hex.distance(st.pos, target) <= int(sp.get("radius", 0)) and not spell_immune(st):
 						out.append(st)
-			elif stack_at(target) != null:
+			elif stack_at(target) != null and not spell_immune(stack_at(target)):
 				out.append(stack_at(target))
 		"chain":
 			var first := stack_at(target)
@@ -674,7 +686,7 @@ func spell_affected(side: int, id: String, target: Vector2i) -> Array[BattleStac
 				for j in int(sp["jumps"]):
 					var best: BattleStack = null
 					for e in living(1 - side):
-						if out.has(e):
+						if out.has(e) or spell_immune(e):
 							continue
 						if best == null or Hex.distance(cur.pos, e.pos) < Hex.distance(cur.pos, best.pos) \
 								or (Hex.distance(cur.pos, e.pos) == Hex.distance(cur.pos, best.pos) and e.id < best.id):
@@ -684,7 +696,7 @@ func spell_affected(side: int, id: String, target: Vector2i) -> Array[BattleStac
 					out.append(best)
 					cur = best
 		"buff", "drain", "resurrect":
-			if stack_at(target) != null:
+			if stack_at(target) != null and not spell_immune(stack_at(target)):
 				out.append(stack_at(target))
 	return out
 
@@ -1001,11 +1013,32 @@ func _update_formations() -> void:
 
 ## A trait's value for this stack: its side's (the hero's artifacts) plus its own (elite monsters).
 func trait_of(st: BattleStack, key: String) -> float:
-	return float((traits[st.side] as Dictionary).get(key, 0.0)) + float(st.elite_traits.get(key, 0.0))
+	return float((traits[st.side] as Dictionary).get(key, 0.0)) + float(st.elite_traits.get(key, 0.0)) \
+		+ float(st.type.traits.get(key, 0.0))
+
+
+## Stone Golems: no spell (hero's or Warlord's, friend or foe) can touch them.
+static func spell_immune(st: BattleStack) -> bool:
+	return st.type.has("spell_immune")
+
+
+## The hex beyond `target` seen from `from` (a dragon's breath carries on in a straight line).
+static func hex_behind(from: Vector2i, target: Vector2i) -> Vector2i:
+	var a := Hex.to_cube(from)
+	var b := Hex.to_cube(target)
+	return Hex.from_cube(b + (b - a))
 
 
 ## Phoenix Feather: the side's first army stack to be wiped out rises at half strength, once.
 func _on_death(st: BattleStack) -> void:
+	var boom := trait_of(st, "explode")
+	if boom > 0.0:
+		var dmg := roundi(boom * st.initial_count)
+		events.append({"type": "explode", "stack": st.id, "damage": dmg})
+		for n in Hex.neighbors(st.pos):
+			var victim := stack_at(n)
+			if victim != null and victim.is_alive() and victim != st:
+				_spell_damage(victim, dmg, "explode")
 	if st.summoned or st.boss or _phoenix_used[st.side] or trait_of(st, "phoenix") <= 0.0:
 		return
 	_phoenix_used[st.side] = true
