@@ -295,7 +295,7 @@ func _upgrade_card(id: String, up_id: String, card: Control, col: VBoxContainer,
 	col.add_child(pics)
 	var a := UnitDB.get_type(base)
 	var b := UnitDB.get_type(up)
-	var desc := UiKit.label("Upgrade to %s: %d/%d att/def (was %d/%d), %d health (was %d)." % [
+	var desc := UiKit.label("All yours become %s: %d/%d att/def (was %d/%d), %d health (was %d)." % [
 		UiKit.plural(b.name), b.attack, b.defense, a.attack, a.defense, b.hp, a.hp], 12)
 	desc.theme_type_variation = "Dim"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -315,8 +315,8 @@ func _upgrade_card(id: String, up_id: String, card: Control, col: VBoxContainer,
 		btn.theme_type_variation = "NavyButton"
 	btn.disabled = reason != ""
 	btn.clip_text = true
-	btn.tooltip_text = "%s → %s: the dwelling recruits %s from now on, and your %s can be upgraded on the Recruit tab." % [
-		a.name, b.name, UiKit.plural(b.name), UiKit.plural(a.name)]
+	btn.tooltip_text = "%s → %s: every %s you have becomes a %s, and the dwelling recruits %s from now on." % [
+		a.name, b.name, a.name, b.name, UiKit.plural(b.name)]
 	col.add_child(btn)
 	card.set_meta("button", btn)
 	card.set_meta("id", up_id)

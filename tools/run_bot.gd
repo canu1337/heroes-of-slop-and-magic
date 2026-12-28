@@ -185,18 +185,9 @@ func _recruit_here(run: RunState) -> void:
 			var bought := false
 			for u in units:
 				bought = run.recruit(o.id, u, run.max_recruitable(o.id, u)) or bought
-			if o.kind == "town" and near:
-				var slots := range(run.hero.army.size())
-				slots.sort_custom(func(a, b): return _slot_tier(run, a) > _slot_tier(run, b))
-				for i in slots:
-					bought = run.upgrade_slot(i) or bought
 			if bought:
 				pace["visits"] += 1
 
-
-static func _slot_tier(run: RunState, i: int) -> int:
-	var e = run.hero.army[i]
-	return 0 if e == null else UnitDB.get_type(e["unit"]).tier
 
 
 ## Spends gold above the reserve (all of it in the last week) at the shops: the cheapest lesson,

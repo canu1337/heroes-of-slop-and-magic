@@ -227,7 +227,12 @@ Data in `data/spells.json`; logic in `Spells` (defs, numbers) and `Battle` (cast
   (explodes: 3 per starting imp to all neighbours), Giant Spider (web = slow 2), Goblin Shaman (ranged hex =
   weakness 2), Stone Golem (spell immune), Basilisk (30% stun), Treant (slow 1 on hit, regen 10%), Young Dragon
   (flying, breath hits the hex behind the target). Costs tuned with sim.sh against same-tier units.
-- Balance after all of it (bot, 120 runs): warlord_strength 0.6 -> 0.67, xp_base 600: Bastion 37%, Mire 57%.
+- Unit upgrades: town buildings upgrade_1..5 (on the built dwelling's card). Building one upgrades every
+  creature of that kind the player owns, free (army, town pool, caravans; later arrivals via `RunState.own_unit`).
+  A paid per-stack upgrade was tried first: base creatures arriving later (garrisons, caravans, map dwellings)
+  then needed their own army slot and blocked recruiting; the bot fell from 37% to 10-28%.
+  Upgraded units (units.json "upgrade_of") are never wild monsters nor in `UnitDB.ids_for_faction`.
+- Balance after all of it (bot, 120 runs): warlord_strength 0.6 -> 0.77, xp_base 600: Bastion 38%, Mire 62%.
 
 ## 6c. Artifacts
 Data in `data/artifacts.json`, logic in `Artifacts` (defs, summing mods) + `Hero` (`total_attack()`

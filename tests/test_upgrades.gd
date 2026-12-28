@@ -44,44 +44,36 @@ func test_upgrade_needs_its_dwelling() -> void:
 	check_eq(run.build_block_reason("upgrade_3"), "requires")
 
 
-func test_upgrading_an_army_stack() -> void:
+func test_upgrade_converts_the_army_and_caravans_for_free() -> void:
 	var run := _run()
 	var base := Buildings.dwelling_unit("dwelling_1", run.faction)
-	run.hero.set_army([{"unit": base, "count": 10}])
-	check_eq(run.upgrade_block_reason(0), "none", "no upgrade building yet")
-	run.build("upgrade_1")
-	check_eq(run.upgrade_block_reason(0), "")
-	var gold: int = run.resources["gold"]
-	var each := int(run.upgrade_cost(base)["gold"])
-	check_eq(each, UnitDB.get_type(UnitDB.upgrade_for(base)).cost["gold"] - UnitDB.get_type(base).cost["gold"])
-	check(run.upgrade_slot(0))
-	check_eq(run.hero.army[0]["unit"], UnitDB.upgrade_for(base))
-	check_eq(run.hero.army[0]["count"], 10)
-	check_eq(run.resources["gold"], gold - each * 10)
-	check_eq(run.upgrade_block_reason(0), "none", "already upgraded")
-
-
-func test_upgrading_needs_the_hero_at_town_and_the_price() -> void:
-	var run := _run()
-	var base := Buildings.dwelling_unit("dwelling_1", run.faction)
+	var up := UnitDB.upgrade_for(base)
 	run.hero.set_army([{"unit": base, "count": 10}, {"unit": "wolf", "count": 3}])
+	run.town().data["caravans"] = [{"units": {base: 4}, "left": run.day, "arrive": run.day + 2}]
+	var gold: int = run.resources["gold"]
 	run.build("upgrade_1")
-	check_eq(run.upgrade_block_reason(1), "none", "neutrals have no upgrade")
-	run.resources["gold"] = 5
-	check_eq(run.upgrade_block_reason(0), "cost")
-	run.resources["gold"] = 50000
-	run.hero.pos = run.town().pos + Vector2i(5, 5)
-	check_eq(run.upgrade_block_reason(0), "away")
-	check(not run.upgrade_slot(0))
+	check_eq(run.resources["gold"], gold - int(Buildings.cost_for("upgrade_1", run.faction)["gold"]), "only the building is paid")
+	check_eq(run.hero.army[0], {"unit": up, "count": 10})
+	check_eq(run.hero.army[1]["unit"], "wolf", "neutrals stay")
+	check_eq(run.town().data["caravans"][0]["units"], {up: 4})
+	check(run.events.any(func(e: Dictionary) -> bool: return e["type"] == "upgraded" and e["count"] == 10))
 
 
-func test_upgrades_replay() -> void:
+func test_later_arrivals_come_upgraded() -> void:
 	var run := _run()
 	var base := Buildings.dwelling_unit("dwelling_1", run.faction)
-	run.hero.set_army([{"unit": base, "count": 10}])
+	var up := UnitDB.upgrade_for(base)
+	check_eq(run.own_unit(base), base)
 	run.build("upgrade_1")
-	run.upgrade_slot(0)
-	check(run.journal.any(func(e: Array) -> bool: return e[0] == "upgrade_slot"), "journaled")
+	check_eq(run.own_unit(base), up)
+	check_eq(run.own_unit(up), up)
+	check_eq(run.own_unit("wolf"), "wolf")
+	var other := "bog_imp" if run.faction == "bastion" else "levy"
+	check_eq(run.own_unit(other), other, "the other faction's creatures stay as they are")
+	# A full army with the upgraded stack can still take the base creature from a map dwelling.
+	run.hero.set_army([{"unit": up, "count": 5}, {"unit": "wolf", "count": 1}, {"unit": "goblin", "count": 1},
+		{"unit": "bandit", "count": 1}, {"unit": "harpy", "count": 1}])
+	check(run.hero.can_add(run.own_unit(base)))
 
 
 func test_no_upgraded_creatures_in_the_wild() -> void:
@@ -91,7 +83,7 @@ func test_no_upgraded_creatures_in_the_wild() -> void:
 			check_eq(UnitDB.get_type(o.data["unit"]).upgrade_of, "", o.data["unit"])
 
 
-func test_town_ui_upgrade_card_and_recruit_row() -> void:
+func test_town_ui_upgrade_card() -> void:
 	var run := _run()
 	var scr := MapScreen.new()
 	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,17 +100,9 @@ func test_town_ui_upgrade_card_and_recruit_row() -> void:
 	for n in town.find_children("*", "Button", true, false):
 		if (n as Button).text == "Upgrade" and up_btn == null:  # the first: tier 1 (both start dwellings offer one)
 			up_btn = n
-	check(up_btn != null, "the built dwelling offers its upgrade: %s" % [town.find_children("*", "Button", true, false).map(func(b): return b.text)])
+	check(up_btn != null, "the built dwelling offers its upgrade")
 	if up_btn != null:
 		up_btn.pressed.emit()
 		check(run.is_built("upgrade_1"), "built from the dwelling card (%s)" % run.build_block_reason("upgrade_1"))
-	await tree.process_frame
-	town._show_tab("recruit")
-	await tree.process_frame
-	var rec: RecruitDialog = town.find_children("*", "RecruitDialog", true, false)[0]
-	var row := rec.find_child("Upgrade0", true, false)
-	check(row != null, "an upgrade row for the levies")
-	if row != null:
-		(row.get_meta("buy") as Button).pressed.emit()
 		check_eq(run.hero.army[0]["unit"], UnitDB.upgrade_for(base))
 	scr.free()

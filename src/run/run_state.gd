@@ -758,6 +758,7 @@ func _bog_feeds(kills_value: int) -> void:
 	var n := mini(int(f["bog_max"]), floori(kills_value * float(f["bog_share"]) / UnitDB.get_type(unit).value))
 	if n <= 0:
 		return
+	unit = own_unit(unit)
 	var joined := hero.can_add(unit)
 	if joined:
 		hero.add_units(unit, n)
@@ -776,7 +777,7 @@ func _garrisons() -> void:
 	var n := mines * int(f["garrison_per_mine"])
 	if n <= 0:
 		return
-	var unit: String = f["garrison_unit"]
+	var unit := own_unit(f["garrison_unit"])
 	var t := town()
 	t.data["pool"][unit] = t.data["pool"].get(unit, 0) + n
 	events.append({"type": "garrison", "unit": unit, "count": n, "mines": mines})
@@ -852,9 +853,9 @@ func _new_week() -> void:
 		var w: Dictionary = Artifacts.get_def(id)["mods"].get("weekly_units", {})
 		if w.is_empty():
 			continue
-		var joined := hero.can_add(w["unit"])
+		var joined := hero.can_add(own_unit(w["unit"]))
 		if joined:
-			hero.add_units(w["unit"], int(w["count"]))
+			hero.add_units(own_unit(w["unit"]), int(w["count"]))
 		events.append({"type": "units_joined", "unit": w["unit"], "count": int(w["count"]), "joined": joined, "artifact": id})
 
 
@@ -905,11 +906,9 @@ func build(id: String) -> bool:
 	if u != "":
 		t.data["pool"][u] = t.data["pool"].get(u, 0) + growth_of(u)
 	var up := Buildings.upgraded_unit(id, faction)
-	if up != "":  # the dwelling's creatures waiting in town are upgraded too
-		var base: String = UnitDB.get_type(up).upgrade_of
-		t.data["pool"][up] = int(t.data["pool"].get(up, 0)) + int(t.data["pool"].get(base, 0))
-		t.data["pool"].erase(base)
 	events.append({"type": "build", "id": id})
+	if up != "":
+		_apply_upgrade(UnitDB.get_type(up).upgrade_of, up)
 	return true
 
 
@@ -921,54 +920,32 @@ func town_unit(dwelling_id: String) -> String:
 	return u
 
 
-## Price of upgrading one creature (the difference of the two prices, discounts applied; {} if it can't be).
-func upgrade_cost(unit: String) -> Dictionary:
+## The creature as it joins the hero: a faction creature whose dwelling upgrade is built comes upgraded
+## (building an upgrade upgrades every creature of that kind the player owns, now and later).
+func own_unit(unit: String) -> String:
+	var t := UnitDB.get_type(unit)
+	if t == null or t.faction != faction or t.upgrade_of != "":
+		return unit
 	var up := UnitDB.upgrade_for(unit)
-	if up == "":
-		return {}
-	var a := unit_cost(unit)
-	var b := unit_cost(up)
-	var out := {}
-	for r in b:
-		var d := int(b[r]) - int(a.get(r, 0))
-		if d > 0:
-			out[r] = d
-	return out
+	return up if up != "" and is_built("upgrade_%d" % t.tier) else unit
 
 
-## Why army slot `slot` can't be upgraded now ("" when it can): "none" (nothing to upgrade or no
-## upgrade building), "away" (the hero must be at the town), "cost", "busy".
-func upgrade_block_reason(slot: int) -> String:
-	var e = hero.army[slot] if slot >= 0 and slot < hero.army.size() else null
-	if e == null:
-		return "none"
-	var t := UnitDB.get_type(e["unit"])
-	if t.faction != faction or UnitDB.upgrade_for(t.id) == "" or not is_built("upgrade_%d" % t.tier):
-		return "none"
-	if not can_act():
-		return "busy"
-	if not _next_to(town()):
-		return "away"
-	var cost := upgrade_cost(t.id)
-	for r in cost:
-		if int(resources.get(r, 0)) < int(cost[r]) * int(e["count"]):
-			return "cost"
-	return ""
-
-
-## Upgrades a whole army stack at the town, paying the price difference per creature.
-func upgrade_slot(slot: int) -> bool:
-	if upgrade_block_reason(slot) != "":
-		return false
-	_j("upgrade_slot", [slot])
-	var e: Dictionary = hero.army[slot]
-	var cost := upgrade_cost(e["unit"])
-	for r in cost:
-		resources[r] -= int(cost[r]) * int(e["count"])
-	var from: String = e["unit"]
-	e["unit"] = UnitDB.upgrade_for(from)
-	events.append({"type": "upgraded", "from": from, "unit": e["unit"], "count": e["count"]})
-	return true
+## An upgrade was just built: the army's, the town's and the caravans' creatures of that kind change.
+func _apply_upgrade(base: String, up: String) -> void:
+	var t := town()
+	t.data["pool"][up] = int(t.data["pool"].get(up, 0)) + int(t.data["pool"].get(base, 0))
+	t.data["pool"].erase(base)
+	var n := 0
+	for e in hero.army:
+		if e != null and e["unit"] == base:
+			e["unit"] = up
+			n += int(e["count"])
+	for c: Dictionary in t.data.get("caravans", []):
+		if c["units"].has(base):
+			c["units"][up] = int(c["units"].get(up, 0)) + int(c["units"][base])
+			c["units"].erase(base)
+	if n > 0:
+		events.append({"type": "upgraded", "from": base, "unit": up, "count": n})
 
 
 ## Weekly growth of a town unit, with growth buildings (Well, Citadel) applied.
@@ -1252,9 +1229,9 @@ func _deliver_caravans() -> void:
 		var joined := {}
 		var left := {}
 		for u in c["units"]:
-			if hero.can_add(u):
-				hero.add_units(u, int(c["units"][u]))
-				joined[u] = c["units"][u]
+			if hero.can_add(own_unit(u)):
+				hero.add_units(own_unit(u), int(c["units"][u]))
+				joined[own_unit(u)] = c["units"][u]
 			else:
 				left[u] = c["units"][u]
 		if not joined.is_empty():
@@ -1277,7 +1254,7 @@ func unit_cost(unit: String) -> Dictionary:
 
 func max_recruitable(object_id: int, unit: String) -> int:
 	var avail: int = recruit_pool(object_id).get(unit, 0)
-	if not hero.can_add(unit):
+	if not hero.can_add(own_unit(unit)):
 		return 0
 	return mini(avail, Economy.max_affordable(resources, recruit_cost(object_id, unit)))
 
@@ -1314,8 +1291,8 @@ func recruit(object_id: int, unit: String, count: int) -> bool:
 		t.data["caravans"].append({"units": {unit: count}, "left": day, "arrive": arrive})
 		events.append({"type": "caravan_sent", "unit": unit, "count": count, "arrive": arrive})
 		return true
-	hero.add_units(unit, count)
-	events.append({"type": "recruit", "unit": unit, "count": count})
+	hero.add_units(own_unit(unit), count)
+	events.append({"type": "recruit", "unit": own_unit(unit), "count": count})
 	return true
 
 
