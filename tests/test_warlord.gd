@@ -179,3 +179,47 @@ func test_the_intro_names_the_warlord_and_the_way() -> void:
 	check(txt.contains(" to the " + AdventureMap.direction_word(run.hero.pos, f.pos) + ";"), txt)
 	check_eq(AdventureMap.direction_word(Vector2i(5, 5), Vector2i(5, 1)), "north")
 	check_eq(AdventureMap.direction_word(Vector2i(5, 5), Vector2i(1, 9)), "south-west")
+
+
+## Raise the Fallen: boss-sized (a fifth of the army's HP), and a wiped-out stack stands up again.
+func test_necromancer_raises_a_wiped_out_stack() -> void:
+	var b := _battle("necromancer", [["levy", 20]], [["bog_imp", 10], ["marsh_wyrm", 6]])
+	var wyrm: BattleStack = null
+	for st in b.stacks:
+		if st.type.id == "marsh_wyrm":
+			wyrm = st
+	wyrm.take_damage(wyrm.total_hp())
+	check(not wyrm.is_alive(), "wiped out")
+	var army_hp := 10 * UnitDB.get_type("bog_imp").hp + 6 * UnitDB.get_type("marsh_wyrm").hp
+	b._boss_use("raise_fallen")
+	check(wyrm.is_alive(), "the wyrms rise")
+	var want := mini(wyrm.initial_count * wyrm.type.hp, roundi(army_hp * 0.2))
+	check_eq(wyrm.total_hp(), want, "a fifth of the army's health")
+	var ev: Dictionary = b.events[-1]
+	check(ev["type"] == "heal" and ev.get("risen", false), "the screen is told it rose")
+
+
+func test_raise_heals_the_most_valuable_loss_and_skips_taken_hexes() -> void:
+	var b := _battle("necromancer", [["levy", 20]], [["bog_imp", 10], ["rot_hydra", 4]])
+	var imp: BattleStack = null
+	var hydra: BattleStack = null
+	for st in b.stacks:
+		if st.type.id == "bog_imp":
+			imp = st
+		elif st.type.id == "rot_hydra":
+			hydra = st
+	imp.take_damage(imp.total_hp())  # imps wiped out, but someone stands on their hex
+	b.living(0)[0].pos = imp.pos
+	hydra.take_damage(70)  # one hydra lost: worth more than all the imps
+	b._boss_use("raise_fallen")
+	check_eq(hydra.count, 4, "the hydra is back")
+	check(not imp.is_alive(), "the imps' hex is taken: they stay down")
+
+
+func test_raise_falls_back_to_skeletons() -> void:
+	var b := _battle("necromancer", [["levy", 20], ["crossbowman", 5]], [["bog_imp", 10]])
+	var xb: BattleStack = b.living(0)[1]
+	xb.take_damage(xb.total_hp())  # only the player has fallen
+	var n := b.stacks.size()
+	b._boss_use("raise_fallen")
+	check(b.stacks.size() > n and b.stacks[-1].type.id == "skeleton" and b.stacks[-1].side == 1, "skeletons rise for the Warlord")

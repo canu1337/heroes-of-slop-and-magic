@@ -850,6 +850,60 @@ func _boss_use(ability_id: String) -> void:
 				return  # nothing worth it (no corpse, nobody hurt)
 			events.append({"type": "boss_ability", "stack": boss.id, "ability": ability_id, "spell": best_id, "target": best_t})
 			_spell_effect(side, best_id, best_t, power, Spells.amount(best_id, power))
+		"raise":
+			_boss_raise(ab, power)
+
+
+## Raise the Fallen: HP worth `share` of the Warlord's army goes to the stack that lost the most value,
+## a wiped-out one included (it stands up on its hex if that is free). Nothing lost: the fallback
+## spell (Animate Dead on the player's dead) with the same amount.
+func _boss_raise(ab: Dictionary, power: int) -> void:
+	var side := boss.side
+	var army_hp := 0
+	for st in stacks:
+		if st.side == side and not st.summoned:
+			army_hp += st.initial_count * st.type.hp
+	var amount := maxi(1, roundi(army_hp * float(ab["share"])))
+	var best: BattleStack = null
+	var best_v := 0.0
+	for st in stacks:
+		if st.side != side or st.summoned or st.animated:
+			continue
+		var lost := st.initial_count * st.type.hp - st.total_hp()
+		if lost <= 0 or (st.is_alive() and st.rot_rounds > 0):  # rotting: can't be healed
+			continue
+		if not st.is_alive():
+			var other := stack_at(st.pos)
+			if other != null and other != st:
+				continue  # its hex is taken: it can't stand up there
+		var v := minf(lost, amount) * float(st.type.value) / st.type.hp
+		if v > best_v:
+			best_v = v
+			best = st
+	if best == null:
+		var fb := str(ab.get("fallback", ""))
+		var t := Vector2i(-1, -1)
+		var tv := 0.0
+		for c in (targets_for(side, fb) if fb != "" else []):
+			var v := BattleAI.spell_value(self, side, fb, c, power)
+			if v > tv:
+				tv = v
+				t = c
+		if t.x >= 0:
+			events.append({"type": "boss_ability", "stack": boss.id, "ability": "raise_fallen", "spell": fb, "target": t})
+			_spell_effect(side, fb, t, power, amount)
+		return
+	events.append({"type": "boss_ability", "stack": boss.id, "ability": "raise_fallen", "target": best.pos})
+	var was_dead := not best.is_alive()
+	var before := best.count
+	if was_dead:  # a fresh start: no rot, can strike back
+		best.top_hp = 0
+		best.rot_rounds = 0
+		best.rot_dmg = 0
+		best.retaliated = false
+	var healed := best.heal(amount, true)
+	events.append({"type": "heal", "stack": best.id, "amount": healed, "revived": best.count - before, "risen": was_dead})
+	_update_formations()
 
 
 ## Below half health, once: stronger, faster, and the ability comes sooner.

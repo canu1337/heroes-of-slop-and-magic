@@ -9,8 +9,8 @@
       "desc": "all the Warlord's troops strike with full force (Bless) for a few rounds"},
     "firestorm": {"name": "Firestorm", "kind": "cast", "spell": "fireball",
       "desc": "a free Fireball where it hurts you most"},
-    "raise_fallen": {"name": "Raise the Fallen", "kind": "cast_best", "spells": ["raise_dead", "animate_dead"],
-      "desc": "brings back the Warlord's fallen, or yours as skeletons"},
+    "raise_fallen": {"name": "Raise the Fallen", "kind": "raise", "share": 0.2, "fallback": "animate_dead",
+      "desc": "the Warlord's most valuable fallen troops rise again, even a stack that was wiped out (a fifth of the army's health); with none to raise, your dead rise as skeletons"},
     "call_pack": {"name": "Call the Pack", "kind": "cast", "spell": "spirit_wolves",
       "desc": "spirit wolves join the Warlord"}
   },

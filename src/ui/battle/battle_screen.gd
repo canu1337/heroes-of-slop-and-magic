@@ -334,11 +334,18 @@ func _play_event(e: Dictionary) -> void:
 			var s: BattleStack = battle.stacks[e["stack"]]
 			var tok: StackToken = field.tokens[s.id]
 			tok.shown_count = s.count
+			if e.get("risen", false):  # a wiped-out stack stands up again (Raise the Fallen)
+				tok.position = BattleField.hex_center(s.pos)
+				tok.reset_pose()
+				tok.modulate.a = 0.0
+				tok.visible = true
+				create_tween().tween_property(tok, "modulate:a", 1.0, maxf(0.01, _scaled(0.5)))
 			tok.queue_redraw()
 			var txt := "+%d HP" % e["amount"]
 			if e["revived"] > 0:
 				txt += "  +%d" % e["revived"]
-				_log("%d %s rise again." % [e["revived"], _plural(s.type.name) if e["revived"] > 1 else s.type.name])
+				_log("%d %s rise again%s." % [e["revived"], _plural(s.type.name) if e["revived"] > 1 else s.type.name,
+					" from the dead" if e.get("risen", false) else ""])
 			field.float_text(tok.position, txt, Color("#8ae07a"), _scaled(1.2))
 			Audio.play("buff")
 		"summon":
