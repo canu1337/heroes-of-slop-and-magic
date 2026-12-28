@@ -607,6 +607,14 @@ func _process_events() -> void:
 	var visit := -1
 	var finished := false
 	var choice := false
+	var week := -1     # a new week began in this batch: its news go on the week card, not the toasts
+	var news := []
+	var note := func(msg: String) -> void:
+		if week >= 0:
+			news.append(msg)
+			_messages.append(msg)  # still in the message log
+		else:
+			_say(msg)
 	while _event_idx < run.events.size():
 		var e: Dictionary = run.events[_event_idx]
 		_event_idx += 1
@@ -631,9 +639,10 @@ func _process_events() -> void:
 				_day_transition(run.day > 1 and run.day_of_week() == 1)
 				_say("Day %d (week %d). Income: %s. %d day(s) left." % [run.day_of_week(), run.week(), UiKit.cost_text(e["income"]), maxi(0, run.days_left())])
 			"new_week":
-				_say("A new week begins: creatures multiply.")
+				week = int(e["week"])
+				_messages.append("A new week begins: creatures multiply.")
 				if not run.warlord().is_empty():
-					_say(Warlords.taunt(int(e["week"]), run.warlord()["name"]))
+					_messages.append(Warlords.taunt(week, run.warlord()["name"]))
 			"no_move_points":
 				_say("Your hero is out of movement for today.")
 			"no_army":
@@ -658,14 +667,14 @@ func _process_events() -> void:
 				else:
 					_say("The bog feeds: %d %s rise, but your army has no free slot for them." % [e["count"], bn])
 			"garrison":
-				_say("Garrisons: your %d mine%s send %d %s to the town." % [e["mines"], "" if e["mines"] == 1 else "s",
+				note.call("Garrisons: your %d mine%s send %d %s to the town." % [e["mines"], "" if e["mines"] == 1 else "s",
 					e["count"], UiKit.plural(UnitDB.get_type(e["unit"]).name)])
 			"units_joined":
 				var nm := UiKit.plural(UnitDB.get_type(e["unit"]).name)
 				if e["joined"]:
-					_say("%d %s answer the %s and join your army." % [e["count"], nm, Artifacts.get_def(e["artifact"])["name"]])
+					note.call("%d %s answer the %s and join your army." % [e["count"], nm, Artifacts.get_def(e["artifact"])["name"]])
 				else:
-					_say("%d %s came, but your army has no free slot for them." % [e["count"], nm])
+					note.call("%d %s came, but your army has no free slot for them." % [e["count"], nm])
 			"learn_spell":
 				if e.get("source", "") == "guild":
 					var gs := Spells.get_def(e["spell"])
@@ -678,9 +687,9 @@ func _process_events() -> void:
 			"caravan_sent":
 				_caravan_sent(e)
 			"caravan_arrived":
-				_say("The caravan arrives: %s join your army." % units_text(e["units"]))
+				note.call("The caravan arrives: %s join your army." % units_text(e["units"]))
 			"caravan_waiting":
-				_say("The caravan with %s waits: your army has no free slot for them." % units_text(e["units"]))
+				note.call("The caravan with %s waits: your army has no free slot for them." % units_text(e["units"]))
 			"chest_xp":
 				_say("Your hero studies the chest's contents: +%d XP." % e["amount"])
 			"level_reward":
@@ -695,6 +704,15 @@ func _process_events() -> void:
 			"run_over":
 				finished = true
 	_refresh()
+	if week >= 0 and not finished:
+		var card := WeekCard.open(self, run, week, news)
+		card.closed.connect(_after_events.bind(false, encounter, choice, visit))
+		return
+	_after_events(finished, encounter, choice, visit)
+
+
+## What follows a batch of events: the end of the run, an encounter, a choice or a visit.
+func _after_events(finished: bool, encounter: bool, choice: bool, visit: int) -> void:
 	if finished:
 		_show_run_over()
 	elif encounter:

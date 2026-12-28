@@ -37,3 +37,11 @@ static func describe(boss: Dictionary) -> String:
 static func taunt(week: int, boss_name: String) -> String:
 	var t: Array = data()["taunts"]
 	return str(t[clampi(week - 2, 0, t.size() - 1)]).format({"name": boss_name})
+
+
+## What the Warlord says at the start of `week` (2 = the first new week); the archetype's lines in order.
+static func speech(week: int, archetype_id: String) -> String:
+	var lines: Array = archetype(archetype_id).get("speech", [])
+	if lines.is_empty():
+		return ""
+	return str(lines[clampi(week - 2, 0, lines.size() - 1)])

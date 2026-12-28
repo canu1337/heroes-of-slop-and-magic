@@ -679,3 +679,33 @@ func test_end_day_twice_at_once_ends_one_day() -> void:
 	scr._end_day()
 	check_eq(scr.run.day, day + 2, "later: the next one")
 	scr.free()
+
+
+## A new week opens the week card (the Warlord's words + the news) instead of a burst of toasts;
+## it stays until closed, then the map takes input again.
+func test_new_week_card() -> void:
+	var scr := _screen()
+	var tree := Engine.get_main_loop() as SceneTree
+	while scr.run.day_of_week() != 7:
+		scr.run.end_day()
+	scr._process_events()
+	scr._last_end_day -= MapScreen.END_DAY_GAP_MS
+	var toasts_before := scr._toasts.get_child_count()
+	scr._end_day()
+	var card := scr.get_node_or_null("WeekCard") as WeekCard
+	check(card != null, "the week card is open")
+	if card == null:
+		scr.free()
+		return
+	var speech := card.find_child("Speech", true, false) as Label
+	var w := scr.run.warlord()
+	check(speech != null and speech.text.contains(Warlords.speech(scr.run.week(), w["archetype"])), "the Warlord speaks")
+	check(scr._messages.has(Warlords.taunt(scr.run.week(), w["name"])), "the taunt stays in the message log")
+	check(scr._toasts.get_child_count() <= toasts_before + 1, "no burst of toasts (only the day line)")
+	check(scr._modal_open(), "map input waits")
+	await tree.process_frame
+	await tree.process_frame
+	_key(scr, KEY_ESCAPE)
+	await tree.process_frame
+	check(not scr._modal_open(), "closed")
+	scr.free()
