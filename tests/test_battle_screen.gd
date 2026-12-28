@@ -373,3 +373,31 @@ func test_a_buff_names_itself_once() -> void:
 	var named := scr.field.find_children("*", "Label", true, false).filter(func(l): return l.text == "Bless")
 	check_eq(named.size(), 1, "one \"Bless\" over the stack, not a second one from the cast")
 	scr.free()
+
+
+## The boss card's HP bar follows the playback: not ahead of it (the logic already took the whole
+## action) and not stuck until the next refresh.
+func test_boss_hp_bar_follows_the_playback() -> void:
+	BattleScreen.request = {
+		"armies": [[{"unit": "halberdier", "count": 10}], [{"unit": "levy", "count": 10}]],
+		"heroes": [null, {"attack": 0, "defense": 0, "power": 2, "knowledge": 0, "spells": [],
+			"boss": {"archetype": "tyrant", "name": "Test Lord", "hp": 300, "dmg_min": 10, "dmg_max": 12,
+				"value": 5000, "power": 4, "walls": false}}],
+		"seed": 1, "ai_sides": [],
+	}
+	var scr: BattleScreen = load("res://scenes/battle_screen.tscn").instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(scr)
+	var b := scr.battle
+	check(b.boss != null, "a boss battle")
+	check_eq(int(scr._boss_hp.value), 300)
+	var n := b.events.size()
+	b._strike(b.stacks[0], b.boss, false, false)  # the logic takes the hit at once
+	b._strike(b.stacks[0], b.boss, false, false)
+	var hits := b.events.slice(n).filter(func(e: Dictionary) -> bool: return e["type"] == "attack")
+	scr._refresh_side_panels()  # e.g. a cast refreshes the panels mid-playback
+	check_eq(int(scr._boss_hp.value), 300, "not ahead of the playback")
+	scr._boss_hp_event(hits[0])
+	check_eq(int(scr._boss_hp.value), 300 - int(hits[0]["damage"]), "the first hit lands on the bar")
+	scr._boss_hp_event(hits[1])
+	check_eq(int(scr._boss_hp.value), b.boss.total_hp(), "then the second: caught up with the logic")
+	scr.free()

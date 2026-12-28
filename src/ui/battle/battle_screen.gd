@@ -14,6 +14,9 @@ extends Control
 
 signal finished(result: Dictionary)
 
+## Boss HP the card shows: synced to the logic when playback is caught up (and at the start),
+## moved by each played hit in between (the logic is already at the end of the action). -1 = not yet synced.
+var _boss_shown_hp := -1
 const ROT_COLOR := Color("#9acd32")
 const STEP_TIME := 0.11
 const ATTACK_TIME := 0.32
@@ -115,6 +118,7 @@ func _start(req: Dictionary) -> void:
 	_log_lines.clear()
 	_log("Battle begins!")
 	_end_overlay.visible = false
+	_boss_shown_hp = battle.boss.total_hp() if battle.boss != null else -1
 	_refresh_side_panels()
 	_layout()
 	_advance()
@@ -212,7 +216,34 @@ func _play_new_events() -> void:
 		var e: Dictionary = battle.events[_event_idx]
 		_event_idx += 1
 		await _play_event(e)
+		_boss_hp_event(e)
 	field.sync_tokens()
+	_sync_boss_hp()
+
+
+func _sync_boss_hp() -> void:
+	_boss_shown_hp = battle.boss.total_hp() if battle != null and battle.boss != null else -1
+	_refresh_boss()
+
+
+## The boss card's HP bar follows the playback hit by hit (the logic is already at the end of the action).
+func _boss_hp_event(e: Dictionary) -> void:
+	var b := battle.boss
+	if b == null:
+		return
+	var id := int(e.get("defender", -1)) if e["type"] == "attack" else int(e.get("stack", -1))
+	if id != b.id:
+		return
+	var hp := _boss_shown_hp if _boss_shown_hp >= 0 else b.total_hp()
+	match e["type"]:
+		"attack", "spell_damage", "rot_damage":
+			hp -= int(e["damage"])
+		"heal":
+			hp += int(e["amount"])
+		_:
+			return
+	_boss_shown_hp = clampi(hp, 0, b.type.hp)
+	_refresh_boss()
 
 
 func _play_event(e: Dictionary) -> void:
@@ -985,7 +1016,7 @@ func _refresh_boss() -> void:
 	var arch := battle.boss_archetype()
 	var title: String = arch.get("title", "Warlord")
 	_boss_name.text = b.type.name if b.type.name.contains(title) else "%s · %s" % [b.type.name, title]
-	_boss_hp.set_values(b.total_hp(), b.type.hp)
+	_boss_hp.set_values(_boss_shown_hp if _boss_shown_hp >= 0 else b.total_hp(), b.type.hp)
 	var ab := battle.boss_ability()
 	if not b.is_alive():
 		_boss_next.text = "Defeated."
