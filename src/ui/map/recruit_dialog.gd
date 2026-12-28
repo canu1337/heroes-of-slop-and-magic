@@ -89,6 +89,15 @@ func _refresh() -> void:
 		var l := UiKit.label("Nothing to recruit here.", 15)
 		l.theme_type_variation = "Dim"
 		_rows.add_child(l)
+	# Town upgrades for the troops the hero brought (only at the town itself).
+	if object_id == run.town_id:
+		for i in run.hero.army.size():
+			var why := run.upgrade_block_reason(i)
+			if why == "" or why == "cost":
+				var row := _upgrade_row(i, why)
+				_rows.add_child(row)
+				if first_focus == null and why == "":
+					first_focus = row.get_meta("buy")
 	if first_focus != null and is_visible_in_tree():
 		UiKit.focus_later(first_focus)
 
@@ -155,6 +164,58 @@ func _row(u: String, available: int) -> Control:
 		row.add_child(c)
 	card.set_meta("buy", buy)
 	return card
+
+
+func _upgrade_row(slot: int, why: String) -> Control:
+	var e: Dictionary = run.hero.army[slot]
+	var a := UnitDB.get_type(e["unit"])
+	var b := UnitDB.get_type(UnitDB.upgrade_for(a.id))
+	var n := int(e["count"])
+	var card := UiKit.panel("Inset")
+	card.name = "Upgrade%d" % slot
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var img := TextureRect.new()
+	img.custom_minimum_size = SPRITE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	var tex := UnitSprites.get_texture(b.id)
+	if tex != null:
+		var k := minf(SPRITE.x / tex.get_width(), SPRITE.y / tex.get_height())
+		img.texture = UnitSprites.get_scaled(b.id, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+	row.add_child(img)
+	var l := UiKit.label("Upgrade your %d %s to %s" % [n, UiKit.plural(a.name) if n != 1 else a.name, UiKit.plural(b.name) if n != 1 else b.name], 16)
+	l.theme_type_variation = "Title"
+	l.custom_minimum_size = Vector2(380, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	var total := {}
+	var each := run.upgrade_cost(a.id)
+	for r in each:
+		total[r] = int(each[r]) * n
+	var price := ResourceBar.new(14)
+	for r in total:
+		if int(run.resources.get(r, 0)) < int(total[r]):
+			price.short[r] = true
+	price.show_values(total, false)
+	price.custom_minimum_size = Vector2(150, 0)
+	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(price)
+	var buy := UiKit.button("Upgrade" if why == "" else "Can't afford", _upgrade.bind(slot), 130)
+	buy.theme_type_variation = "NavyButton"
+	buy.disabled = why != ""
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(buy)
+	card.set_meta("buy", buy)
+	return card
+
+
+func _upgrade(slot: int) -> void:
+	run.upgrade_slot(slot)
+	Audio.play("buy")
+	_refresh()
+	changed.emit()
 
 
 func _change(u: String, delta: int) -> void:

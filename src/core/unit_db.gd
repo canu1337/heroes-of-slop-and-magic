@@ -23,14 +23,24 @@ static func all_ids() -> Array:
 	return _types.keys()
 
 
+## A faction's base creatures, tier 1 to 5 (town upgrades left out).
 static func ids_for_faction(faction: String) -> Array:
 	_ensure_loaded()
 	var out := []
 	for id in _types:
-		if _types[id].faction == faction:
+		if _types[id].faction == faction and _types[id].upgrade_of == "":
 			out.append(id)
 	out.sort_custom(func(a, b): return _types[a].tier < _types[b].tier)
 	return out
+
+
+## The town upgrade of a base creature ("" if it has none).
+static func upgrade_for(base: String) -> String:
+	_ensure_loaded()
+	for id in _types:
+		if _types[id].upgrade_of == base:
+			return id
+	return ""
 
 
 static func _ensure_loaded() -> void:

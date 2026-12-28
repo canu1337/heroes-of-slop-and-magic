@@ -435,12 +435,13 @@ static func _pick_monster_unit(rng: RandomNumberGenerator, d: float, player_fact
 			options.append_array([id, id, id])
 	for id in UnitDB.all_ids():
 		var t := UnitDB.get_type(id)
-		if t.faction != player_faction and not NOT_MONSTERS.has(t.faction) and absi(t.tier - target_tier) <= 0:
+		if t.faction != player_faction and not NOT_MONSTERS.has(t.faction) and t.upgrade_of == "" and absi(t.tier - target_tier) <= 0:
 			options.append(id)
 	if options.is_empty():
 		for id in UnitDB.all_ids():
 			var f := UnitDB.get_type(id).faction
-			if f != player_faction and not NOT_MONSTERS.has(f) and absi(UnitDB.get_type(id).tier - target_tier) <= 1:
+			if f != player_faction and not NOT_MONSTERS.has(f) and UnitDB.get_type(id).upgrade_of == "" \
+					and absi(UnitDB.get_type(id).tier - target_tier) <= 1:
 				options.append(id)
 	options.sort()
 	return options[rng.randi_range(0, options.size() - 1)]

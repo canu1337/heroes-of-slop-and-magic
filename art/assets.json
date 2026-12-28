@@ -134,6 +134,56 @@
       "color": "neutral",
       "prompt": "A young red dragon with spread wings, long neck, horns and a spiked tail, a small puff of flame at its jaws."
     },
+    "pikeman": {
+      "kind": "unit",
+      "color": "bastion",
+      "prompt": "A militia pikeman in a steel cap and blue quilted tunic with a small shield on the back, a long pike levelled forward, firm stance."
+    },
+    "arbalest": {
+      "kind": "unit",
+      "color": "bastion",
+      "prompt": "An arbalest marksman in a visored helmet and blue tabard over mail, aiming a heavy steel crossbow with a winding crank, a pavise shield slung on the back."
+    },
+    "shieldguard": {
+      "kind": "unit",
+      "color": "bastion",
+      "prompt": "A heavily armored shieldguard in full plate with a great blue tower shield and a short halberd, a crested helmet, braced stance."
+    },
+    "lancer": {
+      "kind": "unit",
+      "color": "bastion",
+      "prompt": "An armored lancer knight on a barded warhorse with a blue caparison, rider and horse molded as one piece, plumed great helm, long striped lance couched forward."
+    },
+    "sun_champion": {
+      "kind": "unit",
+      "color": "bastion",
+      "prompt": "A towering champion paladin in gilded plate armor with a radiant sun crest, a flowing blue cape and a halo-like sun disc behind the helmet, raising a flaming great sword."
+    },
+    "bog_fiend": {
+      "kind": "unit",
+      "color": "mire",
+      "prompt": "A wiry swamp fiend with long ears, spiny back, warty skin and two crooked daggers, crouched low to spring."
+    },
+    "acid_spitter": {
+      "kind": "unit",
+      "color": "mire",
+      "prompt": "A bloated toad-like swamp creature standing upright with a huge glowing yellow-green throat sac, acid dripping from its open mouth, spiky warts."
+    },
+    "mire_brute": {
+      "kind": "unit",
+      "color": "mire",
+      "prompt": "A massive mud-and-stone brute with a boulder fist and a tree-root club, moss, mushrooms and bones molded on its shoulders, heavy stance."
+    },
+    "swamp_drake": {
+      "kind": "unit",
+      "color": "mire",
+      "prompt": "A larger winged swamp drake hovering in flight, ragged bat-like wings spread wide, horned crest, spiked tail curled below, claws forward, no stand."
+    },
+    "plague_hydra": {
+      "kind": "unit",
+      "color": "mire",
+      "prompt": "A five-headed plague hydra with long snake necks rising from a squat bloated body covered in boils, mouths open, dripping molded green slime."
+    },
     "troll": {
       "kind": "unit",
       "color": "neutral",

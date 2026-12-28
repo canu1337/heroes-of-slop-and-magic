@@ -57,6 +57,8 @@ static func rare_for(faction: String) -> String:
 
 static func display_name(id: String, faction: String) -> String:
 	var b := get_def(id)
+	if b.has("upgrades"):
+		return "Upgrade: " + UnitDB.get_type(upgraded_unit(id, faction)).name
 	if b.has("names"):
 		return b["names"][faction]
 	return b["name"]
@@ -69,6 +71,19 @@ static func cost_for(id: String, faction: String) -> Dictionary:
 		var key: String = rare_for(faction) if r == "$rare" else r
 		cost[key] = int(raw[r])
 	return cost
+
+
+## The dwelling tier an upgrade building improves (1-5), or 0.
+static func upgrades(id: String) -> int:
+	return int(get_def(id).get("upgrades", 0))
+
+
+## The creature an upgrade building turns its dwelling's into.
+static func upgraded_unit(id: String, faction: String) -> String:
+	var t := upgrades(id)
+	if t == 0:
+		return ""
+	return UnitDB.upgrade_for(UnitDB.ids_for_faction(faction)[t - 1])
 
 
 ## Dwelling tier (1-5), or 0 for other buildings.

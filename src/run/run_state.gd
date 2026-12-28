@@ -837,7 +837,7 @@ func _pass_day() -> void:
 func _new_week() -> void:
 	var t := town()
 	for b in t.data.get("built", []):
-		var u := Buildings.dwelling_unit(b, faction)
+		var u := town_unit(b)
 		if u != "":
 			t.data["pool"][u] = t.data["pool"].get(u, 0) + growth_of(u)
 	for o in map.objects_of_kind("dwelling"):
@@ -904,7 +904,70 @@ func build(id: String) -> bool:
 	var u := Buildings.dwelling_unit(id, faction)
 	if u != "":
 		t.data["pool"][u] = t.data["pool"].get(u, 0) + growth_of(u)
+	var up := Buildings.upgraded_unit(id, faction)
+	if up != "":  # the dwelling's creatures waiting in town are upgraded too
+		var base: String = UnitDB.get_type(up).upgrade_of
+		t.data["pool"][up] = int(t.data["pool"].get(up, 0)) + int(t.data["pool"].get(base, 0))
+		t.data["pool"].erase(base)
 	events.append({"type": "build", "id": id})
+	return true
+
+
+## The creature a town dwelling produces now: its upgrade once that is built ("" for non-dwellings).
+func town_unit(dwelling_id: String) -> String:
+	var u := Buildings.dwelling_unit(dwelling_id, faction)
+	if u != "" and is_built("upgrade_%d" % Buildings.tier(dwelling_id)):
+		return UnitDB.upgrade_for(u)
+	return u
+
+
+## Price of upgrading one creature (the difference of the two prices, discounts applied; {} if it can't be).
+func upgrade_cost(unit: String) -> Dictionary:
+	var up := UnitDB.upgrade_for(unit)
+	if up == "":
+		return {}
+	var a := unit_cost(unit)
+	var b := unit_cost(up)
+	var out := {}
+	for r in b:
+		var d := int(b[r]) - int(a.get(r, 0))
+		if d > 0:
+			out[r] = d
+	return out
+
+
+## Why army slot `slot` can't be upgraded now ("" when it can): "none" (nothing to upgrade or no
+## upgrade building), "away" (the hero must be at the town), "cost", "busy".
+func upgrade_block_reason(slot: int) -> String:
+	var e = hero.army[slot] if slot >= 0 and slot < hero.army.size() else null
+	if e == null:
+		return "none"
+	var t := UnitDB.get_type(e["unit"])
+	if t.faction != faction or UnitDB.upgrade_for(t.id) == "" or not is_built("upgrade_%d" % t.tier):
+		return "none"
+	if not can_act():
+		return "busy"
+	if not _next_to(town()):
+		return "away"
+	var cost := upgrade_cost(t.id)
+	for r in cost:
+		if int(resources.get(r, 0)) < int(cost[r]) * int(e["count"]):
+			return "cost"
+	return ""
+
+
+## Upgrades a whole army stack at the town, paying the price difference per creature.
+func upgrade_slot(slot: int) -> bool:
+	if upgrade_block_reason(slot) != "":
+		return false
+	_j("upgrade_slot", [slot])
+	var e: Dictionary = hero.army[slot]
+	var cost := upgrade_cost(e["unit"])
+	for r in cost:
+		resources[r] -= int(cost[r]) * int(e["count"])
+	var from: String = e["unit"]
+	e["unit"] = UnitDB.upgrade_for(from)
+	events.append({"type": "upgraded", "from": from, "unit": e["unit"], "count": e["count"]})
 	return true
 
 

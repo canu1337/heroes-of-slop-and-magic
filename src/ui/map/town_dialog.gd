@@ -184,10 +184,12 @@ func _refresh() -> void:
 	var focus: Control = null
 	var first_buildable: Control = null
 	for id in Buildings.all_ids():
+		if Buildings.upgrades(id) > 0:
+			continue  # shown on its dwelling's card
 		var card := _card(id)
 		_grid.add_child(card)
 		var btn: Button = card.get_meta("button")
-		if id == _focus_id:
+		if id == _focus_id or str(card.get_meta("id", "")) == _focus_id:
 			focus = btn
 		if first_buildable == null and not btn.disabled:
 			first_buildable = btn
@@ -222,8 +224,12 @@ func _card(id: String) -> Control:
 	name_l.add_theme_font_override("font", UiTheme.font(600))
 	name_l.clip_text = true
 	col.add_child(name_l)
-	# Picture: a dwelling shows its creature, the other buildings their toy (assets/objects/bld_<id>.png).
-	var u := Buildings.dwelling_unit(id, run.faction)
+	# Picture: a dwelling shows its creature (the upgraded one once upgraded), the other buildings their
+	# toy (assets/objects/bld_<id>.png).
+	var u := run.town_unit(id)
+	var up_id := "upgrade_%d" % Buildings.tier(id) if Buildings.tier(id) > 0 else ""
+	if built and up_id != "" and not run.is_built(up_id):
+		return _upgrade_card(id, up_id, card, col, name_l)
 	var pic := UnitSprites.unit_path(u) if u != "" else building_picture(id, run.faction)
 	if pic != "" and ResourceLoader.exists(pic):
 		var img := TextureRect.new()
@@ -266,6 +272,57 @@ func _card(id: String) -> Control:
 	return card
 
 
+## A built dwelling whose upgrade isn't: the base creature, the upgraded one, the upgrade's cost and button.
+func _upgrade_card(id: String, up_id: String, card: Control, col: VBoxContainer, name_l: Label) -> Control:
+	name_l.text = Buildings.display_name(id, run.faction) + "  ✓"
+	var base := Buildings.dwelling_unit(id, run.faction)
+	var up := Buildings.upgraded_unit(up_id, run.faction)
+	var pics := HBoxContainer.new()
+	pics.name = "Picture"
+	pics.alignment = BoxContainer.ALIGNMENT_CENTER
+	pics.custom_minimum_size = Vector2(0, 66)
+	for u: String in [base, up]:
+		var tex := UnitSprites.get_texture(u)
+		var img := TextureRect.new()
+		img.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		img.custom_minimum_size = Vector2(62, 64)
+		if tex != null:
+			var k := minf(60.0 / tex.get_width(), 62.0 / tex.get_height())
+			img.texture = UnitSprites.get_scaled(u, Vector2i(roundi(tex.get_width() * k), roundi(tex.get_height() * k)))
+		pics.add_child(img)
+		if u == base:
+			pics.add_child(UiKit.label("→", 16))
+	col.add_child(pics)
+	var a := UnitDB.get_type(base)
+	var b := UnitDB.get_type(up)
+	var desc := UiKit.label("Upgrade to %s: %d/%d att/def (was %d/%d), %d health (was %d)." % [
+		UiKit.plural(b.name), b.attack, b.defense, a.attack, a.defense, b.hp, a.hp], 12)
+	desc.theme_type_variation = "Dim"
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(desc)
+	var reason := run.build_block_reason(up_id)
+	var cost := Buildings.cost_for(up_id, run.faction)
+	var cl := ResourceBar.new(13)
+	for r in cost:
+		if run.resources.get(r, 0) < int(cost[r]):
+			cl.short[r] = true
+	cl.show_values(cost, false)
+	col.add_child(cl)
+	var label: String = {"": "Upgrade", "today": "Tomorrow", "cost": "Can't afford", "busy": "Upgrade"}.get(reason, "Upgrade")
+	var btn := UiKit.button(label, _build_building.bind(up_id), 0)
+	if reason == "":
+		btn.theme_type_variation = "NavyButton"
+	btn.disabled = reason != ""
+	btn.clip_text = true
+	btn.tooltip_text = "%s → %s: the dwelling recruits %s from now on, and your %s can be upgraded on the Recruit tab." % [
+		a.name, b.name, UiKit.plural(b.name), UiKit.plural(a.name)]
+	col.add_child(btn)
+	card.set_meta("button", btn)
+	card.set_meta("id", up_id)
+	return card
+
+
 ## The missing requirements, nearest first: "Barracks → Stables".
 func _missing_chain(id: String) -> String:
 	var chain: Array[String] = []
@@ -284,7 +341,7 @@ func _missing_chain(id: String) -> String:
 
 
 func description(id: String) -> String:
-	var u := Buildings.dwelling_unit(id, run.faction)
+	var u := run.town_unit(id)
 	if u != "":
 		var t := UnitDB.get_type(u)
 		return "%s, tier %d: %d per week." % [UiKit.plural(t.name), t.tier, run.growth_of(u)]

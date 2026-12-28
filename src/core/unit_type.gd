@@ -30,6 +30,8 @@ var traits: Dictionary
 var on_hit: Dictionary
 ## One line on what makes it special (unit card, Guide).
 var desc: String
+## The base creature this is the town upgrade of ("" for base creatures): not in ids_for_faction.
+var upgrade_of: String
 ## Gold-equivalent worth of one creature.
 var value: int
 
@@ -56,6 +58,7 @@ static func from_dict(type_id: String, d: Dictionary) -> UnitType:
 	t.traits = d.get("traits", {})
 	t.on_hit = d.get("on_hit", {})
 	t.desc = d.get("desc", "")
+	t.upgrade_of = d.get("upgrade_of", "")
 	t.value = 0
 	for k in t.cost:
 		t.value += t.cost[k] if k == "gold" else t.cost[k] * RARE_RESOURCE_VALUE

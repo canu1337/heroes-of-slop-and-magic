@@ -140,7 +140,8 @@ func _play(run: RunState, verbose: bool) -> void:
 					pace["events"] += 1
 
 
-const BUILD_ORDER := ["dwelling_3", "town_hall", "caravan", "dwelling_4", "well", "market", "dwelling_5", "city_hall", "citadel", "smithy", "mage_guild"]
+const BUILD_ORDER := ["dwelling_3", "town_hall", "caravan", "dwelling_4", "well", "market", "dwelling_5", "upgrade_4",
+	"upgrade_3", "city_hall", "upgrade_5", "citadel", "upgrade_2", "smithy", "mage_guild", "upgrade_1"]
 ## Gold kept back for next week's recruits before shopping (none in the last week).
 const SHOP_RESERVE := 5000
 
@@ -184,8 +185,18 @@ func _recruit_here(run: RunState) -> void:
 			var bought := false
 			for u in units:
 				bought = run.recruit(o.id, u, run.max_recruitable(o.id, u)) or bought
+			if o.kind == "town" and near:
+				var slots := range(run.hero.army.size())
+				slots.sort_custom(func(a, b): return _slot_tier(run, a) > _slot_tier(run, b))
+				for i in slots:
+					bought = run.upgrade_slot(i) or bought
 			if bought:
 				pace["visits"] += 1
+
+
+static func _slot_tier(run: RunState, i: int) -> int:
+	var e = run.hero.army[i]
+	return 0 if e == null else UnitDB.get_type(e["unit"]).tier
 
 
 ## Spends gold above the reserve (all of it in the last week) at the shops: the cheapest lesson,

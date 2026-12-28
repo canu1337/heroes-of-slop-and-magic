@@ -403,6 +403,8 @@ func test_every_town_building_card_has_a_picture() -> void:
 	var scr := _screen()
 	var town := TownDialog.open(scr, scr.run)
 	for id in Buildings.all_ids():
+		if Buildings.upgrades(id) > 0:
+			continue  # upgrades live on their dwelling's card
 		var card := town._card(id)
 		check(card.find_child("Picture", true, false) != null, "%s card shows a picture" % id)
 		card.free()
