@@ -4471,3 +4471,387 @@ All 244 tests passed in the release run. The version bump is committed. To try t
 <sub>2026-12-27 22:52 UTC</sub>
 
 update the transcript and commit
+
+### 🤖 Claude
+
+The script reported only "1 sessions", so I'm checking that the transcript didn't lose earlier sessions:
+
+I updated the transcript and committed it as b9ec064. `docs/CONVERSATION.md` gained 67 lines covering the latest messages, including the release. The script reported "1 sessions", so I checked the change: it only adds lines, so no earlier sessions were lost.
+
+### 🧑 User
+<sub>2026-12-28 13:29 UTC</sub>
+
+I think there is 2 music playing right now, I'm on the map
+
+### 🤖 Claude
+
+First, making sure none of my processes is the second source (the web smoke test ran a Firefox instance):
+
+Those are your own Firefox and your game (`godot --path .`); nothing of mine is running. So it's the game. Reading how music is started:
+
+The music code looks sound for an ordinary switch, so I'm checking whether the second music comes from outside the game: a web build of the game open in a browser tab would play its own music.
+
+Only the game is playing sound, so the second music comes from inside the game. Looking for anything else that drives the music players:
+
+No sound effect loops. Next suspect: the map's low-CPU mode. If it slows or freezes the frame loop, the crossfade tween can't finish and the old track keeps playing. Checking `set_low_cpu`:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-28 13:31 UTC</sub>
+
+lol maybe I was wrong, the music has kinda 2 melodies at once
+
+### 🤖 Claude
+
+Every switching pattern now ends with exactly one track playing. The leftover error line is just the probe quitting without the game's normal shutdown. I'll turn the probe into a test:
+
+Checking that the test catches the old bug, by running it against the previous `audio.gd`:
+
+I don't think there are two musics. Only one audio stream is open, and it comes from your game. The map picks one of four tracks at random, so the "two melodies" is most likely one track that layers two melodic lines.
+
+If you don't like that track, open the sound check tool (`godot --path . res://tools/sound_check.tscn`), mark it "Wrong" in its music section and pick a replacement among the alternatives. I'll apply your choice.
+
+While testing I found and fixed a different music bug. If the music changed twice within its 1.2-second crossfade, for example out of a very short battle, an old fade-out stopped the new track and the music went silent until the next change. A new test reproduces that silence with the old code and passes with the fix. All 245 tests pass and it's committed.
+
+### 🧑 User
+<sub>2026-12-28 13:38 UTC</sub>
+
+okay nice
+The end of week notification are too fast to read. Maybe show them another way ? especially the warlord word
+
+### 🤖 Claude
+
+Looking at how those messages are shown now:
+
+Writing spoken lines per archetype (three each, since a run has two or three new weeks), and the card itself:
+
+Now the map screen: weekly news goes onto the card instead of the toasts (it still lands in the message log), and the card opens before any encounter or choice from the same turn:
+
+Now a test that drives it through the real map screen. Looking at how the existing map screen tests set things up:
+
+Passing. Screenshot of the card in the real game, ending 7 days with the E key:
+
+The card works as intended. Full test run, then commit:
+
+A new week now opens a card that stays until you close it. Before, a new week brought 4 to 6 messages at once and the older ones were pushed off the screen almost immediately.
+
+**On the card:**
+- A red "Week N" ribbon.
+- The Warlord's figure, with their name and archetype.
+- A line the Warlord says, in quotes. Each archetype has three lines, one for each new week. For example, the Necromancer opens with *"Every soldier you lose, I will gladly take."*
+- The week's news: creatures multiply, Garrisons, units that joined, caravans that arrived, and the days left before the march.
+
+**Closing it:** use Onward, Enter, Esc, or A or B on the gamepad. If something else comes up the same turn, such as the Warlord's march on the last day or a level-up, it opens after the card closes.
+
+The usual day message still shows briefly, and the week's news also go into the message log. I took a screenshot in the real game to check the card's look, and a new test drives it through the map screen. All 246 tests pass and it's committed. Your current version is 0.3.0; tell me when you want a new release with this.
+
+### 🧑 User
+<sub>2026-12-28 13:48 UTC</sub>
+
+In my last run, I don't think raise the fallen from the necromancer has worked properly
+
+### 🤖 Claude
+
+Your finished runs are archived locally, so I can replay the final battle. Finding the latest one:
+
+The replay printout doesn't show the Warlord's ability events at all, so I'll print them from the battle itself:
+
+Writing the new ability:
+
+A stack that died while rotting would refuse the heal, and a rotting living stack can't be healed at all. Handling both:
+
+Now the battle screen: a risen stack's figure must come back on the board. And the boss's float text should say what rose:
+
+Tests pass. The Necromancer is now stronger, so I'm rechecking balance with the bot in the background while I look at it on screen:
+
+It now shows clearly in the log: "Morgra the Bone Queen uses Raise the Fallen! 3 Marsh Wyrms rise again." Waiting for the balance check:
+
+No response requested.
+
+### 🧑 User
+<sub>2026-12-28 13:53 UTC</sub>
+
+continue
+
+### 🤖 Claude
+
+The bot run was cut off by the session end before printing anything. Running it again:
+
+Win rates are unchanged (Bastion 39%, Mire 58%): the Necromancer is only one Warlord in four, and those fights were rarely close. Full test run and commit:
+
+You were right that Raise the Fallen didn't work properly. I replayed the final battle of your last run (the one against Varn Gravecaller). The ability did fire in round 3, but it only cast an ordinary Raise Dead:
+
+- It restored 110 HP, which brought back about one Rot Hydra on a stack that was still alive.
+- That stack was wiped out later in the same round.
+- The stacks that were already destroyed (the Marsh Wyrms, the Bog Imps) couldn't be targeted at all, so it looked like nothing happened.
+
+**What it does now:**
+- **Boss-sized:** the Necromancer's most valuable lost troops come back, worth a fifth of the Warlord's army health.
+- **Wiped-out stacks rise:** the figure stands up again on its hex, if that hex is free. The log says "3 Marsh Wyrms rise again from the dead."
+- **Fallback:** if none of the Warlord's troops have fallen, your dead rise as skeletons on the Warlord's side instead.
+
+I checked it in an autoplayed Necromancer battle, and three new tests cover it. The bot's win rates didn't change (Bastion 39%, Mire 58%): the Necromancer is only one Warlord in four, and its fights were rarely close. All 249 tests pass and it's committed.
+
+### 🧑 User
+<sub>2026-12-28 14:24 UTC</sub>
+
+on my current run, there is an issue with the water texture, there is a clear seam on the sea on the bottom left of the map
+
+### 🤖 Claude
+
+I'll look at it on a copy of your save, so your real files aren't touched:
+
+A marsh map (ring layout); your hero is near the bottom-left. Screenshot of the copy:
+
+I can see it: a straight vertical line through the big lake (left of the screen), where the wave pattern jumps. Looking at how the water texture is drawn:
+
+The edge pixels match about as well as neighbouring pixels inside the texture, so the mismatch must be in the larger wave shapes. Tiling the water texture 2×2 to see the joins:
+
+The lake is continuous now. Checking that your real save wasn't touched, then tests and commit:
+
+The water seam is fixed. Restart the game to see it; your current run will load with the new textures.
+
+**Cause:** the map's terrain textures are generated pictures made tileable by a small script (`tools/art/seamless.py`). It left a seam through the middle of each picture, which on the map shows as a straight line every 12 tiles. On water it was obvious because the wave pattern jumps; the other terrains had faint versions of it.
+
+**Fix:**
+- The script now does the blending one direction at a time, which leaves no seam.
+- I rebuilt all six terrain textures from their original pictures.
+- I measured the result: the jump across the old seam lines and across the tile edges is now about the same as anywhere else in the texture.
+- I opened a copy of your save, and the lake in the bottom-left is continuous now.
+
+Your real save wasn't touched by my checks; the only recent change to it is from your own game autosaving. All 249 tests pass and it's committed.
+
+### 🧑 User
+<sub>2026-12-28 14:33 UTC</sub>
+
+I find that too often in combat, the AI choose to get away from a unit to fight another, getting hit in the process, it's a bit dumb
+
+### 🤖 Claude
+
+Moving away from an adjacent enemy gives that enemy a free hit. I'll check whether the AI counts that cost when it picks a target:
+
+Now a test: five Levies stand next to ten Mudhulks, with a lone Bog Imp in reach elsewhere. Walking over to the imp would let the Mudhulks wipe out the Levies, so the AI must stay put:
+
+The test passes, but so does the old code, and the run reports script errors. Looking at the errors first:
+
+A typing error stopped the whole file from loading (the 22 passes were from other files). Fixing it and comparing old code with new again:
+
+That shows the bug: under the old scoring, walking off and staying both scored exactly 0.1. Now leaving is clearly worse. The AI fights both sides of every bot battle, so I'm rechecking balance:
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-28 14:36 UTC</sub>
+
+also skip the "new week" dialog for the last week as there is only the final battle happening
+
+### 🤖 Claude
+
+On it. When the new week arrives together with the Warlord's march, the card will be skipped and the march opens directly:
+
+Balance is about the same: Bastion 35% (was 39%), Mire 57% (was 58%). That's within run-to-run noise at 120 runs. Full test run and commit:
+
+Both are fixed and committed, and all 251 tests pass.
+
+**AI walking off and taking free hits:** the AI did count the free hit, but a scoring floor hid it:
+
+- An attack's score could never drop below a small minimum (0.1), and that floor was applied *after* the free-hit cost was subtracted.
+- So "walk away, get hit, attack someone else" often scored exactly the same as staying, and the AI picked either one.
+- Now the floor applies to the attack alone and the free hits are subtracted after it. The AI also accounts for losing some of its creatures to those hits before it reaches the new target.
+- A new test reproduces the exact tie with the old code and passes with the fix.
+- The bot's win rates barely moved (Bastion 35%, Mire 57%), within run-to-run noise.
+
+**No week card before the final battle:** when a new week starts on the day the Warlord marches, the week card is skipped and the march dialog opens straight away. That week's news still goes into the message log, and a new test covers it.
+
+### 🧑 User
+<sub>2026-12-28 14:40 UTC</sub>
+
+also the health bar of the boss on the left doesn't always update on time
+
+### 🤖 Claude
+
+Looking at when the boss card's health bar gets refreshed:
+
+Now a test that drives the real battle screen. Checking what the health bar component exposes:
+
+I fixed the Warlord's health bar on the boss card. That card sits on the right, under the enemy hero card; if you meant a different bar on the left, tell me which one.
+
+**Cause:** the battle rules resolve a whole action at once, then the screen plays it back hit by hit. The bar read its HP from the rules, so depending on when it was redrawn it either jumped to the final HP before the hits were shown, or stayed stale until something else redrew it.
+
+**Fix:** the bar now has its own displayed HP:
+- It drops (or rises, for heals) with each hit, spell or rot damage as it's played.
+- It's checked against the real HP whenever the playback catches up, so it can't drift.
+
+A new test drives the real battle screen to check this: the bar doesn't run ahead of the playback, and it moves with each hit. All 252 tests pass and it's committed.
+
+### 🧑 User
+<sub>2026-12-28 14:46 UTC</sub>
+
+the game needs more fun, more variety ! more artifacts with big impact on gameplay ? bigger player power scaling during a run ? more variety in ennemies ?
+
+### 🤖 Claude
+
+I'll check what's in the game now before proposing anything:
+
+Yes, there's room on all three fronts. Right now:
+
+- **Artifacts:** all 29 are flat bonuses (+attack, +gold, +movement). None changes how you play, so finding one is rarely exciting.
+- **Level-ups:** each offers +1 to a stat, one of 3 map-only perks, or a spell.
+- **Neutral monsters:** 6 types, and only 3 of them have an ability at all.
+
+Here's what I'd add:
+
+**1. Artifacts that change the rules** (about 15 new ones, a few per rarity)
+- Vampire Fang: your melee stacks heal 20% of the damage they deal.
+- Phoenix Feather: once per battle, your first stack to be wiped out comes back at half strength.
+- Twin Quiver: your shooters fire twice.
+- Thunder Maul: melee hits have a 25% chance to stun the target for a turn.
+- Banner of the Legion: a 6th army slot.
+- Gravedigger's Ring: a tenth of the enemies you kill join you as Skeletons.
+- Cloak of Shadows: you can slip through monster guard zones on the map.
+- Hourglass: the Warlord marches 3 days later.
+- Warlord's Bane: +50% damage against the Warlord.
+- Dragon Egg: hatches into a baby dragon after 4 won battles, which then grows each week.
+- Cursed items with a big upside and a catch:
+  - Bloodblade: +5 attack, but you lose 5% of your army after each battle.
+  - Gambler's Dice: all damage is rolled between ×0.5 and ×2.
+
+**2. Bigger power growth during a run**
+- **Skills instead of +1 stats:** level-ups offer real combat skills with ranks, about 12 of them. Examples: Archery (+20% ranged damage per rank), Offense, Armorer, Leadership (+1 speed), Sorcery (+spell damage), Necromancy (raise some of the slain), Diplomacy (weak monsters offer to join you).
+- **Faster levelling:** a run would reach level 10–12 instead of 5–6.
+- **Unit upgrades:** a town building upgrades each dwelling (for example, Levy → Pikeman) with better stats and an ability. That's 10 new sprites, about $0.10 of art.
+
+**3. More enemy variety**
+- **About 8 new neutral monsters, each with an ability:**
+  - Giant Spider: webs slow the target.
+  - Skeleton Archer: shoots.
+  - Fire Imp: explodes when it dies.
+  - Stone Golem: immune to spells.
+  - Goblin Shaman: casts spells.
+  - Treant: roots its target in place.
+  - Basilisk: its gaze petrifies the target for a turn.
+  - Young Dragon: a rare tier-6 guard whose breath hits two hexes.
+- **Elite stacks:** some map monsters get a modifier, such as Frenzied (+speed), Armored, Vampiric or Splitting, with better loot.
+- **Mixed guards:** two or three unit types in one guard, like real armies.
+
+I'd do them in this order: rule-changing artifacts and elite monsters first (most fun per hour of work), then the new monsters, then skills and unit upgrades. Then a bot rebalance at the end.
+
+Want me to do all of it in that order, or only some parts?
+
+### 🧑 User
+<sub>2026-12-28 14:49 UTC</sub>
+
+do everything
+
+### 🤖 Claude
+
+Starting with phase 1: rule-changing artifacts. First, how artifact effects reach the hero and the battle:
+
+Writing the artifacts and the battle hooks:
+
+Now the code: trait collection, descriptions, battle hooks.
+
+Now the elite monster data, plus a regeneration tick for the Regenerating modifier:
+
+Now placing elites on the map. Looking at how monsters are created and split into stacks:
+
+I'll add one function that builds a monster guard's battle army. It handles the elite modifier now and mixed guards (a second unit type) for phase 3, and both call sites will use it:
+
+Now the generator: some guards become elite (25%, beyond the easiest area), and some get a second, weaker unit type (35%, from mid-map on):
+
+Now the texts: hover and encounter describe elite and mixed guards:
+
+Now the messages for the new events, on the map and in battle:
+
+On the map, an elite guard gets a coloured glow under its figure (one colour per modifier), and a mixed guard shows its second creature small, behind the main one:
+
+One failure: a map screen test about panning while zooming. The new generator draws more random numbers, so seed 1's map changed. Looking at the test:
+
+The camera also drifts while the zoom eases toward its anchor point (the hero, here), and that drift now partly cancels the pan. I'll make the test subtract the drift of a frame without panning:
+
+Now tests for every new artifact and for elite and mixed guards:
+
+All 18 pass. Adding Guide entries for elite and mixed guards, then a look at the map:
+
+Phase 2: skills and levelling. Looking at how level-ups work now:
+
+Writing the skills and the new level-up flow:
+
+A spell's amount is computed in three places (the cast, the AI's estimate, the screen's preview). I'll make them share one function so Sorcery shows everywhere:
+
+Now the level-up flow, plus Necromancy and First Aid after won battles:
+
+Map messages for the automatic stat and First Aid:
+
+Six tests encode the old level-up rules. Reading them to update:
+
+The rest of that test fails only because the level-up choice from the fight is still waiting. The test now resolves it, as a player would:
+
+While the bot runs, phase 3: new neutral monsters. Looking at the unit data format and the existing abilities:
+
+Rewriting the JSON changed the whole file's layout. Checking the original format so the diff stays small:
+
+Now the engine side: UnitType fields, then the abilities in Battle:
+
+Now the battle screen: an explosion event and the creature's ability line on the unit card:
+
+I've added 8 new monsters. Next I'm making their toy figures: 3 candidates each, 24 images, about $0.24 of the $9 art budget ($4.34 spent so far).
+
+All good figures. Picking and processing:
+
+The sprites are in. Next, giving the new creatures home biomes:
+
+On-hit effects only fired on melee hits. The shaman's hex is a ranged one, so it needs them on shots too:
+
+Checking that each new creature's cost matches its strength, with AI-vs-AI fights against same-tier units of equal gold:
+
+Several are way off. Tuning stats and costs:
+
+Only the XP change took effect there (the Warlord line is a `static var`), giving 46% / 62%. Adding the stronger Warlord as well:
+
+That overshoots (24% / 43%). Trying in between:
+
+Back to the earlier 37% / 57%. Applying these two values to the repo, updating the docs and Guide, then the tests:
+
+I'm updating the design doc for the changes, then I'll run the tests and commit. After that comes the last planned piece, the unit-upgrade building.
+
+Last planned piece: unit upgrades. Looking at how buildings and recruiting work:
+
+Writing the units, buildings and logic:
+
+Replays call actions by name, so `upgrade_slot` works there as is. Keeping upgraded creatures out of the wild:
+
+Teaching the bot to build upgrades and upgrade its troops, then the town UI:
+
+The town dialog gives its own feedback, so no map message is needed. Now the 10 upgraded figures. Reading the base prompts so the upgrades look like their elder versions:
+
+The figures read well. The Plague Hydra came out as a many-headed brute rather than a snake hydra, but it still reads as a nastier version of its base. Picking and processing:
+
+Good enough. Now tests for upgrades, logic and town UI:
+
+Status: unit upgrades are written and the sprites are made; I'm fixing the last test. It pressed the second of two "Upgrade" buttons.
+
+All 286 pass. A look at the town screen with an upgrade on offer:
+
+The cards look right. Committing, then a bot check with upgrades in play:
+
+The bot collapsed to 10% / 22%. Either it spends badly on upgrades, or something is broken. Checking with the upgrades taken out of the bot's plan:
+
+Without upgrades the bot is back to 37%, so the logic works and the drop comes from how the bot spends. Trying the upgrades at the end of its build order instead of before City Hall:
+
+Still 12% with upgrades late, so the drop isn't the build order. Something in upgrade play hurts badly. Looking at a few runs in detail:
+
+Even with the upgrades last, where few get built, it drops to 12%. Comparing the same seeds without upgrades:
+
+The cheaper buildings changed nothing, so it isn't the building cost. Isolating: the bot builds upgrades but never upgrades stacks.
+
+The Bastion garrisons also add Levies to the town pool, which leaves Levies and Pikemen side by side there. Implementing the free-upgrade rule through one helper, `own_unit`:
+
+Restoring the original building prices (they now upgrade the whole army for free) and rewriting the upgrade tests for the new rule:
+
+My script stopped at the first price string (`{"gold": 300}` also appears on another building), before the test rewrite. Redoing those two steps with exact matches:
+
+The prices are restored. The test file wasn't written: my first cut already removed the replay test, so the second cut failed. Writing the whole file fresh:
+
+Upgrades now help as intended: 51% / 70%, up from 37% / 57%. Raising the Warlord to match:
+
+Back to 38% / 62%. Applying 0.77, updating the Guide and design notes, and committing:
+
+The Guide's old "Perks" entry is now covered by "Skills"; removing it, then the tests and the commit:
