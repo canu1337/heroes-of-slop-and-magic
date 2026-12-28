@@ -250,6 +250,9 @@ etc., `daily_move()`, `all_spells()`, `battle_stats()`), effects applied in RunS
   `AdventureMap.stealth`), Hourglass of Ages (+3 days, once), Warlord's Bane (+50% vs the Warlord),
   Bloodblade (+5 attack; each won battle costs every stack 5%), Gambler's Dice (damage 0.5x–2x),
   War Horn (hasted for 2 rounds), Phoenix Feather (relic: the first wiped-out stack rises at half).
+  Dragon Egg (counts won battles while carried, `RunState.egg_wins`; at 4 it hatches 1 Young Dragon, waiting
+  for a free slot if needed; then +1 dragon each new week while carried). Bot, egg from day 1: Bastion 31% -> 62% (Vampire Fang 55%,
+  Sword of Valor 47%); 3 wins / 2 dragons gave 70%.
   Battle-side ones are traits (`Artifacts.TRAIT_KEYS` -> hero "traits" -> `Battle.trait_of`).
 - Score: an artifact's "value" counts as gathered the first time it is gained (found_artifacts).
 - Meta: Heirloom upgrade starts the run with a random minor artifact per tier (2 tiers).

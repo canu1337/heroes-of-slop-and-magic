@@ -2,7 +2,7 @@
   "slots": 8,
   "placement": {"minor": 3, "major": 3, "relic": 1},
   "warlord_note": "A relic still on the map when the final battle starts is carried by the Warlord: its mods (or warlord_mods, for relics useless in battle) apply to the Warlord's hero.",
-  "mod_keys": "battle traits (Battle.traits, Artifacts.TRAIT_KEYS): lifesteal (share of melee damage healed), double_shot, stun_chance (melee), boss_damage (vs the Warlord), damage_spread (damage x0.5..x2), start_haste (rounds), phoenix (first wiped-out stack returns at half, once); run: raise_share (skeletons from the slain), stealth (walk through guard zones), days (+days once, when first found), bleed (army share lost after each won battle); attack, defense, power, knowledge (hero stats); move (per day); sight; income {res: n per day}; recruit_discount (gold, fraction); unit_speed (all your stacks in battle); mana_regen (per battle round); spell_discount (mana, min cost 1); school_power {school: n}; spells [ids, known while carried]; xp_bonus (fraction, battles); weekly_units {unit, count}",
+  "mod_keys": "battle traits (Battle.traits, Artifacts.TRAIT_KEYS): lifesteal (share of melee damage healed), double_shot, stun_chance (melee), boss_damage (vs the Warlord), damage_spread (damage x0.5..x2), start_haste (rounds), phoenix (first wiped-out stack returns at half, once); run: raise_share (skeletons from the slain), stealth (walk through guard zones), days (+days once, when first found), bleed (army share lost after each won battle); egg {unit, wins, count, weekly} (hatches count units after that many won battles while carried, then +weekly each week; RunState.egg_wins); attack, defense, power, knowledge (hero stats); move (per day); sight; income {res: n per day}; recruit_discount (gold, fraction); unit_speed (all your stacks in battle); mana_regen (per battle round); spell_discount (mana, min cost 1); school_power {school: n}; spells [ids, known while carried]; xp_bonus (fraction, battles); weekly_units {unit, count}",
   "artifacts": [
     {"id": "iron_sword", "name": "Iron Sword", "rarity": "minor", "value": 600, "mods": {"attack": 1}},
     {"id": "oak_shield", "name": "Oak Shield", "rarity": "minor", "value": 600, "mods": {"defense": 1}},
@@ -38,6 +38,7 @@
     {"id": "hourglass", "name": "Hourglass of Ages", "rarity": "major", "value": 1500, "mods": {"days": 3}},
     {"id": "warlords_bane", "name": "Warlord's Bane", "rarity": "major", "value": 1500, "mods": {"boss_damage": 0.5}},
     {"id": "bloodblade", "name": "Bloodblade", "rarity": "major", "value": 1600, "mods": {"attack": 5, "bleed": 0.05}},
+    {"id": "dragon_egg", "name": "Dragon Egg", "rarity": "major", "value": 2400, "mods": {"egg": {"unit": "young_dragon", "wins": 4, "count": 1, "weekly": 1}}},
 
     {"id": "crown_of_command", "name": "Crown of Command", "rarity": "relic", "value": 5000, "mods": {"attack": 3, "defense": 3}},
     {"id": "archmage_staff", "name": "Archmage's Staff", "rarity": "relic", "value": 5000, "mods": {"power": 3, "knowledge": 2}},

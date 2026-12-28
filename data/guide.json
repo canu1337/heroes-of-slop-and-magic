@@ -24,7 +24,7 @@
         {"term": "Skills", "icon": "xp", "text": "Logistics (+movement), Eagle Eye (+sight), Estates (+gold), Archery (+ranged damage), Offense (+melee damage), Armorer (troops take less damage), Leadership (+1 troop speed), Sorcery (+spell damage), Mysticism (+mana each round), Necromancy (the slain rise as Skeletons) and First Aid (some fallen troops return after a win). Most have 3 ranks."},
         {"term": "Upgrades", "icon": "army", "text": "Once a dwelling is built, its card in the town offers an Upgrade: every creature of that kind you own becomes its stronger version (Levy to Pikeman, Bog Imp to Bog Fiend, and so on), in your army, in town and on the road, and any that join later come upgraded."},
         {"term": "Special monsters", "icon": "threat", "text": "Some wild creatures have tricks: Fire Imps explode when wiped out, Giant Spiders web (slow) what they bite, Goblin Shamans weaken from range, Stone Golems shrug off every spell, Basilisks can stun with their gaze, Treants root their target and regrow, and Young Dragons fly and their breath burns the stack behind their target. Point at a stack in battle to read its card."},
-        {"term": "Artifacts", "icon": "artifact", "text": "Treasures found on the map. Up to 8 carried, all of them active at once: better stats, movement, sight, daily resources, spells."}
+        {"term": "Artifacts", "icon": "artifact", "text": "Treasures found on the map. Up to 8 carried, all of them active at once: better stats, movement, sight, daily resources, spells. Some change the rules, like the Dragon Egg: carry it through 4 won battles and it hatches a Young Dragon, whose brood grows by one each week (it waits if your army has no free slot)."}
       ]
     },
     {

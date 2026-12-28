@@ -208,3 +208,60 @@ func test_elite_win_pays_loot() -> void:
 	run._resolve_battle({"winner": 0, "survivors": [run.hero.army, []], "losses_value": [0, 500], "retreated": -1})
 	check(run.resources["gold"] > gold, "loot")
 	check(not run.events.filter(func(e: Dictionary) -> bool: return e["type"] == "elite_loot").is_empty())
+
+
+func _dragons(run: RunState) -> int:
+	for e in run.hero.army:
+		if e != null and e["unit"] == "young_dragon":
+			return int(e["count"])
+	return 0
+
+
+func test_dragon_egg_hatches_after_wins_and_grows_weekly() -> void:
+	var run := RunState.create(5)
+	run.hero.artifacts.append("dragon_egg")
+	for i in 3:
+		run._egg_win()
+	check_eq(_dragons(run), 0, "not yet")
+	check_eq(run.egg_wins, 3)
+	run._egg_win()
+	check_eq(_dragons(run), 1, "hatches on the fourth win")
+	check_eq(run.egg_wins, -1)
+	run._egg_win()
+	check_eq(_dragons(run), 1, "hatches once")
+	run._new_week()
+	check_eq(_dragons(run), 2, "grows each week")
+	check(run.events.any(func(e): return e["type"] == "egg_grew" and e["joined"]))
+	run.hero.artifacts.erase("dragon_egg")
+	run._new_week()
+	check_eq(_dragons(run), 2, "only while carried")
+	var back := RunSave.from_dict(RunSave.to_dict(run))
+	check_eq(back.egg_wins, -1, "saved")
+
+
+func test_dragon_egg_waits_for_a_free_slot() -> void:
+	var run := RunState.create(5)
+	run.hero.artifacts.append("dragon_egg")
+	run._new_week()
+	check_eq(_dragons(run), 0, "a fresh egg does nothing weekly")
+	var full: Array = []
+	for i in Battle.ARMY_SLOTS:
+		full.append({"unit": ["levy", "goblin", "wolf", "skeleton", "troll"][i], "count": 1})
+	run.hero.set_army(full)
+	run.egg_wins = 3
+	run._egg_win()
+	check_eq(_dragons(run), 0, "no room")
+	check_eq(run.egg_wins, 4, "still waiting")
+	check(run.events.any(func(e): return e["type"] == "egg_full"))
+	run.hero.army[0] = null
+	run._new_week()
+	check_eq(_dragons(run), 1, "hatches when room frees up")
+
+
+func test_dragon_egg_counts_real_battles() -> void:
+	var run := RunState.create(5)
+	run.hero.artifacts.append("dragon_egg")
+	check(Artifacts.describe("dragon_egg").contains("4 won battles"), Artifacts.describe("dragon_egg"))
+	run.pending = {"kind": "monster", "object_id": run.map.objects_of_kind("monster")[0].id}
+	run._resolve_battle({"winner": 0, "losses_value": [0, 100], "survivors": [run.hero.army.duplicate(true), []], "retreated": -1})
+	check_eq(run.egg_wins, 1)

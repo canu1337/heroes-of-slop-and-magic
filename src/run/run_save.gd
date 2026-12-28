@@ -31,7 +31,7 @@ static func to_dict(run: RunState) -> Dictionary:
 			"visited": h.visited, "perks": h.perks,
 			"power": h.power, "knowledge": h.knowledge, "mana": h.mana, "spells": h.spells,
 			"artifacts": h.artifacts},
-		"found_artifacts": run.found_artifacts,
+		"found_artifacts": run.found_artifacts, "egg_wins": run.egg_wins,
 		"journal": run.journal,
 	}
 
@@ -95,6 +95,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	h.artifacts = hd.get("artifacts", [])
 	h.mana = hd.get("mana", h.max_mana())
 	run.found_artifacts = d.get("found_artifacts", [])
+	run.egg_wins = int(d.get("egg_wins", 0))
 	run.journal = d.get("journal", [])
 	run.hero = h
 	run.sync_stealth()

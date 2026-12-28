@@ -15,6 +15,8 @@ var hero: Hero
 var faction := "bastion"
 var day := 1
 var day_limit := 21
+## Dragon Egg: battles won while carrying it; -1 once it has hatched.
+var egg_wins := 0
 var resources: Dictionary = {}
 var town_id := -1
 var fortress_id := -1
@@ -657,6 +659,7 @@ func _resolve_battle(result: Dictionary) -> void:
 			_bog_feeds(kills)
 			_gravedigger(kills)
 			_bleed()
+			_egg_win()
 		else:
 			_finish(true)
 		return
@@ -691,6 +694,52 @@ static func _army_value_of(army: Array) -> int:
 		if e != null:
 			v += UnitDB.get_type(e["unit"]).value * int(e["count"])
 	return v
+
+
+## The carried egg's {unit, wins, count, weekly} ({} without one).
+func _egg() -> Dictionary:
+	for id in hero.artifacts:
+		var g: Dictionary = Artifacts.get_def(id)["mods"].get("egg", {})
+		if not g.is_empty():
+			return g
+	return {}
+
+
+## Dragon Egg: a won battle brings it closer to hatching.
+func _egg_win() -> void:
+	var g := _egg()
+	if g.is_empty() or egg_wins < 0:
+		return
+	egg_wins += 1
+	_egg_hatch(g)
+
+
+## Hatches once enough battles are won and the army has room; otherwise says why it waits.
+func _egg_hatch(g: Dictionary) -> void:
+	if egg_wins < int(g["wins"]):
+		events.append({"type": "egg_warm", "left": int(g["wins"]) - egg_wins})
+		return
+	if not hero.can_add(g["unit"]):
+		events.append({"type": "egg_full", "unit": g["unit"]})
+		return
+	egg_wins = -1
+	hero.add_units(g["unit"], int(g["count"]))
+	events.append({"type": "egg_hatched", "unit": g["unit"], "count": int(g["count"])})
+
+
+## Dragon Egg, each new week: a waiting egg tries to hatch again; a hatched one's brood grows.
+func _egg_week() -> void:
+	var g := _egg()
+	if g.is_empty() or egg_wins == 0:
+		return
+	if egg_wins > 0:
+		if egg_wins >= int(g["wins"]):
+			_egg_hatch(g)
+		return
+	var joined := hero.can_add(g["unit"])
+	if joined:
+		hero.add_units(g["unit"], int(g["weekly"]))
+	events.append({"type": "egg_grew", "unit": g["unit"], "count": int(g["weekly"]), "joined": joined})
 
 
 ## Gravedigger's Ring: Skeletons rise from the slain and join the army.
@@ -849,6 +898,7 @@ func _new_week() -> void:
 			e["count"] = int(e["count"]) + maxi(1, int(ceil(int(e["count"]) * float(mods["monster_growth"]))))
 	events.append({"type": "new_week", "week": week()})
 	_garrisons()
+	_egg_week()
 	for id in hero.artifacts:
 		var w: Dictionary = Artifacts.get_def(id)["mods"].get("weekly_units", {})
 		if w.is_empty():

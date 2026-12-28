@@ -563,7 +563,7 @@ func event_sound(e: Dictionary) -> String:
 		"encounter": return "encounter"
 		"level_up": return "level_up"
 		"artifact": return "artifact"
-		"units_joined", "caravan_arrived", "bog_feeds", "gravedigger": return "units_joined"
+		"units_joined", "caravan_arrived", "bog_feeds", "gravedigger", "egg_hatched", "egg_grew": return "units_joined"
 		"elite_loot": return "pickup_gold"
 		"learn_spell": return "learn_spell"
 		"chest_xp": return "chest"
@@ -669,6 +669,18 @@ func _process_events() -> void:
 					_say("Gravedigger's Ring: %d Skeletons rise from the slain and join you." % e["count"])
 				else:
 					_say("Gravedigger's Ring: %d Skeletons rise, but your army has no free slot for them." % e["count"])
+			"egg_warm":
+				_say("The Dragon Egg grows warm: %d more won battle%s and it hatches." % [e["left"], "" if e["left"] == 1 else "s"])
+			"egg_full":
+				_say("The Dragon Egg cracks, but your army has no free slot: it waits for room.")
+			"egg_hatched":
+				var hn: String = UnitDB.get_type(e["unit"]).name
+				_say("The Dragon Egg hatches: %s joins your army!" % ("a " + hn) if e["count"] == 1 else "The Dragon Egg hatches: %d %s join your army!" % [e["count"], UiKit.plural(hn)])
+			"egg_grew":
+				if e["joined"]:
+					note.call("Your brood grows: %d more %s." % [e["count"], UnitDB.get_type(e["unit"]).name if e["count"] == 1 else UiKit.plural(UnitDB.get_type(e["unit"]).name)])
+				else:
+					note.call("A new %s hatched, but your army has no free slot for it." % UnitDB.get_type(e["unit"]).name)
 			"first_aid":
 				_say("First Aid: %d of your fallen troops are patched up and rejoin." % e["count"])
 			"bleed":

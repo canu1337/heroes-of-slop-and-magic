@@ -169,6 +169,11 @@ static func describe(id: String) -> String:
 		parts.append("the Warlord marches %d days later (once)" % int(m["days"]))
 	if m.has("bleed"):
 		parts.append("but your army loses %d%% after each won battle" % roundi(float(m["bleed"]) * 100))
+	if m.has("egg"):
+		var g: Dictionary = m["egg"]
+		var un: String = UnitDB.get_type(g["unit"]).name
+		var brood := ("a " + un) if int(g["count"]) == 1 else "%d %ss" % [int(g["count"]), un]
+		parts.append("after %d won battles it hatches %s, and %d more join each week" % [int(g["wins"]), brood, int(g["weekly"])])
 	if m.has("weekly_units"):
 		var w: Dictionary = m["weekly_units"]
 		parts.append("%s ×%d join you each week" % [UnitDB.get_type(w["unit"]).name, int(w["count"])])

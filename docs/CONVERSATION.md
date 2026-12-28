@@ -4855,3 +4855,84 @@ Upgrades now help as intended: 51% / 70%, up from 37% / 57%. Raising the Warlord
 Back to 38% / 62%. Applying 0.77, updating the Guide and design notes, and committing:
 
 The Guide's old "Perks" entry is now covered by "Skills"; removing it, then the tests and the commit:
+
+The variety update is done: rule-changing artifacts, skills, new monsters and unit upgrades are all in and committed. All 285 tests pass. Most of the balance testing was done with my bot player, not by hand; the screens I checked were the map and the town.
+
+**More artifacts that change how you play.** There are 11 new artifacts, and each map now has 3 major ones instead of 2:
+- Vampire Fang (your troops heal from the damage they deal) and Twin Quiver (shooters fire twice).
+- Thunder Maul (melee hits can stun, so the target loses its next turn).
+- Gravedigger's Ring (Skeletons rise from the enemies you kill) and Cloak of Shadows (walk past guards).
+- Hourglass of Ages (+3 days) and Warlord's Bane (+50% damage against the Warlord).
+- Bloodblade (+5 attack, but you lose a few troops after each win).
+- Gambler's Dice (wild damage rolls) and War Horn (your army starts hasted).
+- Phoenix Feather (relic: the first stack you lose comes back at half strength).
+
+**Bigger power growth during a run.**
+- **Skills:** every level gives a stat point by itself, then you pick one of 3 skills (or sometimes a spell). There are 11 skills with up to 3 ranks: Archery, Offense, Armorer, Leadership, Sorcery, Mysticism, Necromancy, First Aid, plus the old Logistics, Eagle Eye and Estates. Levels also come faster.
+- **Unit upgrades:** each built dwelling's card in the town offers an Upgrade, e.g. Levy → Pikeman or Bog Imp → Bog Fiend, 10 in all, each with its own figure. Building it upgrades every creature of that kind you own for free: in your army, in town, on the road, and any that join later.
+  - I first made upgrading cost gold per creature. That broke recruiting: Levies still arriving from mines and caravans needed a separate army slot from the Pikemen. The bot's win rate fell from 37% to between 10% and 28%, so I switched to the free rule.
+
+**More varied enemies.**
+- **8 new monsters with abilities**, each with a figure and home biomes:
+  - Skeleton Archer and Fire Imp (explodes when wiped out).
+  - Giant Spider (its web slows) and Goblin Shaman (weakens from range).
+  - Stone Golem (immune to spells) and Basilisk (its gaze can stun).
+  - Treant (slows what it hits, regrows each round) and Young Dragon (flies; its breath also burns the stack behind its target).
+  - I set their costs with AI-vs-AI fights against same-tier units. One unplanned counter: the Mire's Rot Hydra beats Treants, because its rot stops them regrowing.
+- **Elite guards:** about a quarter of guards past the easiest area are Frenzied, Armored, Vampiric or Regenerating. A coloured glow on the map marks them, and beating one pays extra gold.
+- **Mixed guards:** further out, guards often bring a second, weaker creature, shown small behind the main one.
+
+The Guide covers all of it. Hover any stack in battle to see what it does.
+
+**Balance.** All this made the hero much stronger: the bot reached 51–84% wins. To compensate, the Warlord is stronger (0.6 → 0.77) and levels need more XP than the first draft. The bot is now back near the old numbers: 38% wins as Bastion and 62% as Mire.
+
+**Other notes.**
+- The Dragon Egg artifact from the plan isn't done; it's the one piece I skipped.
+- Art spending is now $5.18 of the $9 budget.
+- The map generator changed, so replays of runs played before this update won't rebuild.
+
+### 🧑 User
+<sub>2026-12-28 19:46 UTC</sub>
+
+why skipped the dragon egg ?
+
+### 🤖 Claude
+
+There was no good reason. It slipped through the cracks.
+
+The egg needed the Young Dragon to exist, and that monster only arrived in the second batch of work (the new monsters). By then I had finished the artifacts. When the dragon was done I went straight on to skills and upgrades, and never went back to the egg. When I wrote the final summary I saw it was missing and said so, but I should have built it before calling the work done.
+
+It's a small job now that the dragon has its figure. Here is the plan:
+- **The egg:** a major artifact. After you win 4 battles, it hatches into a few Young Dragons that join your army.
+- **Growth:** the dragon stack gains one more dragon each week.
+- **Full army:** if all your army slots are taken when it hatches, it waits until one frees up, with a message saying so.
+- **Checks:** tests for the hatch and the weekly growth, a Guide entry, and a bot run so it doesn't push the win rates too high.
+
+Want me to build the Dragon Egg now?
+
+### 🧑 User
+<sub>2026-12-28 19:47 UTC</sub>
+
+yep
+
+### 🤖 Claude
+
+I'm adding the Dragon Egg now: data entry, hatch and weekly growth in the run logic, save support, messages, then tests.
+
+Now the edits.
+
+Tests pass (288). Now the Guide, docs, and a bot balance check.
+
+Bastion came out at 31% (was 38%), Mire at 60% (was 62%). The noise is about ±4%, so I'm rerunning Bastion to see if it's real.
+
+Same result, because the bot's seeds are fixed. Adding an artifact changes which maps get generated, so to isolate the egg I'll rerun with the egg disabled (it never hatches) on the same maps.
+
+The egg changes almost nothing overall, probably because only about 1 map in 7 has it. To measure how strong it is when you do find it, I'll give the bot the egg from the start, in the bot copy only.
+
+Carried from day 1 the egg is huge: Bastion goes from 31% to 70%, Mire from 60% to 81%. For comparison I'll give the bot another strong major from day 1, Vampire Fang.
+
+Bastion with each major from day 1: Sword of Valor 47%, Vampire Fang 55%, Dragon Egg 70%. The egg should feel big, but that's a lot. I'll try the original plan, hatching after 4 wins instead of 3.
+
+Fixing the singular wording ("1 Young Dragons join") in the description and the hatch message.
+
+All 288 tests pass. Final bot check with the real game (egg only found on maps):
