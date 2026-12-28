@@ -704,7 +704,9 @@ func _process_events() -> void:
 			"run_over":
 				finished = true
 	_refresh()
-	if week >= 0 and not finished:
+	# No card when the week starts with the Warlord's march: the final battle is all that's left.
+	var march := encounter and str(run.pending.get("kind", "")) == "warlord_march"
+	if week >= 0 and not finished and not march:
 		var card := WeekCard.open(self, run, week, news)
 		card.closed.connect(_after_events.bind(false, encounter, choice, visit))
 		return

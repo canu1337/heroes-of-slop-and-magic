@@ -39,7 +39,10 @@ static func _score(b: Battle, s: BattleStack, a: Dictionary) -> float:
 			if _boss_holds(b, s) and a["dest"] != s.pos:
 				return -1000.0
 			var t: BattleStack = b.stacks[a["target"]]
-			var v := _attack_value(b, s, t, false)
+			# Walking away from adjacent enemies: their free hits land first, so fewer of us arrive.
+			var free_hp := _free_strike_hp(b, s, a["dest"])
+			var arrive := clampf(1.0 - free_hp / float(s.total_hp()), 0.0, 1.0)
+			var v := _attack_value(b, s, t, false) * arrive
 			if t.can_retaliate() and not s.type.has("no_retaliation"):
 				v -= RETALIATION_WEIGHT * _retaliation_value(b, s, t)
 			# Shooters prefer not to melee if they could shoot instead.
@@ -47,8 +50,9 @@ static func _score(b: Battle, s: BattleStack, a: Dictionary) -> float:
 				v *= 0.5
 			# Small preference for not moving away from where we stand.
 			v -= 0.01 * Hex.distance(s.pos, a["dest"])
-			v -= _free_strike_value(b, s, a["dest"])
-			return maxf(v, 0.1)
+			# Attacking is always worth a little (no stalling), but the free hits count in full:
+			# clamping after subtracting them made leaving a fight to hit someone else tie with staying.
+			return maxf(v, 0.1) - _free_strike_value(b, s, a["dest"])
 		Battle.Act.MOVE:
 			if _boss_holds(b, s):
 				return -1000.0  # the Warlord holds the back line (attacking from there is still fine)
@@ -61,12 +65,17 @@ static func _score(b: Battle, s: BattleStack, a: Dictionary) -> float:
 	return -INF
 
 
-## Expected value we'd lose to free strikes from enemies we move away from.
-static func _free_strike_value(b: Battle, s: BattleStack, dest: Vector2i) -> float:
+## Expected HP we'd lose to free strikes from enemies we move away from.
+static func _free_strike_hp(b: Battle, s: BattleStack, dest: Vector2i) -> float:
 	var hp := 0.0
 	for e in b.free_strikers(s, dest):
 		hp += b.expected_damage(e, s, false)
-	return minf(hp, s.total_hp()) / s.type.hp * s.type.value
+	return minf(hp, s.total_hp())
+
+
+## Expected value we'd lose to free strikes from enemies we move away from.
+static func _free_strike_value(b: Battle, s: BattleStack, dest: Vector2i) -> float:
+	return _free_strike_hp(b, s, dest) / s.type.hp * s.type.value
 
 
 ## Value (in gold) of the creatures we'd expect to kill, capped by the target's HP.

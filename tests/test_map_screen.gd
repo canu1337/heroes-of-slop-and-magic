@@ -709,3 +709,22 @@ func test_new_week_card() -> void:
 	await tree.process_frame
 	check(not scr._modal_open(), "closed")
 	scr.free()
+
+
+## The week that starts with the Warlord's march gets no card: the march dialog opens straight away.
+func test_no_week_card_when_the_warlord_marches() -> void:
+	var scr := _screen()
+	scr.run.day_limit = 7  # the march comes on day 8, the first day of week 2
+	while scr.run.day < 7:
+		scr.run.end_day()
+	scr._process_events()
+	scr._last_end_day -= MapScreen.END_DAY_GAP_MS
+	scr._end_day()
+	check_eq(scr.run.pending.get("kind", ""), "warlord_march")
+	check(scr.get_node_or_null("WeekCard") == null, "no week card")
+	var dialog_open := false
+	for c in scr.get_children():
+		if c is Dialog and not c.is_queued_for_deletion():
+			dialog_open = true
+	check(dialog_open, "the march dialog is up")
+	scr.free()

@@ -389,3 +389,31 @@ func test_ai_holding_back_heads_for_the_enemy_army_not_a_corner() -> void:
 	var ahead := BattleAI._position_score(b, w, Vector2i(7, 2), 0.0)
 	var side := BattleAI._position_score(b, w, Vector2i(8, 7), 0.0)
 	check(ahead > side, "towards the army (%.3f) beats sideways to the lone stack (%.3f)" % [ahead, side])
+
+
+## Leaving an adjacent enemy to attack another gives it a free hit: the AI must count it in full.
+## (A clamp after subtracting it made "walk off and get hit" tie with staying.)
+func test_ai_does_not_walk_away_into_free_hits_for_a_small_prize() -> void:
+	var b := _battle([["levy", 5]], [["mudhulk", 10], ["bog_imp", 1]])
+	var me := b.stacks[0]
+	var hulks := b.stacks[1]
+	var imp := b.stacks[2]
+	me.pos = Vector2i(5, 4)
+	hulks.pos = Vector2i(6, 4)
+	imp.pos = Vector2i(4, 7)
+	_skip_to(b, me)
+	check_eq(b.current, me)
+	var a := BattleAI.choose_action(b)
+	var stays: bool = a["type"] in [Battle.Act.DEFEND, Battle.Act.WAIT] or (a.has("dest") and Hex.is_adjacent(a["dest"], hulks.pos))
+	check(stays, "stays next to the mudhulks instead of walking into their free hit: %s" % [a])
+	# Not by luck of the action order: walking off to the imp scores clearly below staying.
+	var leave := -INF
+	var stay := -INF
+	for act in b.get_legal_actions():
+		var v := BattleAI._score(b, me, act)
+		if act["type"] == Battle.Act.MELEE and act["target"] == imp.id:
+			leave = maxf(leave, v)
+		elif act["type"] == Battle.Act.MELEE and act["target"] == hulks.id and act["dest"] == me.pos:
+			stay = maxf(stay, v)
+	check(leave > -INF and stay > -INF, "both options exist")
+	check(leave < stay - 1.0, "leaving (%.1f) costs more than staying (%.1f)" % [leave, stay])
