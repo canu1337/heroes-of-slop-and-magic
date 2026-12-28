@@ -33,7 +33,7 @@ Objects are `map_*` toys (assets/objects/), mapped in `data/map_art.json` (kind[
 sprite, height / max width in tiles). Trees / rocks reuse the battle props per terrain; mountains have grass,
 snow and desert versions. Monsters on the map are their unit sprite.
 Terrain (user pick 2026-12-26): **felt patchwork** — `assets/terrain/felt/<terrain>.png` (tex2_felt_* in assets.json, 2048 px,
-made tileable by `tools/art/seamless.py in out 576`; one texture covers 12x12 tiles = MapView.TEX_SIZE), stitched
+made tileable by `tools/art/seamless.py in out 576` (one axis at a time: a single 2D blend left a cross seam through the middle); one texture covers 12x12 tiles = MapView.TEX_SIZE), stitched
 seams where terrains meet, rounded hand-cut corners where one piece wraps around another, the road a stitched tan felt strip. Rug and plastic-tile looks were tested and rejected. The user may want
 felt for battlefields too.
 
