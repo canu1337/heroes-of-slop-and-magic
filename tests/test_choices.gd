@@ -39,15 +39,15 @@ func test_chest_xp_can_level_up() -> void:
 	check(run.choose(1))
 	check_eq(run.resources["gold"], 0)
 	check_eq(run.hero.xp, 1200)
-	check_eq(run.hero.level, 3, "400 and 1200 XP: two levels")
-	check_eq(run.choices.size(), 2, "a level-up choice per level")
+	check_eq(run.hero.level, 2, "past the first threshold (xp_base 600), not the second (1800)")
+	check_eq(run.choices.size(), 1, "a level-up choice per level")
 	check_eq(run.choices[0]["kind"], "level_up")
 
 
 func test_level_up_choice() -> void:
 	var run := _mini_run()
 	var stats0 := run.hero.attack + run.hero.defense + run.hero.power + run.hero.knowledge
-	run._gain_xp(Hero.new().xp_for_next_level() * 3)  # level 1 -> 3 (xp_base 400: 400, 1200)
+	run._gain_xp(Hero.new().xp_for_next_level() * 3)  # level 1 -> 3 (thresholds 1x and 3x xp_base)
 	check_eq(run.hero.level, 3)
 	check_eq(run.hero.attack + run.hero.defense + run.hero.power + run.hero.knowledge, stats0 + 2,
 		"each level gives a primary stat by itself")

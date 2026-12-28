@@ -136,7 +136,7 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
   Tuned with `tools/run_bot.gd` (which builds too): the bot wins 7/20 at 0.9 with town income 1000
   and 2500 starting gold. With income 500 / 1500 gold the bot won only 1/20 even at 0.6: buildings
   are a big gold sink, so the economy was raised (closer to HoMM2: castle 1000/day).
-- Hero XP = half the value of enemies killed; levels at 1000, 3000, 6000...; each level offers a choice
+- Hero XP = half the value of enemies killed; levels at 600, 1800, 3600... (`xp_base` in data/hero.json); each level offers a choice
   (see Heroes). Treasure chests stop the hero and offer gold or the same amount as XP (`data/hero.json`).
 - Map screen: click a tile to preview the path (green = today, red = later), click again to go.
   Gamepad: stick/d-pad cursor, A preview/go, B clear, right stick scroll, Y end day, X town, LB army,
@@ -185,9 +185,12 @@ Data in `data/meta.json`; logic in `src/meta/` (`Meta` = definitions + run modif
 
 ## 6. Heroes
 - Stats: attack, defense, power (spell strength), knowledge (10 mana each).
-- Level-up: two different primaries (attack / defense / power / knowledge) plus a perk that isn't
-  maxed or, 35% of the time, a new spell (seeded per run and level). Perks: Logistics (+150 move, max 3),
-  Eagle Eye (+2 sight, max 2), Estates (+200 gold/day, max 3).
+- Level-up (2026-12-28, "more power scaling"): a seeded +1 primary stat by itself (attack / defense more
+  often), then a choice of 3 skills (new or next rank) or, 30% of the time, a spell in the third slot.
+  Skills (data/hero.json "perks", ranks up to 3): Logistics, Eagle Eye, Estates, Archery (+15% ranged),
+  Offense (+10% melee), Armorer (-8% damage taken), Leadership (+1 speed, max 2), Sorcery (+15% spell damage),
+  Mysticism (+2 mana / round), Necromancy (4% of the slain rise as Skeletons), First Aid (10% of the fallen
+  return after a win). Battle effects go through the hero's "traits" (see 6c).
 - Hero classes: deferred (user decision).
 - Hero screen (H / LB, was "Army"): stats and mana with regen, army slots, spellbook (known spells
   with the hero's current numbers; right stick scrolls), artifacts.
@@ -215,16 +218,34 @@ Data in `data/spells.json`; logic in `Spells` (defs, numbers) and `Battle` (cast
 - Battle UI: Spells [B / LT] opens the spellbook; aim with mouse or cursor (purple outlines = valid
   targets, filled = affected hexes, preview shows damage/kills); right-click / B / Esc cancels.
 
+## 6b2. Monster variety (2026-12-28)
+- Elite guards (data/elites.json, `Elites`): 25% of guards past difficulty 0.2 are Frenzied (+3 att, +2 speed),
+  Armored (+5 def), Vampiric (35% lifesteal) or Regenerating (15% of max health a round); a coloured glow
+  on the map; beating one pays 35% of its army's value in gold.
+- Mixed guards: past difficulty 0.3, 35% bring a second, weaker creature (25–40% of the value).
+- Neutrals with abilities (units.json traits / on_hit / spell_immune): Skeleton Archer, Fire Imp
+  (explodes: 3 per starting imp to all neighbours), Giant Spider (web = slow 2), Goblin Shaman (ranged hex =
+  weakness 2), Stone Golem (spell immune), Basilisk (30% stun), Treant (slow 1 on hit, regen 10%), Young Dragon
+  (flying, breath hits the hex behind the target). Costs tuned with sim.sh against same-tier units.
+- Balance after all of it (bot, 120 runs): warlord_strength 0.6 -> 0.67, xp_base 600: Bastion 37%, Mire 57%.
+
 ## 6c. Artifacts
 Data in `data/artifacts.json`, logic in `Artifacts` (defs, summing mods) + `Hero` (`total_attack()`
 etc., `daily_move()`, `all_spells()`, `battle_stats()`), effects applied in RunState / Battle.
 - HoMM2-style: up to 8 carried, all active, no body slots. Found with full slots: a choice
   (RunState.choices, kind "artifact") to swap one (the old one stays on that tile) or leave it.
-- Rarities and placement per map: 3 minor (unguarded, near start), 2 major (guarded, mid-map),
+- Rarities and placement per map: 3 minor (unguarded, near start), 3 major (guarded, mid-map),
   1 relic (guarded, near the Warlord). Seeded on their own RNG; placed last in generation.
 - Effects: hero stats; movement; sight; daily resources; recruit gold discount; +speed for all
   troops; mana per round; cheaper spells; +power for a school; granted spells; battle XP bonus;
   creatures that join each week.
+- Rule-changing artifacts (2026-12-28): Vampire Fang (lifesteal), Twin Quiver (shooters fire twice),
+  Thunder Maul (25% melee stun: the target loses its next turn; never the Warlord, never on retaliation),
+  Gravedigger's Ring (Skeletons from the slain), Cloak of Shadows (guard zones shrink to the monster's tile:
+  `AdventureMap.stealth`), Hourglass of Ages (+3 days, once), Warlord's Bane (+50% vs the Warlord),
+  Bloodblade (+5 attack; each won battle costs every stack 5%), Gambler's Dice (damage 0.5x–2x),
+  War Horn (hasted for 2 rounds), Phoenix Feather (relic: the first wiped-out stack rises at half).
+  Battle-side ones are traits (`Artifacts.TRAIT_KEYS` -> hero "traits" -> `Battle.trait_of`).
 - Score: an artifact's "value" counts as gathered the first time it is gained (found_artifacts).
 - Meta: Heirloom upgrade starts the run with a random minor artifact per tier (2 tiers).
 - The Warlord claims any relic still lying on the map when the final battle starts (never picked

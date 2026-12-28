@@ -84,6 +84,10 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `Spells` (`data/spells.json`), `Warlords` (`data/warlords.json`: the boss archetypes; the boss is a
   stack with `boss = true` from `hero["boss"]`, killing it wins; fortress walls when `boss.walls`),
   `BattleStack`, `BattleAI` (greedy, value-based, threat-aware positioning).
+  Battle traits: `Battle.trait_of(stack, key)` sums the side's traits (hero dict "traits" = artifacts
+  `Artifacts.TRAIT_KEYS` + skills' "traits" in data/hero.json), the stack's elite traits (`Elites`, data/elites.json)
+  and its unit's "traits" (units.json; also "on_hit" {spell, rounds} and the "spell_immune" ability).
+  Map guards: data {unit, count, elite?, extra?: [{unit, count}]}; `RunState.monster_army(data)` builds the army.
 - `src/map/` — `AdventureMap` (tiles, pathfinding, guard zones, fog), `MapObject`, `Hero`, `MapGenerator`
   (biomes / layouts / landmarks from `data/biomes.json`, then a random rotation / mirror),
   `Artifacts` (`data/artifacts.json`).

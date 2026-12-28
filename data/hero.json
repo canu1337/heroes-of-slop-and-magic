@@ -115,5 +115,5 @@
   "chest_xp_ratio": 1.0,
   "level_up_spell_chance": 0.3,
   "_doc": "Level-ups: each level gives a seeded +1 to one primary stat (auto_stat) and a choice of 3 skills (new or next rank) or, sometimes, a spell. Skill effects per rank: traits (battle, Battle.trait_of), stats (added to the hero's battle stats: unit_speed, mana_regen), run (RunState: raise_share, recover).",
-  "xp_base": 400
+  "xp_base": 600
 }
