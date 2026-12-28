@@ -653,7 +653,8 @@ func _process_events() -> void:
 			"visit_town", "visit_dwelling":
 				visit = e["object"]
 			"level_up":
-				_say("Your hero reaches level %d!" % e["level"])
+				var st := str(e.get("stat", ""))
+				_say("Your hero reaches level %d!%s" % [e["level"], "" if st == "" else " %s." % Hero.data()["level_up_stats"][st]["name"]])
 			"choice":
 				choice = true
 			"artifact":
@@ -668,6 +669,8 @@ func _process_events() -> void:
 					_say("Gravedigger's Ring: %d Skeletons rise from the slain and join you." % e["count"])
 				else:
 					_say("Gravedigger's Ring: %d Skeletons rise, but your army has no free slot for them." % e["count"])
+			"first_aid":
+				_say("First Aid: %d of your fallen troops are patched up and rejoin." % e["count"])
 			"bleed":
 				_say("The Bloodblade drinks its due: %d of your troops are lost." % e["count"])
 			"days_gained":
@@ -784,7 +787,7 @@ func _show_choice() -> void:
 				n += " (%d)" % (lvl + 1)
 			names.append(n)
 			lines.append("%s: %s" % [n, reward_desc(id)])
-		d = Dialog.open(self, "Level %d!" % c["level"], "Choose a reward:\n\n" + "\n".join(lines), names)
+		d = Dialog.open(self, "Level %d!" % c["level"], "Choose a skill:\n\n" + "\n".join(lines), names)
 	d.chosen.connect(func(i: int) -> void:
 		run.choose(i)
 		_process_events())

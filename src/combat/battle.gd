@@ -285,6 +285,8 @@ func damage_multiplier(attacker: BattleStack, defender: BattleStack, ranged: boo
 		mult += maxf(0.025 * diff, -0.7)
 	if defender.boss:
 		mult *= 1.0 + trait_of(attacker, "boss_damage")
+	mult *= 1.0 + trait_of(attacker, "ranged_damage" if ranged else "melee_damage")
+	mult *= maxf(0.2, 1.0 - trait_of(defender, "damage_taken"))
 	if not ranged and attacker.type.is_ranged():
 		mult *= SHOOTER_MELEE_PENALTY
 	return mult
@@ -689,11 +691,21 @@ func spell_affected(side: int, id: String, target: Vector2i) -> Array[BattleStac
 
 func _cast(side: int, id: String, target: Vector2i) -> void:
 	var power := spell_power(side, id)
-	var amount := Spells.amount(id, power)
+	var amount := cast_amount(side, id, power)
 	mana[side] -= spell_cost(side, id)
 	_cast_round[side] = round_num
 	events.append({"type": "cast", "side": side, "spell": id, "target": target, "mana": mana[side]})
 	_spell_effect(side, id, target, power, amount)
+
+
+## A hero spell's amount for `side`: Spells.amount, plus Sorcery on damage spells.
+func cast_amount(side: int, id: String, power := -1) -> int:
+	if power < 0:
+		power = spell_power(side, id)
+	var amount := Spells.amount(id, power)
+	if Spells.get_def(id)["effect"] in ["damage", "chain", "drain"]:
+		amount = roundi(amount * (1.0 + float((traits[side] as Dictionary).get("spell_damage", 0.0))))
+	return amount
 
 
 ## What a spell does (shared by hero casts and the Warlord's free abilities).

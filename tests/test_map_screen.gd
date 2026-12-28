@@ -158,7 +158,7 @@ func test_level_up_dialog_and_army_screen() -> void:
 	var scr := _screen()
 	var run := scr.run
 	var tree := Engine.get_main_loop() as SceneTree
-	run._gain_xp(1000)
+	run._gain_xp(run.hero.xp_for_next_level())
 	scr._process_events()
 	var dlg: Dialog = null
 	for c in scr.get_children():
@@ -168,8 +168,9 @@ func test_level_up_dialog_and_army_screen() -> void:
 	if dlg != null:
 		await tree.process_frame
 		await tree.process_frame
-		_click_control(_find_button(dlg, "+1 Defense"))
-		check_eq(run.hero.defense, 2, "clicked +1 Defense")
+		var skill: String = run.choices[0]["options"][0]
+		_click_control(_find_button(dlg, MapScreen.reward_name(skill)))
+		check_eq(run.hero.perk_level(skill), 1, "clicked the first skill")
 		check(run.choices.is_empty())
 		await tree.process_frame
 	_key(scr, KEY_H)

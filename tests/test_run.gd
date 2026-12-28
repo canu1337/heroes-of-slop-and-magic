@@ -129,6 +129,8 @@ func test_retreat_sends_hero_home() -> void:
 	check_eq(run.day, day0 + 2, "two days lost")
 	check(maxi(absi(run.hero.pos.x), absi(run.hero.pos.y)) <= 1, "hero next to town")
 	check_eq(mon.data["count"], 4, "monster keeps survivors")
+	while not run.choices.is_empty():  # the fight's XP may have levelled the hero
+		run.choose(0)
 	# Without an army the hero can't walk into the guard again (it used to lose the run in an empty fight).
 	run.hero.move_points = 5000
 	run.move_hero(Vector2i(5, 1))

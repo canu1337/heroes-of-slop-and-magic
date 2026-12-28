@@ -107,9 +107,32 @@ func has_free_artifact_slot() -> bool:
 func battle_stats(faction := "") -> Dictionary:
 	return {"attack": total_attack(), "defense": total_defense(), "power": total_power(),
 		"knowledge": total_knowledge(), "mana": mana, "spells": all_spells(), "faction": faction,
-		"unit_speed": int(art("unit_speed")), "mana_regen": int(art("mana_regen")),
+		"unit_speed": int(art("unit_speed")) + int(skill_stat("unit_speed")),
+		"mana_regen": int(art("mana_regen")) + int(skill_stat("mana_regen")),
 		"spell_discount": int(art("spell_discount")), "school_power": Artifacts.total_dict(artifacts, "school_power"),
-		"artifacts": artifacts.duplicate(), "traits": Artifacts.traits(artifacts)}
+		"artifacts": artifacts.duplicate(), "traits": battle_traits()}
+
+
+## Battle traits from artifacts and skills (summed).
+func battle_traits() -> Dictionary:
+	var tr := Artifacts.traits(artifacts)
+	for id in perks:
+		for k: String in perk_def(id).get("traits", {}):
+			tr[k] = float(tr.get(k, 0.0)) + float(perk_def(id)["traits"][k]) * perk_level(id)
+	return tr
+
+
+## A skill bonus summed over ranks: section "stats" (battle stats) or "run" (RunState effects).
+func skill_stat(key: String, section := "stats") -> float:
+	var v := 0.0
+	for id in perks:
+		v += float(perk_def(id).get(section, {}).get(key, 0.0)) * perk_level(id)
+	return v
+
+
+## An artifact mod plus the same run effect from skills (raise_share, recover).
+func bonus(key: String) -> float:
+	return art(key) + skill_stat(key, "run")
 
 
 func army_value() -> int:
@@ -232,7 +255,7 @@ func apply_level_reward(id: String) -> void:
 
 ## XP needed to reach the next level: 1000, 3000, 6000, 10000, ...
 func xp_for_next_level() -> int:
-	return 1000 * level * (level + 1) / 2
+	return int(data().get("xp_base", 1000)) * level * (level + 1) / 2
 
 
 ## Adds XP; returns the number of levels gained (RunState offers a reward choice for each).

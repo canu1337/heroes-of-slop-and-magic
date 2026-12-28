@@ -733,7 +733,7 @@ func _describe_spell(a: Dictionary) -> String:
 	var id: String = a["spell"]
 	var sp := Spells.get_def(id)
 	var power := battle.spell_power(side, id)
-	var amount := Spells.amount(id, power)
+	var amount := battle.cast_amount(side, id, power)
 	var txt := "Cast %s (%d mana)" % [sp["name"], battle.spell_cost(side, id)]
 	match sp["effect"]:
 		"damage", "chain", "drain":

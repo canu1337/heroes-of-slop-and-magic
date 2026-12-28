@@ -377,28 +377,38 @@ func _gain_xp(amount: int) -> void:
 	var gained := hero.gain_xp(amount)
 	for i in gained:
 		var lvl := before + i + 1
-		events.append({"type": "level_up", "level": lvl})
+		var stat := level_stat(lvl)
+		hero.apply_level_reward(stat)
+		events.append({"type": "level_up", "level": lvl, "stat": stat})
 		_add_choice({"kind": "level_up", "level": lvl, "options": level_up_options(lvl)})
 
 
-## Two different primary stats (attack / defense / power / knowledge) and either a perk that
-## isn't maxed or, sometimes, a new spell ("spell:<id>"). Seeded per run and level.
+## The primary stat every level gives by itself (seeded per run and level; attack / defense more often).
+func level_stat(lvl: int) -> String:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, lvl, "level_stat"])
+	var pool := ["attack", "attack", "attack", "defense", "defense", "defense", "power", "power", "knowledge", "knowledge"]
+	return pool[r.randi() % pool.size()]
+
+
+## Three skills (new, or the next rank of one you have) and sometimes a new spell ("spell:<id>")
+## in place of the last. Short of skills (all maxed), primary stats fill in. Seeded per run and level.
 func level_up_options(lvl: int) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed_value, lvl, "level_up"])
-	var primaries := ["attack", "defense", "power", "knowledge"]
-	var opts := []
-	opts.append(primaries.pop_at(r.randi() % primaries.size()))
-	opts.append(primaries.pop_at(r.randi() % primaries.size()))
-	var perks := []
+	var skills := []
 	for p in Hero.data()["perks"]:
 		if hero.perk_level(p["id"]) < int(p["max"]):
-			perks.append(p["id"])
+			skills.append(p["id"])
+	var opts := []
+	while opts.size() < 3 and not skills.is_empty():
+		opts.append(skills.pop_at(r.randi() % skills.size()))
+	var primaries := ["attack", "defense", "power", "knowledge"]
+	while opts.size() < 3:
+		opts.append(primaries.pop_at(r.randi() % primaries.size()))
 	var sp := learnable_spell(clampi(1 + lvl / 3, 1, 3), ["level", lvl])
-	if sp != "" and (perks.is_empty() or r.randf() < float(Hero.data()["level_up_spell_chance"])):
-		opts.append("spell:" + sp)
-	elif not perks.is_empty():
-		opts.append(perks[r.randi() % perks.size()])
+	if sp != "" and r.randf() < float(Hero.data()["level_up_spell_chance"]):
+		opts[2] = "spell:" + sp
 	return opts
 
 
@@ -633,7 +643,9 @@ func _resolve_battle(result: Dictionary) -> void:
 		hero.mana = clampi(int(result["mana"][0]), 0, hero.max_mana())
 	var o: MapObject = map.objects.get(enc["object_id"])
 	if result["winner"] == 0:
+		var before_army := hero.army.duplicate(true)
 		hero.set_army(result["survivors"][0])
+		_first_aid(before_army)
 		stats["battles_won"] += 1
 		events.append({"type": "battle_won", "kind": enc["kind"]})
 		if enc["kind"] == "monster":
@@ -665,9 +677,9 @@ func _resolve_battle(result: Dictionary) -> void:
 		hero.pos = _free_tile_near(town.pos)
 		events.append({"type": "retreated", "pos": hero.pos})
 		for i in int(Economy.get_value("retreat_days_lost")):
-			if over:
+			if over or not pending.is_empty():
 				break
-			_end_day()
+			_pass_day()  # even with a level-up choice waiting (the fight may have levelled the hero)
 	else:
 		events.append({"type": "battle_lost", "kind": enc["kind"]})
 		_finish(false)
@@ -683,7 +695,7 @@ static func _army_value_of(army: Array) -> int:
 
 ## Gravedigger's Ring: Skeletons rise from the slain and join the army.
 func _gravedigger(kills_value: int) -> void:
-	var share := hero.art("raise_share")
+	var share := hero.bonus("raise_share")  # Gravedigger's Ring + Necromancy
 	if share <= 0.0:
 		return
 	var unit := "skeleton"
@@ -694,6 +706,32 @@ func _gravedigger(kills_value: int) -> void:
 	if joined:
 		hero.add_units(unit, n)
 	events.append({"type": "gravedigger", "unit": unit, "count": n, "joined": joined})
+
+
+## First Aid: a share of each stack's fallen comes back after a won battle (by army slot).
+func _first_aid(before_army: Array) -> void:
+	var share := hero.bonus("recover")
+	if share <= 0.0:
+		return
+	var back := 0
+	for i in mini(before_army.size(), hero.army.size()):
+		var was = before_army[i]
+		if was == null:
+			continue
+		var now = hero.army[i]
+		if now != null and now["unit"] != was["unit"]:
+			continue
+		var left := 0 if now == null else int(now["count"])
+		var n := floori((int(was["count"]) - left) * share)
+		if n <= 0:
+			continue
+		if now == null:
+			hero.army[i] = {"unit": was["unit"], "count": n}
+		else:
+			now["count"] = left + n
+		back += n
+	if back > 0:
+		events.append({"type": "first_aid", "count": back})
 
 
 ## Bloodblade: the army loses a share of each stack after every won battle (at least 1, never the last).
@@ -777,6 +815,10 @@ func end_day() -> void:
 func _end_day() -> void:
 	if not can_act():
 		return
+	_pass_day()
+
+
+func _pass_day() -> void:
 	day += 1
 	hero.move_points = hero.daily_move()
 	var income := daily_income()

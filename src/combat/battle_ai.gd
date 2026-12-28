@@ -201,9 +201,10 @@ static func choose_cast(b: Battle) -> Dictionary:
 ## Rough gold value of casting `id` at `target` for `side`.
 static func spell_value(b: Battle, side: int, id: String, target: Vector2i, power := -1) -> float:
 	var sp := Spells.get_def(id)
+	var own := power < 0  # the hero's own cast (Sorcery applies); the Warlord's abilities pass a power
 	if power < 0:
 		power = b.spell_power(side, id)
-	var amount := float(Spells.amount(id, power))
+	var amount := float(b.cast_amount(side, id, power) if own else Spells.amount(id, power))
 	var rounds := float(Spells.rounds(power))
 	var v := 0.0
 	match sp["effect"]:
