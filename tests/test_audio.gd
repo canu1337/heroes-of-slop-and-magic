@@ -65,6 +65,32 @@ func test_play_and_music_switch_without_errors() -> void:
 	check(AudioServer.get_bus_index("SFX") >= 0 and AudioServer.get_bus_index("Music") >= 0, "buses exist")
 
 
+## Switching again before a crossfade ends (a very short battle): exactly one track plays afterwards.
+## (A stale fade-out used to stop the new track: silence until the next switch.)
+func test_quick_music_switches_leave_one_track() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var a := Audio.ensure()
+	await tree.process_frame
+	var was := a._silent
+	a._silent = false  # really start the players (the test run's audio driver is a dummy)
+	for track in ["map", "battle", "map", "battle", "map"]:
+		Audio.music(track)
+		await tree.create_timer(0.25).timeout
+	await tree.create_timer(Audio.FADE + 0.3).timeout
+	var playing := 0
+	for m in a._music:
+		if m.playing:
+			playing += 1
+			check(m.volume_db > -20.0, "the one left is audible")
+	check_eq(playing, 1, "one music track")
+	Audio.music("")
+	await tree.create_timer(Audio.FADE + 0.3).timeout
+	for m in a._music:
+		m.stop()
+		m.stream = null
+	a._silent = was
+
+
 func test_creature_voices() -> void:
 	var voices := ["human", "goblin", "beast", "brute", "slime", "fire", "stone"]
 	for id in UnitDB.all_ids():

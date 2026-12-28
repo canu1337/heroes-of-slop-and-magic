@@ -22,6 +22,7 @@ var _next := 0
 var _last := {}  # id -> ticks msec
 var _music: Array[AudioStreamPlayer] = []  # two, crossfading
 var _music_id := ""
+var _fades := {}  # music player -> its running fade Tween (a new switch kills it: a stale fade-out would stop the new track)
 var _rng := RandomNumberGenerator.new()
 var _silent := false  # muted runs (tests, screenshots) don't even start playbacks
 
@@ -208,10 +209,15 @@ func _switch_music(track: String) -> void:
 	var old := _music[0]
 	var new := _music[1]
 	_music.reverse()
+	for m in _music:
+		if _fades.has(m) and (_fades[m] as Tween).is_valid():
+			(_fades[m] as Tween).kill()
+		_fades.erase(m)
 	if old.playing:
 		var tw := create_tween()
 		tw.tween_property(old, "volume_db", -80.0, FADE)
 		tw.tween_callback(old.stop)
+		_fades[old] = tw
 	var def: Dictionary = data()["music"].get(track, {})
 	if def.is_empty():
 		return
@@ -226,4 +232,5 @@ func _switch_music(track: String) -> void:
 	new.stream = s
 	new.volume_db = -80.0
 	new.play()
-	create_tween().tween_property(new, "volume_db", float(def.get("volume_db", -6.0)), FADE)
+	_fades[new] = create_tween()
+	_fades[new].tween_property(new, "volume_db", float(def.get("volume_db", -6.0)), FADE)
