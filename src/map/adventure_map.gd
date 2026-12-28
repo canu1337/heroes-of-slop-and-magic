@@ -30,6 +30,8 @@ var _next_id := 0
 ## The run's biome and layout (data/biomes.json), for display.
 var biome := "meadow"
 var layout := "diagonal"
+## Cloak of Shadows: guard zones shrink to the monster's own tile (RunState keeps this in step with the hero).
+var stealth := false
 
 
 func _init(w: int, h: int) -> void:
@@ -118,7 +120,10 @@ func objects_of_kind(kind: String) -> Array[MapObject]:
 
 ## Monster whose zone of control covers this tile (the monster's tile and its 8 neighbours), or -1.
 func guard_of(p: Vector2i) -> int:
-	return _guards.get(p, -1)
+	var g: int = _guards.get(p, -1)
+	if g >= 0 and stealth and obj_at.get(p, -1) != g:
+		return -1
+	return g
 
 
 func _rebuild_guards() -> void:

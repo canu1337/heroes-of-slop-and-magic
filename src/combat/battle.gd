@@ -40,6 +40,9 @@ var spells: Array = [[], []]
 var factions: Array[String] = ["", ""]
 var spell_discount: Array[int] = [0, 0]
 var school_power: Array = [{}, {}]
+## Battle traits per side, from the hero's "traits" (artifacts; Artifacts.TRAIT_KEYS). Elite stacks add their own.
+var traits: Array = [{}, {}]
+var _phoenix_used: Array[bool] = [false, false]
 var _cast_round: Array[int] = [-1, -1]
 var events: Array[Dictionary] = []
 ## The Warlord on the field (hero dict "boss", see Warlords / MapGenerator.warlord_boss), or null.
@@ -71,6 +74,7 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 				mana_regen[side] += int(hero.get("mana_regen", 0))
 			spell_discount[side] = int(hero.get("spell_discount", 0))
 			school_power[side] = hero.get("school_power", {})
+			traits[side] = (hero.get("traits", {}) as Dictionary).duplicate()
 		for slot in mini(army.size(), ARMY_SLOTS):
 			var entry = army[slot]
 			if entry == null or int(entry.get("count", 0)) <= 0:
@@ -82,7 +86,12 @@ func setup(armies: Array, heroes: Array, seed_value: int, obstacle_count := -1) 
 				s.attack_bonus = int(hero.get("attack", 0))
 				s.defense_bonus = int(hero.get("defense", 0))
 				s.speed_bonus = int(hero.get("unit_speed", 0))
+			if str(entry.get("elite", "")) != "":
+				_make_elite(s, str(entry["elite"]))
 			stacks.append(s)
+			var haste := int(trait_of(s, "start_haste"))
+			if haste > 0:
+				s.effects["haste"] = haste
 		if hero != null and hero.get("boss") is Dictionary and not (hero["boss"] as Dictionary).is_empty():
 			_add_boss(side, hero["boss"], hero)
 	if boss != null and bool(boss_info.get("walls", false)):
@@ -274,6 +283,8 @@ func damage_multiplier(attacker: BattleStack, defender: BattleStack, ranged: boo
 		mult += minf(0.05 * diff, 3.0)
 	else:
 		mult += maxf(0.025 * diff, -0.7)
+	if defender.boss:
+		mult *= 1.0 + trait_of(attacker, "boss_damage")
 	if not ranged and attacker.type.is_ranged():
 		mult *= SHOOTER_MELEE_PENALTY
 	return mult
@@ -284,9 +295,10 @@ func damage_range(attacker: BattleStack, defender: BattleStack, ranged: bool, co
 	var n := attacker.count if count < 0 else count
 	var m := damage_multiplier(attacker, defender, ranged)
 	var lo := attacker.type.dmg_max if attacker.deals_max_damage() else attacker.type.dmg_min
+	var spread := trait_of(attacker, "damage_spread") > 0.0
 	return Vector2i(
-		maxi(1, floori(lo * n * m)),
-		maxi(1, floori(attacker.type.dmg_max * n * m)))
+		maxi(1, floori(lo * n * m * (0.5 if spread else 1.0))),
+		maxi(1, floori(attacker.type.dmg_max * n * m * (2.0 if spread else 1.0))))
 
 
 static func _kills_for(target: BattleStack, dmg: int) -> int:
@@ -335,6 +347,8 @@ func roll_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> 
 		for i in 10:
 			base += rng.randi_range(lo, t.dmg_max)
 		base *= attacker.count / 10.0
+	if trait_of(attacker, "damage_spread") > 0.0:  # Gambler's Dice (RNG only drawn with the trait)
+		base *= rng.randf_range(0.5, 2.0)
 	return maxi(1, floori(base * damage_multiplier(attacker, defender, ranged)))
 
 
@@ -413,6 +427,9 @@ func _melee(s: BattleStack, target: BattleStack) -> void:
 func _shoot(s: BattleStack, target: BattleStack) -> void:
 	_strike(s, target, true, false)
 	s.shots_left -= 1
+	if trait_of(s, "double_shot") > 0.0 and target.is_alive() and s.is_alive() and s.shots_left > 0:
+		_strike(s, target, true, false)  # Twin Quiver
+		s.shots_left -= 1
 	if s.type.has("double_strike") and target.is_alive() and s.shots_left > 0:
 		_strike(s, target, true, false)
 		s.shots_left -= 1
@@ -420,6 +437,7 @@ func _shoot(s: BattleStack, target: BattleStack) -> void:
 
 func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retaliation: bool, free := false) -> void:
 	var dmg := roll_damage(attacker, defender, ranged)
+	var dealt := mini(dmg, defender.total_hp())
 	var kills := defender.take_damage(dmg)
 	events.append({
 		"type": "attack", "attacker": attacker.id, "defender": defender.id,
@@ -427,11 +445,22 @@ func _strike(attacker: BattleStack, defender: BattleStack, ranged: bool, retalia
 	})
 	if not defender.is_alive():
 		events.append({"type": "death", "stack": defender.id})
+		_on_death(defender)
 	elif not ranged and Factions.has_trait(attacker.type.faction, "rot"):
 		var f := Factions.get_def(attacker.type.faction)
 		defender.rot_dmg = maxi(defender.rot_dmg, ceili(dmg * float(f["rot_share"])))
 		defender.rot_rounds = int(f["rot_rounds"])
 		events.append({"type": "rot", "stack": defender.id, "damage": defender.rot_dmg, "rounds": defender.rot_rounds})
+	if not ranged and attacker.is_alive():
+		var ls := trait_of(attacker, "lifesteal")
+		if ls > 0.0 and attacker.rot_rounds <= 0:
+			var healed := attacker.heal(roundi(dealt * ls), true)
+			if healed > 0:
+				events.append({"type": "heal", "stack": attacker.id, "amount": healed, "revived": 0, "lifesteal": true})
+		var stun := trait_of(attacker, "stun_chance")
+		if stun > 0.0 and not retaliation and defender.is_alive() and not defender.boss and rng.randf() < stun:
+			defender.stunned = true
+			events.append({"type": "stun", "stack": defender.id})
 	_update_formations()
 
 
@@ -466,6 +495,7 @@ func _start_round() -> void:
 				if st.effects[id] <= 0:
 					st.effects.erase(id)
 					events.append({"type": "expire", "stack": st.id, "spell": id})
+		_regen_tick()
 		_rot_tick()
 		if is_over():
 			return
@@ -503,6 +533,10 @@ func _next_turn() -> void:
 				var c: BattleStack = _wait_queue.pop_front()
 				if c.is_alive():
 					s = c
+		if s != null and s.stunned:
+			s.stunned = false
+			events.append({"type": "stunned", "stack": s.id})
+			continue
 		if s != null:
 			current = s
 			s.defending = false
@@ -721,6 +755,7 @@ func _spell_damage(st: BattleStack, dmg: int, id: String) -> void:
 	events.append({"type": "spell_damage", "stack": st.id, "spell": id, "damage": dmg, "kills": kills})
 	if not st.is_alive():
 		events.append({"type": "death", "stack": st.id})
+		_on_death(st)
 
 
 func _corpse_at(p: Vector2i, caster_side: int) -> BattleStack:
@@ -931,6 +966,7 @@ func _rot_tick() -> void:
 			st.rot_dmg = 0
 		if not st.is_alive():
 			events.append({"type": "death", "stack": st.id})
+			_on_death(st)
 	_check_winner()
 	_update_formations()
 
@@ -947,3 +983,47 @@ func _update_formations() -> void:
 			if o != st and o.side == st.side and o.is_alive() and Hex.distance(o.pos, st.pos) == 1:
 				n += 1
 		st.formation_bonus = mini(int(f["shield_wall_max"]), n * int(f["shield_wall_per_ally"]))
+
+
+# --- Battle traits (artifacts, elite monsters) -------------------------------------
+
+## A trait's value for this stack: its side's (the hero's artifacts) plus its own (elite monsters).
+func trait_of(st: BattleStack, key: String) -> float:
+	return float((traits[st.side] as Dictionary).get(key, 0.0)) + float(st.elite_traits.get(key, 0.0))
+
+
+## Phoenix Feather: the side's first army stack to be wiped out rises at half strength, once.
+func _on_death(st: BattleStack) -> void:
+	if st.summoned or st.boss or _phoenix_used[st.side] or trait_of(st, "phoenix") <= 0.0:
+		return
+	_phoenix_used[st.side] = true
+	st.top_hp = 0
+	st.rot_rounds = 0
+	st.rot_dmg = 0
+	st.stunned = false
+	var healed := st.heal(ceili(st.initial_count * st.type.hp / 2.0), true)
+	events.append({"type": "rebirth", "stack": st.id})
+	events.append({"type": "heal", "stack": st.id, "amount": healed, "revived": st.count, "risen": true})
+
+
+## Elite monster stack (data/elites.json): stat bonuses and battle traits.
+func _make_elite(s: BattleStack, id: String) -> void:
+	var d: Dictionary = Elites.get_def(id)
+	if d.is_empty():
+		return
+	s.elite = id
+	s.attack_bonus += int(d.get("attack", 0))
+	s.defense_bonus += int(d.get("defense", 0))
+	s.speed_bonus += int(d.get("speed", 0))
+	s.elite_traits = (d.get("traits", {}) as Dictionary).duplicate()
+
+
+## Regenerating elites heal a share of their full health at each round start (no revive).
+func _regen_tick() -> void:
+	for st in stacks:
+		var r := trait_of(st, "regen")
+		if r <= 0.0 or not st.is_alive():
+			continue
+		var healed := st.heal(ceili(st.initial_count * st.type.hp * r), false)
+		if healed > 0:
+			events.append({"type": "heal", "stack": st.id, "amount": healed, "revived": 0})

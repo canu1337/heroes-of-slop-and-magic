@@ -81,9 +81,27 @@ static func warlord_describe(id: String) -> String:
 
 
 ## Copy of a battle hero dict (Hero.battle_stats shape) with an artifact's battle mods added.
+## Battle traits: Battle reads them from the hero's "traits" (sums over the carried artifacts).
+const TRAIT_KEYS := ["lifesteal", "double_shot", "stun_chance", "boss_damage", "damage_spread", "start_haste", "phoenix"]
+
+
+static func traits(ids: Array) -> Dictionary:
+	var out := {}
+	for k: String in TRAIT_KEYS:
+		var v := total(ids, k)
+		if v != 0.0:
+			out[k] = v
+	return out
+
+
 static func apply_to_battle_hero(hero: Dictionary, id: String) -> Dictionary:
 	var h := hero.duplicate(true)
 	var m := warlord_mods(id)
+	var tr: Dictionary = h.get("traits", {})
+	for k: String in TRAIT_KEYS:
+		if m.has(k):
+			tr[k] = float(tr.get(k, 0.0)) + float(m[k])
+	h["traits"] = tr
 	for k in ["attack", "defense", "power", "knowledge", "unit_speed", "mana_regen", "spell_discount"]:
 		if m.has(k):
 			h[k] = int(h.get(k, 0)) + int(m[k])
@@ -129,6 +147,28 @@ static func describe(id: String) -> String:
 		parts.append("grants %s" % Spells.get_def(sp)["name"])
 	if m.has("xp_bonus"):
 		parts.append("+%d%% experience from battles" % roundi(float(m["xp_bonus"]) * 100))
+	if m.has("lifesteal"):
+		parts.append("your melee troops heal %d%% of the damage they deal (fallen ones rise)" % roundi(float(m["lifesteal"]) * 100))
+	if m.has("double_shot"):
+		parts.append("your shooters fire twice")
+	if m.has("stun_chance"):
+		parts.append("%d%% chance that a melee attack stuns the target (it loses its next turn)" % roundi(float(m["stun_chance"]) * 100))
+	if m.has("boss_damage"):
+		parts.append("+%d%% damage against the Warlord" % roundi(float(m["boss_damage"]) * 100))
+	if m.has("damage_spread"):
+		parts.append("your troops' damage is wild: from half to double")
+	if m.has("start_haste"):
+		parts.append("your troops start each battle hasted (%d rounds)" % int(m["start_haste"]))
+	if m.has("phoenix"):
+		parts.append("once per battle, your first stack wiped out rises again at half strength")
+	if m.has("raise_share"):
+		parts.append("after a won battle, %d%% of the slain rise as Skeletons in your army" % roundi(float(m["raise_share"]) * 100))
+	if m.has("stealth"):
+		parts.append("walk past monsters: only stepping on one starts a fight")
+	if m.has("days"):
+		parts.append("the Warlord marches %d days later (once)" % int(m["days"]))
+	if m.has("bleed"):
+		parts.append("but your army loses %d%% after each won battle" % roundi(float(m["bleed"]) * 100))
 	if m.has("weekly_units"):
 		var w: Dictionary = m["weekly_units"]
 		parts.append("%s ×%d join you each week" % [UnitDB.get_type(w["unit"]).name, int(w["count"])])

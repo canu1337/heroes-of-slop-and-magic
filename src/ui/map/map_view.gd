@@ -755,8 +755,20 @@ func _draw_object_toy(o: MapObject) -> bool:
 			var path := UnitSprites.unit_path(t.id)
 			if UnitSprites.load_path(path) == null:
 				return false
+			var el := str(o.data.get("elite", ""))
+			if el != "" and _pass != ToyDraw.SPRITES:  # elite: a glow in the modifier's colour
+				var ec := Color(str(Elites.get_def(el).get("color", "#ffd24a")))
+				ToyDraw.ellipse(self, tile_foot(o.pos), Vector2(T * 0.48, T * 0.18), Color(ec, 0.6), _tb)
+			# A mixed guard's second creature stands behind, smaller.
+			for e: Dictionary in o.data.get("extra", []):
+				var ep := UnitSprites.unit_path(str(e["unit"]))
+				if UnitSprites.load_path(ep) != null:
+					var et := UnitDB.get_type(e["unit"])
+					ToyDraw.draw(self, ep, tile_foot(o.pos) + Vector2(15, -7), T * (0.6 + 0.06 * et.tier), T * 0.9, Color.WHITE, true, true, _pass, _tb)
+				break
 			# Monster stacks face left (towards the hero's side of most approaches) and grow with tier.
-			ToyDraw.draw(self, path, tile_foot(o.pos), T * (0.85 + 0.08 * t.tier), T * 1.3, Color.WHITE, true, true, _pass, _tb)
+			ToyDraw.draw(self, path, tile_foot(o.pos) + (Vector2(-5, 3) if o.data.has("extra") else Vector2.ZERO),
+				T * (0.85 + 0.08 * t.tier), T * 1.3, Color.WHITE, true, true, _pass, _tb)
 			return true
 	return false
 

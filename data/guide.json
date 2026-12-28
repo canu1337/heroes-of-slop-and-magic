@@ -79,6 +79,8 @@
         {"term": "Mage Tower", "icon": "spellbook", "text": "Teaches a spell and refills your mana. Towers further away teach stronger spells."},
         {"term": "Dwellings", "icon": "army", "text": "Creature camps on the map: recruit their creatures there; they grow each week."},
         {"term": "Lands", "icon": "move", "text": "Every run is a new land: Green Meadows, Drowned Marshes, Iron Highlands, Burning Sands, Frozen North or Old Forest. Each has its own creatures and one twist (the first message of the run names it). Your town and the fortress can be in any corner, across a river or past a ring of peaks."},
+        {"term": "Elite monsters", "icon": "threat", "text": "A glow under a monster marks an elite guard: Frenzied (red: +3 attack, +2 speed), Armored (steel: +5 defense), Vampiric (purple: heals 35% of its melee damage) or Regenerating (green: heals 15% of its health every round). Beating one pays extra gold."},
+        {"term": "Mixed guards", "icon": "threat", "text": "Further out, guards bring a second, weaker creature along (shown small behind the first)."},
         {"term": "Portals", "icon": "move", "text": "Step into a portal to come out of its twin, far across the map."},
         {"term": "Oasis", "icon": "move", "text": "Burning Sands only: +600 movement, once a day each."},
         {"term": "Observatory", "icon": "move", "text": "Visit once to reveal the land for 14 tiles around it."},

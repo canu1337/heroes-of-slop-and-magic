@@ -97,6 +97,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	run.found_artifacts = d.get("found_artifacts", [])
 	run.journal = d.get("journal", [])
 	run.hero = h
+	run.sync_stealth()
 	return run
 
 

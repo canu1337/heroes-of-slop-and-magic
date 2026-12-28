@@ -333,6 +333,22 @@ func _play_event(e: Dictionary) -> void:
 			Audio.play_voiced("hit", s.type.voice)
 			_log("%s: %d damage%s" % [_stack_name(s, tok.shown_count + int(e["kills"])), e["damage"],
 				(", %d perish" % e["kills"]) if e["kills"] > 0 else ""])
+		"stun":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.float_text(field.tokens[s.id].position + Vector2(0, -22), "Stunned!", Color("#ffd24a"), _scaled(0.9))
+			_log("The %s %s stunned." % [_plural(s.type.name) if field.tokens[s.id].shown_count > 1 else s.type.name,
+				"are" if field.tokens[s.id].shown_count > 1 else "is"])
+		"stunned":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			field.float_text(field.tokens[s.id].position, "Stunned", Color("#ffd24a"), _scaled(0.8))
+			var n: int = field.tokens[s.id].shown_count
+			_log("%s %s the turn, stunned." % [_stack_name(s, n), "loses" if n == 1 else "lose"])
+			if _scaled(0.3) > 0.0:
+				await get_tree().create_timer(_scaled(0.3)).timeout
+		"rebirth":
+			var s: BattleStack = battle.stacks[e["stack"]]
+			_log("The Phoenix Feather blazes: the %s rise from the ashes!" % _plural(s.type.name))
+			Audio.play("level_up")
 		"rot":
 			var s: BattleStack = battle.stacks[e["stack"]]
 			field.float_text(field.tokens[s.id].position + Vector2(0, -22), "Rot", ROT_COLOR, _scaled(0.9))

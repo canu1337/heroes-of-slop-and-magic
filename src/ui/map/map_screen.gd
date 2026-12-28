@@ -563,7 +563,8 @@ func event_sound(e: Dictionary) -> String:
 		"encounter": return "encounter"
 		"level_up": return "level_up"
 		"artifact": return "artifact"
-		"units_joined", "caravan_arrived", "bog_feeds": return "units_joined"
+		"units_joined", "caravan_arrived", "bog_feeds", "gravedigger": return "units_joined"
+		"elite_loot": return "pickup_gold"
 		"learn_spell": return "learn_spell"
 		"chest_xp": return "chest"
 		"backed_off", "retreated": return "back_off"
@@ -660,6 +661,17 @@ func _process_events() -> void:
 				_say("You found the %s (%s): %s." % [a["name"], a["rarity"], Artifacts.describe(a["id"])])
 			"artifact_left":
 				_say("You leave the %s where it lies." % Artifacts.get_def(e["artifact"])["name"])
+			"elite_loot":
+				_say("The %s guard leaves rich spoils: +%d gold." % [Elites.get_def(e["elite"])["name"].to_lower(), e["gold"]])
+			"gravedigger":
+				if e["joined"]:
+					_say("Gravedigger's Ring: %d Skeletons rise from the slain and join you." % e["count"])
+				else:
+					_say("Gravedigger's Ring: %d Skeletons rise, but your army has no free slot for them." % e["count"])
+			"bleed":
+				_say("The Bloodblade drinks its due: %d of your troops are lost." % e["count"])
+			"days_gained":
+				_say("The %s slows time: the Warlord marches %d days later." % [Artifacts.get_def(e["artifact"])["name"], e["days"]])
 			"bog_feeds":
 				var bn := UiKit.plural(UnitDB.get_type(e["unit"]).name) if e["count"] > 1 else UnitDB.get_type(e["unit"]).name
 				if e["joined"]:
@@ -786,7 +798,9 @@ func _show_encounter() -> void:
 		var o: MapObject = run.map.objects[p["object_id"]]
 		var t := UnitDB.get_type(o.data["unit"])
 		title = "Monsters!"
-		text = "%s %s (%s) block your way." % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name), UiKit.count_range(o.data["count"])]
+		text = "%s block your way." % monster_text(o.data)
+		if str(o.data.get("elite", "")) != "":
+			text += "\nElite: %s. Beat them for extra gold." % Elites.describe(o.data["elite"])
 		text += "\n\n" + threat_text(run.threat(o.id))
 	elif p["kind"] == "fortress":
 		title = "The Warlord's fortress"
@@ -806,6 +820,20 @@ func _show_encounter() -> void:
 
 
 ## "Threat: Hard — you'd win about half the time, losing ~40% of your army."
+## "A pack of Wolves (10–19)" or "A pack of Wolves (10–19) with a few Goblins (1–4)".
+static func monster_text(data: Dictionary) -> String:
+	var parts := []
+	var groups := [{"unit": data["unit"], "count": data["count"]}]
+	groups.append_array(data.get("extra", []))
+	for g: Dictionary in groups:
+		parts.append("%s %s (%s)" % [UiKit.count_word(int(g["count"])), UiKit.plural(UnitDB.get_type(g["unit"]).name),
+			UiKit.count_range(int(g["count"]))])
+	var txt: String = parts[0]
+	for i in range(1, parts.size()):
+		txt += " with " + str(parts[i]).to_lower()
+	return txt
+
+
 static func threat_text(t: Dictionary) -> String:
 	if t.is_empty():
 		return ""
@@ -943,10 +971,9 @@ func _describe_tile(p: Vector2i) -> String:
 	if o != null:
 		match o.kind:
 			"monster":
-				var t := UnitDB.get_type(o.data["unit"])
 				var th := run.threat(o.id)
-				return "%s %s (%s) — %s" % [UiKit.count_word(o.data["count"]), UiKit.plural(t.name),
-					UiKit.count_range(o.data["count"]), threat_odds(th)]
+				var el := str(o.data.get("elite", ""))
+				return "%s%s — %s" % ["" if el == "" else Elites.get_def(el)["name"] + " elite: ", monster_text(o.data), threat_odds(th)]
 			"mine":
 				return "%s mine (%s) — +%d per day" % [o.data["res"].capitalize(), "yours" if o.data["owner"] == 0 else "unclaimed", run.mine_income(o.data["res"])]
 			"resource":

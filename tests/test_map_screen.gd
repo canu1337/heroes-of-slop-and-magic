@@ -637,10 +637,16 @@ func test_triggers_zoom_and_scrolling_works_while_zooming() -> void:
 	# Mid-zoom, a pan must move the view (it used to be undone by the zoom until it settled).
 	scr._process(0.016)
 	check(scr.zoom != scr._zoom_target, "still easing")
+	# The zoom eases around its anchor and drifts the camera a little each frame: measure one frame's
+	# drift without a pan, then check the pan on top of it.
+	var c0 := scr._cam
+	scr._process(0.016)
+	var drift := scr._cam.x - c0.x
 	var cam := scr._cam
 	scr._pan(Vector2(-40, 0))
 	scr._process(0.016)
-	check(scr._cam.x < cam.x - 30.0, "the pan sticks while zooming (%s -> %s)" % [cam, scr._cam])
+	check(scr.zoom != scr._zoom_target, "still easing")
+	check(scr._cam.x - cam.x - drift < -30.0, "the pan sticks while zooming (%s -> %s, drift %.1f)" % [cam, scr._cam, drift])
 	var lt := InputEventJoypadMotion.new()
 	lt.axis = JOY_AXIS_TRIGGER_LEFT
 	lt.axis_value = 1.0

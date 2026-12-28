@@ -132,12 +132,12 @@ func test_generated_map_has_artifacts_and_heirloom() -> void:
 	var mods := Meta.mods_for({"heirloom": 2}, 0)
 	var run := RunState.create(5, "bastion", mods)
 	var arts := run.map.objects_of_kind("artifact")
-	check_eq(arts.size(), 6)
+	check_eq(arts.size(), 7)
 	var rar := {}
 	for o in arts:
 		var r: String = Artifacts.get_def(o.data["artifact"])["rarity"]
 		rar[r] = rar.get(r, 0) + 1
-	check_eq(rar, {"minor": 3, "major": 2, "relic": 1})
+	check_eq(rar, {"minor": 3, "major": 3, "relic": 1})
 	check_eq(run.hero.artifacts.size(), 2, "heirloom")
 	check_eq(Artifacts.get_def(run.hero.artifacts[0])["rarity"], "minor")
 	var again := RunState.create(5, "bastion", mods)

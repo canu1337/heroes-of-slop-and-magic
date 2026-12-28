@@ -23,6 +23,8 @@ const HUBS := 5
 const MONSTER_VALUE_MIN := 300.0
 const MONSTER_VALUE_MAX := 9500.0
 const MONSTER_CURVE := 2.2
+const MIXED_MIN_D := 0.3
+const MIXED_CHANCE := 0.35
 
 static var _neutral_pool: Array = []
 
@@ -407,8 +409,21 @@ static func _add_monster(ctx: Dictionary, p: Vector2i, bonus := 0.0) -> MapObjec
 	var value := lerpf(MONSTER_VALUE_MIN, MONSTER_VALUE_MAX, pow(d, MONSTER_CURVE)) * rng.randf_range(0.8, 1.2) \
 		* float(ctx.get("monster_mult", 1.0))
 	var unit := _pick_monster_unit(rng, d, ctx["faction"], ctx.get("biome_monsters", []))
-	var count := maxi(1, roundi(value / UnitDB.get_type(unit).value))
-	return (ctx["m"] as AdventureMap).add_object("monster", p, {"unit": unit, "count": count})
+	var data := {}
+	# Mixed guards: from mid-map on, a share of the value comes as a second, weaker creature.
+	if d >= MIXED_MIN_D and rng.randf() < MIXED_CHANCE:
+		var second := _pick_monster_unit(rng, d * 0.55, ctx["faction"], ctx.get("biome_monsters", []))
+		if second != unit:
+			var share := rng.randf_range(0.25, 0.4)
+			data["extra"] = [{"unit": second, "count": maxi(1, roundi(value * share / UnitDB.get_type(second).value))}]
+			value *= 1.0 - share
+	data["unit"] = unit
+	data["count"] = maxi(1, roundi(value / UnitDB.get_type(unit).value))
+	var ed := Elites.data()
+	if d >= float(ed["min_difficulty"]) and rng.randf() < float(ed["chance"]):
+		var ids := Elites.ids()
+		data["elite"] = ids[rng.randi() % ids.size()]
+	return (ctx["m"] as AdventureMap).add_object("monster", p, data)
 
 
 static func _pick_monster_unit(rng: RandomNumberGenerator, d: float, player_faction: String, local: Array = []) -> String:

@@ -32,6 +32,11 @@ var rot_dmg := 0
 var rot_rounds := 0
 ## Shield wall bonus, kept up to date by Battle (adjacent allies).
 var formation_bonus := 0
+## Loses its next turn (Thunder Maul).
+var stunned := false
+## Elite monster modifier (data/elites.json id) and its battle traits, e.g. {"lifesteal": 0.3}.
+var elite := ""
+var elite_traits: Dictionary = {}
 
 
 func _init(p_type: UnitType, p_count: int, p_side: int, p_slot: int) -> void:

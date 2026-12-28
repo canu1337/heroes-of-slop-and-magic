@@ -1,0 +1,13 @@
+{
+  "_doc": "Elite modifiers for map monster stacks (MapGenerator places them; Battle._make_elite applies them to every stack of the guard). attack / defense / speed are added to the stack; traits work like the hero's artifact traits (lifesteal, ...) plus regen (share of the stack's full HP healed at each round start, no revive). Beating an elite guard pays loot = loot_share x its value in gold.",
+  "chance": 0.25,
+  "min_difficulty": 0.2,
+  "value_mult": 1.0,
+  "loot_share": 0.35,
+  "elites": {
+    "frenzied": {"name": "Frenzied", "color": "#e0442c", "attack": 3, "speed": 2, "desc": "+3 attack, +2 speed"},
+    "armored": {"name": "Armored", "color": "#9fb4c8", "defense": 5, "desc": "+5 defense"},
+    "vampiric": {"name": "Vampiric", "color": "#a040d0", "traits": {"lifesteal": 0.35}, "desc": "heals 35% of the damage it deals in melee"},
+    "regenerating": {"name": "Regenerating", "color": "#58c040", "traits": {"regen": 0.15}, "desc": "heals 15% of its health every round"}
+  }
+}

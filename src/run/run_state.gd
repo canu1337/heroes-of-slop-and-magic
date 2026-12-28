@@ -71,6 +71,7 @@ static func create(p_seed: int, p_faction := "bastion", p_mods := {}) -> RunStat
 	run.hero.move_points = run.hero.daily_move()
 	run.hero.mana = run.hero.max_mana()
 	run.map.reveal(run.hero.pos, run.sight())
+	run.sync_stealth()
 	return run
 
 
@@ -140,7 +141,13 @@ func can_act() -> bool:
 # --- Movement --------------------------------------------------------------------
 
 func path_to(dest: Vector2i) -> Dictionary:
+	sync_stealth()
 	return map.find_path(hero.pos, dest)
+
+
+## The map's guard zones follow the Cloak of Shadows (call after the hero's artifacts change).
+func sync_stealth() -> void:
+	map.stealth = hero.art("stealth") > 0.0
 
 
 ## Moves the hero along the cheapest path toward `dest` as far as move points allow.
@@ -184,6 +191,7 @@ func move_hero(dest: Vector2i) -> int:
 
 ## True if stepping onto `p` starts a battle: a guard zone or the Warlord's fortress.
 func _would_fight(p: Vector2i) -> bool:
+	sync_stealth()
 	if map.guard_of(p) >= 0:
 		return true
 	var o := map.object_at(p)
@@ -218,10 +226,10 @@ func threat(object_id: int) -> Dictionary:
 	if o == null or o.kind != "monster":
 		return {}
 	var stats := hero.battle_stats(faction)
-	var key := var_to_str([object_id, o.data["count"], hero.army, stats])
+	var key := var_to_str([object_id, o.data["count"], o.data.get("extra", []), hero.army, stats])
 	if _threat_cache.has(key):
 		return _threat_cache[key]
-	var enemy := split_monster(o.data["unit"], o.data["count"])
+	var enemy := monster_army(o.data)
 	var army_value := 0
 	for e in hero.army:
 		if e != null:
@@ -333,6 +341,10 @@ func _visit(o: MapObject) -> bool:
 ## `scores` = false for bought ones (gold spent in a shop mustn't turn into Renown).
 func _take_artifact(id: String, scores := true) -> void:
 	hero.artifacts.append(id)
+	var days := int(Artifacts.get_def(id)["mods"].get("days", 0))
+	if days > 0 and not found_artifacts.has(id):  # Hourglass: once, the first time it is taken
+		day_limit += days
+		events.append({"type": "days_gained", "days": days, "artifact": id})
 	if not scores:
 		if not found_artifacts.has(id):
 			found_artifacts.append(id)
@@ -475,7 +487,7 @@ func _start_encounter(kind: String, o: MapObject) -> void:
 	var enemy_army: Array
 	var enemy_hero = null
 	if o.kind == "monster":
-		enemy_army = split_monster(o.data["unit"], o.data["count"])
+		enemy_army = monster_army(o.data)
 	else:
 		enemy_army = o.data["army"]
 		enemy_hero = o.data["hero"]
@@ -521,6 +533,32 @@ static func split_monster(unit: String, count: int) -> Array:
 	for i in k:
 		var n := count / k + (1 if i < count % k else 0)
 		army[slots[i]] = {"unit": unit, "count": n}
+	return army
+
+
+## A map monster guard's battle army: the main unit split into stacks, plus one stack per extra unit
+## (mixed guards: data "extra" [{unit, count}]); every stack carries the guard's elite modifier.
+static func monster_army(data: Dictionary) -> Array:
+	var extra: Array = data.get("extra", [])
+	var groups := []
+	var count := int(data["count"])
+	var k := clampi(count / 6 + 1, 1, maxi(1, 4 - extra.size())) if count >= 2 else 1
+	k = mini(k, count)
+	for i in k:
+		groups.append({"unit": data["unit"], "count": count / k + (1 if i < count % k else 0)})
+	for e: Dictionary in extra:
+		if int(e["count"]) > 0:
+			groups.append({"unit": e["unit"], "count": int(e["count"])})
+	if extra.is_empty() and str(data.get("elite", "")) == "":
+		return split_monster(data["unit"], count)  # the classic spread
+	var order := [2, 1, 3, 0, 4]
+	var army := []
+	army.resize(Battle.ARMY_SLOTS)
+	for i in mini(groups.size(), order.size()):
+		var g: Dictionary = groups[i]
+		if str(data.get("elite", "")) != "":
+			g["elite"] = data["elite"]
+		army[order[i]] = g
 	return army
 
 
@@ -599,8 +637,14 @@ func _resolve_battle(result: Dictionary) -> void:
 		stats["battles_won"] += 1
 		events.append({"type": "battle_won", "kind": enc["kind"]})
 		if enc["kind"] == "monster":
+			if o != null and str(o.data.get("elite", "")) != "":
+				var loot := roundi(_army_value_of(monster_army(o.data)) * float(Elites.data()["loot_share"]) / 50.0) * 50
+				_gain("gold", loot, true)
+				events.append({"type": "elite_loot", "elite": o.data["elite"], "gold": loot})
 			map.remove_object(enc["object_id"])
 			_bog_feeds(kills)
+			_gravedigger(kills)
+			_bleed()
 		else:
 			_finish(true)
 		return
@@ -627,6 +671,44 @@ func _resolve_battle(result: Dictionary) -> void:
 	else:
 		events.append({"type": "battle_lost", "kind": enc["kind"]})
 		_finish(false)
+
+
+static func _army_value_of(army: Array) -> int:
+	var v := 0
+	for e in army:
+		if e != null:
+			v += UnitDB.get_type(e["unit"]).value * int(e["count"])
+	return v
+
+
+## Gravedigger's Ring: Skeletons rise from the slain and join the army.
+func _gravedigger(kills_value: int) -> void:
+	var share := hero.art("raise_share")
+	if share <= 0.0:
+		return
+	var unit := "skeleton"
+	var n := mini(15, floori(kills_value * share / UnitDB.get_type(unit).value))
+	if n <= 0:
+		return
+	var joined := hero.can_add(unit)
+	if joined:
+		hero.add_units(unit, n)
+	events.append({"type": "gravedigger", "unit": unit, "count": n, "joined": joined})
+
+
+## Bloodblade: the army loses a share of each stack after every won battle (at least 1, never the last).
+func _bleed() -> void:
+	var share := hero.art("bleed")
+	if share <= 0.0:
+		return
+	var lost := 0
+	for e in hero.army:
+		if e != null and int(e["count"]) > 1:
+			var n := clampi(ceili(int(e["count"]) * share), 1, int(e["count"]) - 1)
+			e["count"] = int(e["count"]) - n
+			lost += n
+	if lost > 0:
+		events.append({"type": "bleed", "count": lost})
 
 
 ## Mire: Bog Imps rise from the slain after a won battle (data/factions.json "bog_feeds").
@@ -720,6 +802,8 @@ func _new_week() -> void:
 		o.data["available"] += UnitDB.get_type(o.data["unit"]).growth
 	for o in map.objects_of_kind("monster"):
 		o.data["count"] += maxi(1, int(ceil(o.data["count"] * float(mods["monster_growth"]))))
+		for e: Dictionary in o.data.get("extra", []):
+			e["count"] = int(e["count"]) + maxi(1, int(ceil(int(e["count"]) * float(mods["monster_growth"]))))
 	events.append({"type": "new_week", "week": week()})
 	_garrisons()
 	for id in hero.artifacts:
