@@ -53,7 +53,8 @@ func show_stack(s: BattleStack) -> void:
 	title.add_theme_color_override("font_color", Palette.NAVY if s.side == 0 else Palette.RED)
 	stats["attack"].text = str(s.get_attack())
 	stats["defense"].text = str(s.get_defense())
-	stats["damage"].text = "%d–%d" % [t.dmg_min, t.dmg_max]
+	var lo := t.dmg_max if s.deals_max_damage() else t.dmg_min  # Bless: every hit at max
+	stats["damage"].text = str(lo) if lo == t.dmg_max else "%d–%d" % [lo, t.dmg_max]
 	stats["speed"].text = str(s.get_speed())
 	hp_bar.set_values(s.top_hp, t.hp)
 	var tex := UnitSprites.get_texture(t.id)

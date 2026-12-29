@@ -277,3 +277,35 @@ func test_summon_units_never_on_the_map() -> void:
 		var run := RunState.create(seed_value)
 		for o in run.map.objects_of_kind("monster"):
 			check(UnitDB.get_type(o.data["unit"]).faction != "summon")
+
+
+## Bless lasts its rounds: the preview, the real hit and the unit card all use max damage in later rounds too.
+func test_bless_holds_in_later_rounds() -> void:
+	var b := _battle(["bless"])
+	var me := b.current
+	check(_cast(b, "bless", me.pos))
+	check_eq(int(me.effects["bless"]), Spells.rounds(2))
+	_my_turn_next_round(b)
+	while b.current != me and b.current.side == 0:
+		b.perform({"type": Battle.Act.DEFEND, "dest": b.current.pos})
+		_my_turn(b)
+	check(b.current == me, "the blessed stack's turn, round %d" % b.round_num)
+	check(me.deals_max_damage(), "still blessed in round 2")
+	var ogre := _enemy(b, "ogre")
+	var p := b.preview_attack(me, ogre, false)
+	check_eq(p["dmg"].x, p["dmg"].y, "preview: min = max")
+	var hp := ogre.total_hp()
+	var dest := Vector2i(-1, -1)
+	for h in Hex.neighbors(ogre.pos):
+		if b.is_legal({"type": Battle.Act.MELEE, "dest": h, "target": ogre.id}):
+			dest = h
+			break
+	if dest == Vector2i(-1, -1):
+		ogre.pos = me.pos + Vector2i(1, 0)
+		dest = me.pos
+	check(b.perform({"type": Battle.Act.MELEE, "dest": dest, "target": ogre.id}), "attack")
+	check_eq(hp - ogre.total_hp(), mini(hp, p["dmg"].y), "the hit is the max")
+	var card := UnitCard.new()
+	card.show_stack(me)
+	check_eq(card.stats["damage"].text, str(me.type.dmg_max), "card shows blessed damage")
+	card.free()

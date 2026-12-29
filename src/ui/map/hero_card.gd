@@ -102,7 +102,8 @@ func show_hero(run: RunState) -> void:
 		var s := float(PORTRAIT - 6) / maxf(tex.get_width(), tex.get_height())
 		_portrait.texture = UnitSprites.get_scaled_path(path, Vector2i(roundi(tex.get_width() * s), roundi(tex.get_height() * s)))
 	title.text = "Hero · Level %d" % h.level
-	xp_bar.set_values(h.xp, h.xp_for_next_level(), "%d / %d XP" % [h.xp, h.xp_for_next_level()])
+	var xp := h.xp_progress()
+	xp_bar.set_values(xp.x, xp.y, "%d / %d XP" % [xp.x, xp.y])
 	move_bar.set_values(h.move_points, h.daily_move())
 	mana_bar.set_values(h.mana, h.max_mana())
 	mana_bar.tooltip_text = "Mana for spells in battle: +%d per day, +%d per battle round." % [

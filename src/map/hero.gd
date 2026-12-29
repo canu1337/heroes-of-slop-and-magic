@@ -258,6 +258,17 @@ func xp_for_next_level() -> int:
 	return int(data().get("xp_base", 1000)) * level * (level + 1) / 2
 
 
+## Total XP at which the current level was reached (0 at level 1).
+func xp_for_this_level() -> int:
+	return int(data().get("xp_base", 1000)) * (level - 1) * level / 2
+
+
+## Progress inside the current level, for XP bars: Vector2i(gained since this level, needed for the next).
+func xp_progress() -> Vector2i:
+	var base := xp_for_this_level()
+	return Vector2i(xp - base, xp_for_next_level() - base)
+
+
 ## Adds XP; returns the number of levels gained (RunState offers a reward choice for each).
 func gain_xp(amount: int) -> int:
 	xp += amount

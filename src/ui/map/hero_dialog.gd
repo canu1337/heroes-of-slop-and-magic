@@ -57,7 +57,8 @@ func _build() -> void:
 		Spells.day_regen(h.total_knowledge()), Spells.round_regen(h.total_knowledge()) + int(h.art("mana_regen"))])
 	stats.add_child(HeroCard.hv_row("mana", mana))
 	var xp := StatBar.new("xp", 18)
-	xp.set_values(h.xp, h.xp_for_next_level(), "%d / %d XP to level %d" % [h.xp, h.xp_for_next_level(), h.level + 1])
+	var prog := h.xp_progress()
+	xp.set_values(prog.x, prog.y, "%d / %d XP to level %d" % [prog.x, prog.y, h.level + 1])
 	stats.add_child(HeroCard.hv_row("xp", xp))
 	var perk_names := []
 	for id in h.perks:
