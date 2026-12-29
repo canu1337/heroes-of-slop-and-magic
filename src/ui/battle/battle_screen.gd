@@ -87,7 +87,14 @@ var _preview_panel: PanelContainer
 var _actions: GridContainer
 
 
+## A battle ignores field clicks this long after it opens: the click (or its bounce) that chose
+## "Fight" in the map's encounter dialog must not give the first stack an order.
+const START_CLICK_GRACE_MS := 350
+var _clicks_from := 0
+
+
 func _ready() -> void:
+	_clicks_from = Time.get_ticks_msec() + START_CLICK_GRACE_MS
 	InputSetup.ensure()
 	UiTheme.apply(get_window())
 	Audio.music("battle")
@@ -514,7 +521,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_pad_mode(false)
 		_mouse_hover(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			_do(_candidate)
+			if Time.get_ticks_msec() < _clicks_from:
+				print("input: ignored a battlefield click right after the battle opened")
+			else:
+				_do(_candidate)
 
 	if spells_key:
 		_on_spells()

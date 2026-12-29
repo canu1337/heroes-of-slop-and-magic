@@ -671,11 +671,15 @@ func test_repeated_clicks_are_dropped() -> void:
 	check(not InputSetup.repeated_click(up, 10010), "its release")
 	check(InputSetup.repeated_click(ev, 10030), "the same click 30 ms later: dropped")
 	check(InputSetup.repeated_click(up, 10040), "and its release")
-	check(not InputSetup.repeated_click(ev, 10200), "a real double click (170 ms) goes through")
+	check(not InputSetup.repeated_click(ev, 10200), "a click 170 ms later goes through")
 	check(not InputSetup.repeated_click(up, 10210))
+	check(InputSetup.repeated_click(ev, 10310), "a bounce 110 ms later: dropped")
+	check(InputSetup.repeated_click(up, 10320))
+	check(not InputSetup.repeated_click(ev, 10500), "a real double click (190 ms) goes through")
+	check(not InputSetup.repeated_click(up, 10510))
 	var far := ev.duplicate()
 	far.position = Vector2(500, 200)
-	check(not InputSetup.repeated_click(far, 10230), "a quick click elsewhere goes through")
+	check(not InputSetup.repeated_click(far, 10530), "a quick click elsewhere goes through")
 
 
 func test_end_day_twice_at_once_ends_one_day() -> void:

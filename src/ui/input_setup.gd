@@ -40,8 +40,9 @@ static func ensure() -> void:
 
 ## Repeated clicks: a second press of the same mouse button at the same spot within REPEAT_MS is
 ## dropped (and its release), so one click can't buy twice or end two days. Faster than any
-## deliberate double click; it catches switch bounce and doubled events from the system.
-const REPEAT_MS := 70
+## deliberate double click (nothing in the game uses double clicks); it catches switch bounce and
+## doubled events from the system. The user's mouse sends repeats up to ~67 ms apart (logs, 2026-12-29).
+const REPEAT_MS := 120
 static var _last_press := {}   # button index -> [msec, position]
 static var _drop_release := {} # button index -> true
 

@@ -11,6 +11,7 @@ func _screen() -> BattleScreen:
 	(Engine.get_main_loop() as SceneTree).root.add_child(scr)
 	scr.battle.obstacles.clear()
 	scr._set_pad_mode(true)
+	scr._clicks_from = 0  # skip the start-of-battle click grace (tested on its own)
 	return scr
 
 
@@ -115,6 +116,24 @@ func test_mouse_click_moves_and_attacks() -> void:
 	scr.free()
 
 
+## The click that chose "Fight" on the map (or its bounce) must not order the first stack.
+func test_clicks_right_after_the_battle_opens_are_ignored() -> void:
+	var scr := _screen()
+	scr._clicks_from = Time.get_ticks_msec() + BattleScreen.START_CLICK_GRACE_MS
+	scr._set_pad_mode(false)
+	var me := scr.battle.current
+	me.pos = Vector2i(3, 4)
+	scr.battle.enemies_of(me)[0].pos = Vector2i(9, 4)
+	scr.field.sync_tokens()
+	scr._begin_player_turn()
+	_click(scr, Vector2i(3, 2))
+	check_eq(me.pos, Vector2i(3, 4), "ignored during the grace")
+	scr._clicks_from = 0
+	_click(scr, Vector2i(3, 2))
+	check_eq(me.pos, Vector2i(3, 2), "then clicks work")
+	scr.free()
+
+
 func _press_at(pos: Vector2) -> void:
 	var vp := (Engine.get_main_loop() as SceneTree).root
 	var mv := InputEventMouseMotion.new()
@@ -152,6 +171,7 @@ func _magic_screen() -> BattleScreen:
 	(Engine.get_main_loop() as SceneTree).root.add_child(scr)
 	scr.speed_idx = 3  # instant playback
 	scr.battle.obstacles.clear()
+	scr._clicks_from = 0
 	while scr.battle.current.side != 0:
 		scr.battle.perform({"type": Battle.Act.DEFEND, "dest": scr.battle.current.pos})
 	scr._begin_player_turn()
