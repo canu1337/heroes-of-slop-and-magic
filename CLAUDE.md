@@ -73,7 +73,7 @@ clarity for future Claude sessions. See `docs/DESIGN.md` for the game design and
   `hit_<voice>` / `death_<voice>` via `Audio.play_voiced` when picked, else plain hit / death.
   A music track has "file" or "files" (one picked at random each start; `Audio.music_files`).
 - Art: `tools/art/art.py` (Muse Image 2 sprites, see `docs/ART.md`).
-- Licence: LICENSE = public domain (Unlicense), except assets/audio (CC0, own credits) and assets/fonts (OFL / DejaVu);
+- Licence: LICENSE = the plain Unlicense text (keep it pure: GitHub detects it); README.md lists the exceptions: assets/audio (CC0, own credits) and assets/fonts (OFL / DejaVu);
   release.sh ships it as LICENSE.txt. Repo: https://github.com/canu1337/heroes-of-slop-and-magic (public; branch master).
 - `python3 tools/transcript.py` rebuilds docs/CONVERSATION.md (the user's prompts + Claude's replies from every
   session of this project, no thinking / tool calls). The user wants it updated from time to time: rerun it

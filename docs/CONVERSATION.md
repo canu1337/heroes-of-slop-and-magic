@@ -5098,3 +5098,41 @@ I'll also put the licence into the release packages, next to the audio credits:
 Now the conversation file, commit and push:
 
 No passwords, keys or emails in the conversation file. The only network detail is a home-network address (192.168.1.24), which can't be reached from outside. Retrying the commit and push:
+
+The repo is pushed to https://github.com/canu1337/heroes-of-slop-and-magic: `master`, with the full history, is the default branch.
+
+**Licence.** `LICENSE` is the Unlicense (public domain) for the code, data, images and docs. Two folders keep their own licences:
+- **`assets/audio/`:** all of it is CC0 (public domain) from its original authors anyway, and credited in `assets/audio/LICENSES.md`.
+- **`assets/fonts/`:** I added this exception myself. Fredoka is under the SIL Open Font License and DejaVu Sans under its own licence, so I can't put them in the public domain.
+
+The release packages now include the licence too: I rebuilt the 0.4.0 Linux and web packages with it, and both smoke tests passed again.
+
+**Checked before pushing:**
+- No API keys, passwords or private keys in any file or anywhere in the history, and your email address isn't in any tracked file.
+- No file over 100 MB, GitHub's limit.
+- The conversation file is up to date.
+- What becomes public:
+  - The full conversation file: every prompt you wrote, including the Steam Deck setup steps.
+  - The home-network address 192.168.1.24, which can't be reached from outside.
+  - The name and email in your git config (canu1337, quentin.canu@tuta.com), as the author of every commit.
+
+**One cosmetic issue:** GitHub labels the licence "Other" instead of "Unlicense", because the exceptions note sits at the top of `LICENSE`. Moving that note into a short README would make GitHub show "Unlicense". The repo has no README yet, so a short one with a description and how to play would help visitors anyway.
+
+Want me to add a README to the repo, move the licence exceptions into it, and push?
+
+### 🧑 User
+<sub>2026-12-29 11:17 UTC</sub>
+
+yes, add a README and push
+
+### 🤖 Claude
+
+I'll take a map screenshot for the README too, off-screen as usual.
+
+Good shot. Converting both to JPEG to keep the repo light:
+
+Godot would import (and ship) images under `docs/`, so the screenshots folder gets a `.gdignore`, like `art/`:
+
+Now the README, and `LICENSE` goes back to the plain Unlicense text:
+
+One fix: the README says "the Warlord himself". Gendered words for the Warlord are out, so I'm rewording it.
