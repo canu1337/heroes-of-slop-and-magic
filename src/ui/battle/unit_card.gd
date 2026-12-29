@@ -44,7 +44,8 @@ func _init() -> void:
 	col.add_child(_tags)
 
 
-func show_stack(s: BattleStack) -> void:
+## `battle` (optional) adds side effects such as Gambler's Dice to the damage range.
+func show_stack(s: BattleStack, battle: Battle = null) -> void:
 	visible = s != null
 	if s == null:
 		return
@@ -53,8 +54,10 @@ func show_stack(s: BattleStack) -> void:
 	title.add_theme_color_override("font_color", Palette.NAVY if s.side == 0 else Palette.RED)
 	stats["attack"].text = str(s.get_attack())
 	stats["defense"].text = str(s.get_defense())
-	var lo := t.dmg_max if s.deals_max_damage() else t.dmg_min  # Bless: every hit at max
-	stats["damage"].text = str(lo) if lo == t.dmg_max else "%d–%d" % [lo, t.dmg_max]
+	var f := battle.spread_of(s) if battle != null else Vector2.ONE
+	var lo := maxi(1, floori((t.dmg_max if s.deals_max_damage() else t.dmg_min) * f.x))  # Bless: every hit at max
+	var hi := maxi(1, floori(t.dmg_max * f.y))
+	stats["damage"].text = str(lo) if lo == hi else "%d–%d" % [lo, hi]
 	stats["speed"].text = str(s.get_speed())
 	hp_bar.set_values(s.top_hp, t.hp)
 	var tex := UnitSprites.get_texture(t.id)

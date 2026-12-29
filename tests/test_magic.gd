@@ -309,3 +309,27 @@ func test_bless_holds_in_later_rounds() -> void:
 	card.show_stack(me)
 	check_eq(card.stats["damage"].text, str(me.type.dmg_max), "card shows blessed damage")
 	card.free()
+
+
+## Gambler's Dice + Bless: no bad rolls (1x-2x of max); the card and the preview show it.
+func test_bless_with_gamblers_dice() -> void:
+	var h := _hero(["bless"])
+	h["traits"] = {"damage_spread": 1}
+	var b := Battle.new()
+	b.setup([[{"unit": "arbalest", "count": 20}], [{"unit": "ogre", "count": 30}]], [h, null], 1, 0)
+	_my_turn(b)
+	var me := b.current
+	var ogre := b.living(1)[0]
+	var plain := b.damage_range(me, ogre, true)
+	check(_cast(b, "bless", me.pos))
+	var r := b.damage_range(me, ogre, true)
+	check(r.x > plain.x, "bless raises the low end: %s -> %s" % [plain, r])
+	check_eq(r.y, plain.y, "same top")
+	check_eq(b.spread_of(me), Vector2(1.0, 2.0))
+	for i in 30:
+		var d := b.roll_damage(me, ogre, true)
+		check(d >= r.x and d <= r.y, "roll %d in %s" % [d, r])
+	var card := UnitCard.new()
+	card.show_stack(me, b)
+	check_eq(card.stats["damage"].text, "%d–%d" % [me.type.dmg_max, me.type.dmg_max * 2])
+	card.free()

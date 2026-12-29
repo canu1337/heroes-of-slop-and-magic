@@ -1016,7 +1016,7 @@ func _refresh_hud() -> void:
 
 func _refresh_info() -> void:
 	var s := _hover_stack if _hover_stack != null else battle.current
-	_unit_card.show_stack(s)
+	_unit_card.show_stack(s, battle)
 
 
 func _refresh_side_panels() -> void:

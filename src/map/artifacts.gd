@@ -156,7 +156,7 @@ static func describe(id: String) -> String:
 	if m.has("boss_damage"):
 		parts.append("+%d%% damage against the Warlord" % roundi(float(m["boss_damage"]) * 100))
 	if m.has("damage_spread"):
-		parts.append("your troops' damage is wild: from half to double")
+		parts.append("your troops' damage is wild: from half to double (blessed troops never roll low)")
 	if m.has("start_haste"):
 		parts.append("your troops start each battle hasted (%d rounds)" % int(m["start_haste"]))
 	if m.has("phoenix"):

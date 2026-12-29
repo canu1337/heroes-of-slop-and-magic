@@ -297,10 +297,18 @@ func damage_range(attacker: BattleStack, defender: BattleStack, ranged: bool, co
 	var n := attacker.count if count < 0 else count
 	var m := damage_multiplier(attacker, defender, ranged)
 	var lo := attacker.type.dmg_max if attacker.deals_max_damage() else attacker.type.dmg_min
-	var spread := trait_of(attacker, "damage_spread") > 0.0
+	var f := spread_of(attacker)
 	return Vector2i(
-		maxi(1, floori(lo * n * m * (0.5 if spread else 1.0))),
-		maxi(1, floori(attacker.type.dmg_max * n * m * (2.0 if spread else 1.0))))
+		maxi(1, floori(lo * n * m * f.x)),
+		maxi(1, floori(attacker.type.dmg_max * n * m * f.y)))
+
+
+## Gambler's Dice: the random factor on each hit, Vector2(lo, hi); (1, 1) without the dice.
+## Bless removes the bad rolls (1x-2x), so "maximum damage" still means something with the dice.
+func spread_of(attacker: BattleStack) -> Vector2:
+	if trait_of(attacker, "damage_spread") <= 0.0:
+		return Vector2.ONE
+	return Vector2(1.0 if attacker.deals_max_damage() else 0.5, 2.0)
 
 
 static func _kills_for(target: BattleStack, dmg: int) -> int:
@@ -349,8 +357,9 @@ func roll_damage(attacker: BattleStack, defender: BattleStack, ranged: bool) -> 
 		for i in 10:
 			base += rng.randi_range(lo, t.dmg_max)
 		base *= attacker.count / 10.0
-	if trait_of(attacker, "damage_spread") > 0.0:  # Gambler's Dice (RNG only drawn with the trait)
-		base *= rng.randf_range(0.5, 2.0)
+	var f := spread_of(attacker)
+	if f != Vector2.ONE:  # Gambler's Dice (RNG only drawn with the trait)
+		base *= rng.randf_range(f.x, f.y)
 	return maxi(1, floori(base * damage_multiplier(attacker, defender, ranged)))
 
 
