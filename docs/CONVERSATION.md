@@ -5058,3 +5058,43 @@ The review didn't run: the repository is too big to review all at once, and ther
 Bumping to 0.4.0 (a big content update) and building the release, which runs the tests and smoke tests too.
 
 Everything passed. Let me check the web screenshots.
+
+Version 0.4.0 is built, and the version bump and transcript update are committed. The release script passed every check:
+- All 291 tests pass.
+- The Linux build starts and runs on a clean, throwaway profile.
+- The web build runs in Firefox, off your desktop: the menu at 60 frames/s and a battle at 46 frames/s, with no errors. I looked at both screenshots and they're fine; the menu shows v0.4.0.
+
+The two files are in `build/release/`:
+- `heroes-of-slop-0.4.0-linux.tar.gz` (90 MB)
+- `heroes-of-slop-0.4.0-web.zip` (72 MB)
+
+When you upload the web build, serve `index.html` with "no-cache" as before.
+
+What's new in 0.4.0:
+- 12 rule-changing artifacts, including the Dragon Egg.
+- Elite guards (marked by a glow) and mixed guards.
+- Skills with ranks, and faster levelling.
+- 8 new monsters with special abilities.
+- Free unit upgrades in town.
+- Fixes: the damage shown with Bless, the XP bar, and doubled clicks.
+
+### 🧑 User
+<sub>2026-12-29 11:12 UTC</sub>
+
+update the conversation file, add a public domain license (except for audio files) and push the repo to https://github.com/canu1337/heroes-of-slop-and-magic
+
+### 🤖 Claude
+
+I'll check the current licence files, the remote, and look for secrets before pushing.
+
+Nothing personal or secret in the tracked files. Checking the git history for keys, plus GitHub access and whether the repo exists:
+
+The GitHub repo exists, is empty and public; the history has no secrets. GitHub rejects files over 100 MB, so checking the largest files in history:
+
+Nothing over 20 MB. Writing the licence and updating the conversation file.
+
+I'll also put the licence into the release packages, next to the audio credits:
+
+Now the conversation file, commit and push:
+
+No passwords, keys or emails in the conversation file. The only network detail is a home-network address (192.168.1.24), which can't be reached from outside. Retrying the commit and push:

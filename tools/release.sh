@@ -26,9 +26,11 @@ cp assets/app_icon.png "$OUT/linux/heroes-of-slop.png"
 cat > "$OUT/linux/README.txt" <<TXT
 Heroes of Slop and Magic $VER
 Run ./heroes-of-slop.x86_64 (Linux x86_64, OpenGL 3.3). Saves: ~/.local/share/godot/app_userdata/Heroes of Slop and Magic/
+Public domain (Unlicense, see LICENSE.txt), except the sounds, music and fonts.
 Credits and licences of the sounds and music: see LICENSES.md.
 TXT
 cp assets/audio/LICENSES.md "$OUT/linux/LICENSES.md"
+cp LICENSE "$OUT/linux/LICENSE.txt"
 # Smoke test: start on a clean profile, open the War Council, start a run; the log must have no errors.
 # X11 on Xvfb (the project prefers Wayland, which would log errors while falling back).
 SMOKE=$(mktemp -d)
@@ -52,6 +54,7 @@ fi
 godot --headless --path . --export-release "Web" "$OUT/web/index.html" >/dev/null 2>&1
 python3 -I tools/web/hash_names.py "$OUT/web"  # cache busting: engine files named after their content
 cp assets/audio/LICENSES.md "$OUT/web/LICENSES.md"
+cp LICENSE "$OUT/web/LICENSE.txt"
 rm -f "$OUT/heroes-of-slop-$VER-web.zip"
 (cd "$OUT/web" && python3 -I -m zipfile -c "../heroes-of-slop-$VER-web.zip" ./*)
 ls -la "$OUT/heroes-of-slop-$VER-web.zip"
