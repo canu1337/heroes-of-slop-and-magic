@@ -295,7 +295,7 @@ Unit stats live in `data/units.json`.
 5. ✅ Town & economy (buildings, growth, income, market)
 6. ✅ Run loop: time limit, Warlord, scoring
 7. ✅ Meta hub (profile, upgrades, Mire unlock, difficulty levels)
-8. Art ✅, audio ✅ (sound effects and music picked by ear in tools/sound_check.tscn; creature voices), gamepad / Steam Deck polish, settings ✅ (hub + pause menu), main menu ✅, packaging ✅ (Linux release + web build, v0.2.0; v0.3.0: the Warlord in person, map variety, faction mechanics)
+8. Art ✅, audio ✅ (sound effects and music picked by ear in tools/sound_check.tscn; creature voices), gamepad / Steam Deck polish, settings ✅ (hub + pause menu), main menu ✅, packaging ✅ (Linux release + web build, v0.2.0; v0.3.0: the Warlord in person, map variety, faction mechanics; v0.4.0: rule-changing artifacts, elite and mixed guards, skills, new monsters, unit upgrades)
 
 ## 10. Known issues
 - **Web: rare tab hang** (open). About 1 page load in 10–25 in the web smoke test, the tab stops answering

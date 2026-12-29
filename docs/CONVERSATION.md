@@ -4936,3 +4936,125 @@ Bastion with each major from day 1: Sword of Valor 47%, Vampire Fang 55%, Dragon
 Fixing the singular wording ("1 Young Dragons join") in the description and the hatch message.
 
 All 288 tests pass. Final bot check with the real game (egg only found on maps):
+
+The Dragon Egg is in and committed. All 288 tests pass. I haven't seen its messages in a real game, only through the tests.
+
+**How it works.** It's a major artifact. While you carry it, each won battle warms the egg ("3 more won battles and it hatches"). After 4 wins it hatches into a Young Dragon that joins your army. Each new week after that, one more dragon joins while you still carry the egg. If your army has no free slot when it hatches, it says so and hatches as soon as a slot frees up. The egg's progress is kept in the save.
+
+**Strength.** I measured it by giving the bot the egg from day 1, playing as Bastion:
+
+| Major artifact from day 1 | Bastion wins |
+|---|---|
+| None | 31% |
+| Sword of Valor | 47% |
+| Vampire Fang | 55% |
+| Egg, my first version (3 wins, hatches 2 dragons) | 70% |
+| Egg, 4 wins, hatches 2 dragons | 66% |
+| **Egg, final (4 wins, hatches 1 dragon)** | **62%** |
+
+The final egg is still the strongest major artifact, as a jackpot find should be. Found mid-run, which is the usual case, it has fewer weeks to grow.
+
+**Overall balance moved, and not because of the egg.** Adding an artifact changes which maps get generated, so the bot now plays different maps. With the egg disabled on those same maps, Bastion is also at 31%, so the egg barely changes overall results: it only shows up on about 1 map in 7. Mire is at 59% (was 62%). Bastion's drop from 38% to 31% comes from the new maps, so it's partly luck. I can nudge the Warlord down a little if you want Bastion back near 38%.
+
+### 🧑 User
+<sub>2026-12-29 10:35 UTC</sub>
+
+damage calculation (text on the bottom card)doesn't take bless into account on the second turn after the spell is cast. Not sure about the actual damage
+
+### 🤖 Claude
+
+Bless's logic reads live effects, so I'm writing a quick reproduction: bless a stack, advance to the next round, then compare the preview against the actual hit.
+
+The preview and the real hit both use maximum damage in round 2. Only the unit card is wrong: it shows 3–5 instead of 5. Fixing the card.
+
+### 🧑 User *(while Claude was working)*
+<sub>2026-12-29 10:37 UTC</sub>
+
+make the xp bar reset on level up, currently the bar is always at least 80% full
+
+### 🤖 Claude
+
+XP is cumulative, so the bar shows total XP against the next threshold. I'll make it show progress within the current level instead.
+
+I fixed both issues and committed them; all 289 tests pass. I haven't checked either one in the game itself, only with tests.
+
+**Bless.** The damage really was maximum; only the bottom card's text was wrong.
+- I added a test that blesses a stack and waits until its turn in the next round. The stack is still blessed, the attack preview shows the maximum, and the actual hit deals exactly that.
+- The bug was in the unit card: its "Damage" row always showed the creature's base range (e.g. 3–5) and ignored Bless. It now shows the single maximum value (e.g. 5) while Bless is active.
+
+**XP bar.** Your XP is counted as a running total, and the bar compared that total with the next level's threshold. Since each threshold is only a little higher than the last, the bar always looked mostly full. The bar now shows progress within the current level only: it empties on a level-up and fills up to the next one. This applies to both the map's hero card and the Hero window, and the text reads the same way, e.g. "100 / 1200 XP".
+
+### 🧑 User
+<sub>2026-12-29 10:44 UTC</sub>
+
+the bless bug is still here in my current savegame, maybe it's because my arbalest have haste has well ?
+
+### 🤖 Claude
+
+I'll look at a copy of your save to check the Arbalests' battle state, without touching the original.
+
+Your save explains it: you carry **Gambler's Dice**. Checking how the dice combine with Bless:
+
+Haste wasn't the cause: it only changes speed. The cause is the **Gambler's Dice** in your save, which multiply every hit by a random 0.5× to 2×. That stayed true under Bless, so a blessed stack's damage still showed a wide range, from half its maximum up to double. Bless was working, but the dice hid it. I looked at a copy of your save; the original wasn't touched.
+
+**The fix.** Bless now protects against bad rolls: a blessed stack with the dice rolls 1× to 2× of its maximum instead of 0.5× to 2×. The low end of the attack preview goes up visibly when you cast Bless. The Gambler's Dice description says so too.
+
+**The unit card.** Its damage row now includes the dice. A blessed Arbalest with the dice reads "5–10", without the dice just "5".
+
+A test covers Bless with the dice: the range, 30 real rolls staying inside it, and the card. All 290 tests pass, and it's committed.
+
+Restart the game to get these fixes, along with the earlier card and XP-bar ones. Your current battle is unaffected, since nothing about it is saved yet. One side effect: replays of old fights that used both Bless and the dice won't match exactly anymore.
+
+### 🧑 User
+<sub>2026-12-29 10:48 UTC</sub>
+
+great
+I just had a case of double clicking. In the current save, I clicked fight in the encounter dialog and immediatly after my first unit moved. Investigate
+
+### 🤖 Claude
+
+I'll look at how the battle screen handles its first clicks and how the Fight button opens the battle.
+
+There's already a double-click filter. Let me see what it catches.
+
+The game logs every doubled click it drops. Checking your recent logs:
+
+My test edit got the sequence wrong (each dropped press resets the timer). Rewriting that test cleanly:
+
+As expected, two battle-screen tests click right after the battle opens. They'll skip the grace period, and a new test will check the grace itself.
+
+Your unit most likely moved because your mouse sometimes sends one click twice, and the second copy landed on the new battle. I've fixed it two ways and committed. All 291 tests pass; I haven't tried it in a real game.
+
+**What I found.**
+- The game drops a repeated click when it comes very soon after the first one, and it logs each one it drops. Your recent logs show several dropped repeats, 30 ms and 66–67 ms after the real click.
+- The filter only caught repeats within 70 ms, so one arriving a little later got through. It's probably your mouse switch bouncing, or the system doubling clicks.
+- The Fight button responds when you release the click, and the battle opens right away. A stray second click then landed on the battlefield and moved your first unit to the hex under the cursor.
+- I can't prove this was that exact click: the logs only record the repeats that get dropped, not the one that slipped through.
+
+**Fixes.**
+1. **Wider filter:** a repeat of the same click at the same spot is now dropped up to 120 ms after the first. Nothing in the game uses double-clicks, and a deliberate quick second click usually comes later than that, so real clicks aren't affected.
+2. **Start-of-battle grace:** for its first 0.35 seconds a battle ignores clicks on the battlefield, and logs any it ignores. This also covers the case where you really did double-click Fight.
+
+If it still happens after a restart, check for a line saying "ignored a battlefield click" or "dropped a repeated click" in the newest log. The logs are in `~/.local/share/godot/app_userdata/Heroes of Slop and Magic/logs/`. That tells me which of the two fixes is involved.
+
+### 🧑 User
+<sub>2026-12-29 10:51 UTC</sub>
+
+ok, it's probably my mouse anyway, but it's nice to handle this case
+
+### 🤖 Claude
+
+Agreed, it's worth having either way. Other players' mice bounce too, and a quick double-click on Fight is an easy slip. Restart the game to get the fix.
+
+### 🧑 User
+<sub>2026-12-29 10:57 UTC</sub>
+
+make a release
+
+### 🤖 Claude
+
+The review didn't run: the repository is too big to review all at once, and there's no `main` branch to compare against. On to the release. I'll check the current version and how earlier releases were done.
+
+Bumping to 0.4.0 (a big content update) and building the release, which runs the tests and smoke tests too.
+
+Everything passed. Let me check the web screenshots.
